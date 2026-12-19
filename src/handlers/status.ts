@@ -1,37 +1,40 @@
-/**
- * `status`: what a person and an app read before anything else. It carries no content and no credential.
- *
- * The contract's `statusAnswer` assembles the whole answer from the manifest, the versions, the account states, the
- * problems setup recorded and `call.unguardedAgents()`. The handler keeps no state and patches no agent; the account
- * events come from the recorder `setup` built once, so a repeated status writes nothing.
- */
-import { accountStatuses, STATUS_SCHEMA, statusAnswer, type AccountSignal } from "@we-the-rebel-alliance/plugin-contract/accounts"
+import { NO_ACCOUNTS, redactReason, STATUS_SCHEMA, statusAnswer } from "@we-the-rebel-alliance/plugin-contract/accounts"
+import type { Manifest } from "@we-the-rebel-alliance/plugin-contract/manifest"
 import type { MethodHandler } from "@we-the-rebel-alliance/plugin-contract/register"
-import { EMPTY } from "./shared.ts"
-import type { HandlerRuntime } from "./index.ts"
+import { unguarded } from "./unguarded.js"
 
-/** `status`: name, version, host, state, one entry per alias, unguarded agents and a next step. */
-export function statusHandler(runtime: HandlerRuntime): MethodHandler {
+const EMPTY = { type: "object", properties: {}, additionalProperties: false }
+
+interface StatusParts {
+  readonly manifest: Manifest
+  readonly version: string
+  readonly hostVersion: string
+  readonly report: (unguardedAgents: readonly string[], extraProblems?: readonly string[]) => Promise<{ readonly problems: readonly string[]; readonly nextStep: string }>
+}
+
+export function statusHandler(parts: StatusParts): MethodHandler {
   return {
-    description: "Read the plugin's version, OpenCode host, account status and any next step.",
+    description: "Read PsychoEngine's state, its host range and its empty account list (psychoengine is local).",
     input: EMPTY,
     output: STATUS_SCHEMA,
     async run(_input, call) {
-      const signals: Record<string, AccountSignal> = {}
-      for (const account of runtime.accounts) signals[account.alias] = { state: "ready", owner: runtime.provider.owner(account.alias) }
-      const statuses = accountStatuses(runtime.accounts, signals)
-      runtime.accountTelemetry.record(statuses, {
-        traceparent: call.traceparent,
-        ...(call.tracestate === undefined ? {} : { tracestate: call.tracestate }),
+      const agents = await unguarded(call)
+      const report = await parts.report(agents.agents, agents.problem === undefined ? [] : [agents.problem])
+      const answer = statusAnswer({
+        manifest: parts.manifest,
+        version: parts.version,
+        hostVersion: parts.hostVersion,
+        accounts: NO_ACCOUNTS,
+        problems: report.problems,
+        unguardedAgents: agents.result,
       })
-      return statusAnswer({
-        manifest: runtime.manifest,
-        version: runtime.version,
-        hostVersion: runtime.hostVersion,
-        accounts: statuses,
-        problems: runtime.problems,
-        unguardedAgents: await call.unguardedAgents(),
-      })
+      const nextStep =
+        report.nextStep === "Nothing to do."
+          ? report.problems.length > 0
+            ? redactReason(report.problems[0]!)
+            : null
+          : redactReason(report.nextStep)
+      return { ...answer, nextStep }
     },
   }
 }

@@ -1,0 +1,2205 @@
+{
+  "schema": 1,
+  "app": "psychoengine",
+  "version": "0.2.2",
+  "release": "v0.2.2",
+  "repo": "JackShort/PsychoEngine",
+  "upstream": "https://github.com/JackShort/PsychoEngine",
+  "licence": "MIT",
+  "upstreamCopyright": "Copyright (c) 2026 John Osman-Short",
+  "signingKeySha256": "9c4a35d74278ee18be4d5713be89b2350d5b28e1f87b4b7dfca26b4e4270c548",
+  "signingPublicKeyPem": "-----BEGIN PUBLIC KEY-----\nMIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAzmcJmbd0OyWBfCE0au2s\natVjEgPpQEjj5l2ubC3ezH8KiwUDQmkVRUoGjgjl/xVB3K7d+cOFFPzkSV6IBvEM\nMNWZHuSWjgCJA784PGBmpq5q7TBd75n8BZr4yhjtbxXAHJ16azujPBG9eRpLWxiw\n3Mn7nDi02+LdjMkIvwvQHh+MyOhJV8QMAQhKOvce2HaAaRqYb5OJvYzF2nBMyh9G\n5Kvm/MCEW2o8S4GFu4BwpLUEArwfPDZWO74Ys7RzVBVbFUT3edCBOk69JkVNfMyY\nXNvEos/gTveX26MI3042Nv8bg3xGx8JE2pdTDDXNhr1E931cLFfa23ovQhlEOJGC\nPJX+dK0j9EBZiVb0dbkb9nMJbjwIp2qmfVSRdza7gwjvIEXKQ0Oh8/RXQGKZGVGX\nS7DYS72P5FlAcplXfZKDYCUO1krMTZLHUQ+R9CtB4AE7+3M+t3N0MDq8WvNIa7TK\neNe4Pz8+0cF715WjLlMkyiWxBi8t2XA77twwny2usr1uWnFaVPv2J/VjrJ21EsfK\niZYejN/3pj4chd6Zm4L9WjNpN5FdGN4gs2ccgxJdxABlrQOSGagVlvMirK1J3hEo\nyLuMbC54cyMr0H6UprviJkEyYH8tJTTjzKyfTka1HOns3z+8y5IneGw42rYsBLvx\ncn9RDpqamsIDEF0mQtIDqysCAwEAAQ==\n-----END PUBLIC KEY-----\n",
+  "registrySchema": "8bf849622a05dca69ea1f7d5cd7b4783c71b3cfe942e2bece4a72761660ded44",
+  "licenseStatus": "inventoried",
+  "pinnedAt": "2026-12-19T18:21:46.079Z",
+  "operations": [
+    {
+      "name": "artifact.list",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "artifact.read",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "asset.import",
+      "class": "write",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "asset.inspect",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "asset.list",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "audio.inspect",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "audio.remove",
+      "class": "delete",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "audio.render",
+      "class": "write",
+      "effect": "test",
+      "grant": "execute"
+    },
+    {
+      "name": "audio.set",
+      "class": "write",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "battle.contributions",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "battle.decisions",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "battle.formation",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "battle.orders",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "battle.roster",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "battle.timeline",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "battle.tune",
+      "class": "write",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "battle.visibility",
+      "class": "write",
+      "effect": "test",
+      "grant": "execute"
+    },
+    {
+      "name": "branch.fork",
+      "class": "write",
+      "effect": "branch",
+      "grant": "stage"
+    },
+    {
+      "name": "branch.list",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "branch.merge",
+      "class": "write",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "build.create",
+      "class": "write",
+      "effect": "job",
+      "grant": "execute"
+    },
+    {
+      "name": "build.list",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "build.plan",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "build.verify",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "capabilities",
+      "class": "read",
+      "effect": "read",
+      "grant": ""
+    },
+    {
+      "name": "dependencies.compare",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "dependencies.edges",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "dependencies.impact",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "dependencies.list",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "dependencies.walk",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "describe",
+      "class": "read",
+      "effect": "read",
+      "grant": ""
+    },
+    {
+      "name": "events.read",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "evidence.pin",
+      "class": "write",
+      "effect": "pin",
+      "grant": "execute"
+    },
+    {
+      "name": "export.web",
+      "class": "export",
+      "effect": "export",
+      "grant": "execute"
+    },
+    {
+      "name": "fab.acquire",
+      "class": "write",
+      "effect": "acquire",
+      "grant": "acquire"
+    },
+    {
+      "name": "fab.contents",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "fab.credits",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "fab.files",
+      "class": "read",
+      "effect": "catalog",
+      "grant": "acquire"
+    },
+    {
+      "name": "fab.import",
+      "class": "write",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "fab.inspect",
+      "class": "read",
+      "effect": "catalog",
+      "grant": "read"
+    },
+    {
+      "name": "fab.policy",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "fab.search",
+      "class": "read",
+      "effect": "catalog",
+      "grant": "read"
+    },
+    {
+      "name": "fab.sellers",
+      "class": "read",
+      "effect": "catalog",
+      "grant": "read"
+    },
+    {
+      "name": "fab.sources",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "film.audio",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "film.compare",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "film.diff",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "film.direct",
+      "class": "write",
+      "effect": "job",
+      "grant": "execute"
+    },
+    {
+      "name": "film.encode",
+      "class": "write",
+      "effect": "job",
+      "grant": "execute"
+    },
+    {
+      "name": "film.inspect",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "film.metrics",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "film.plan",
+      "class": "write",
+      "effect": "job",
+      "grant": "execute"
+    },
+    {
+      "name": "film.preflight",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "film.preview",
+      "class": "write",
+      "effect": "job",
+      "grant": "execute"
+    },
+    {
+      "name": "film.render",
+      "class": "write",
+      "effect": "job",
+      "grant": "execute"
+    },
+    {
+      "name": "film.replay",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "film.resume",
+      "class": "write",
+      "effect": "job",
+      "grant": "execute"
+    },
+    {
+      "name": "film.schedule",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "film.verify",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "geometry.collision",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "geometry.compound",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "geometry.convex",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "geometry.curve",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "geometry.fit",
+      "class": "write",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "geometry.generate",
+      "class": "write",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "geometry.inspect",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "geometry.instance",
+      "class": "write",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "geometry.layer",
+      "class": "write",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "geometry.layers",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "geometry.mesh",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "geometry.polygon",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "geometry.query",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "geometry.random",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "geometry.remove",
+      "class": "delete",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "geometry.residency",
+      "class": "write",
+      "effect": "test",
+      "grant": "execute"
+    },
+    {
+      "name": "geometry.sample",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "geometry.scatter",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "geometry.sweep",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "gi.cost",
+      "class": "write",
+      "effect": "test",
+      "grant": "execute"
+    },
+    {
+      "name": "gi.inspect",
+      "class": "write",
+      "effect": "test",
+      "grant": "execute"
+    },
+    {
+      "name": "gi.measure",
+      "class": "write",
+      "effect": "test",
+      "grant": "execute"
+    },
+    {
+      "name": "gpu.inspect",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "gpu.install",
+      "class": "write",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "gpu.validate",
+      "class": "read",
+      "effect": "read",
+      "grant": ""
+    },
+    {
+      "name": "grade.inspect",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "guide",
+      "class": "read",
+      "effect": "read",
+      "grant": ""
+    },
+    {
+      "name": "job.cancel",
+      "class": "write",
+      "effect": "cancel",
+      "grant": "execute"
+    },
+    {
+      "name": "job.list",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "job.status",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "job.wait",
+      "class": "read",
+      "effect": "wait",
+      "grant": "execute"
+    },
+    {
+      "name": "journey.inspect",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "kit.apply",
+      "class": "write",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "kit.bundle",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "kit.describe",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "kit.generate",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "kit.list",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "kit.remove",
+      "class": "delete",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "level.clear",
+      "class": "delete",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "level.configure",
+      "class": "write",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "level.inspect",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "level.members",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "level.remove",
+      "class": "delete",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "level.set",
+      "class": "write",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "library.add",
+      "class": "write",
+      "effect": "library",
+      "grant": "acquire"
+    },
+    {
+      "name": "library.inspect",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "library.search",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "library.source",
+      "class": "write",
+      "effect": "library",
+      "grant": "acquire"
+    },
+    {
+      "name": "library.use",
+      "class": "write",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "material.measure",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "models.assemble",
+      "class": "write",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "models.cast",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "models.character",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "models.compatibility",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "models.inspect",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "models.match",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "models.mesh",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "models.pose",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "models.preflight",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "models.prepare",
+      "class": "write",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "models.refinement",
+      "class": "write",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "models.replace",
+      "class": "write",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "models.swap",
+      "class": "write",
+      "effect": "live",
+      "grant": "execute"
+    },
+    {
+      "name": "native.bake",
+      "class": "write",
+      "effect": "edit",
+      "grant": "native"
+    },
+    {
+      "name": "native.inspect",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "native.install",
+      "class": "write",
+      "effect": "edit",
+      "grant": "native"
+    },
+    {
+      "name": "native.remove",
+      "class": "delete",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "native.run",
+      "class": "admin",
+      "effect": "native",
+      "grant": "native"
+    },
+    {
+      "name": "native.verify",
+      "class": "write",
+      "effect": "edit",
+      "grant": "native"
+    },
+    {
+      "name": "navigation.check",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "navigation.clear",
+      "class": "delete",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "navigation.configure",
+      "class": "write",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "navigation.inspect",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "navigation.path",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "navigation.prove",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "navigation.query",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "navigation.route",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "network.actors",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "network.advance",
+      "class": "write",
+      "effect": "network",
+      "grant": "execute"
+    },
+    {
+      "name": "network.cancel",
+      "class": "write",
+      "effect": "network",
+      "grant": "execute"
+    },
+    {
+      "name": "network.close",
+      "class": "delete",
+      "effect": "network",
+      "grant": "execute"
+    },
+    {
+      "name": "network.compare",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "network.disconnect",
+      "class": "write",
+      "effect": "network",
+      "grant": "execute"
+    },
+    {
+      "name": "network.enqueue",
+      "class": "write",
+      "effect": "network",
+      "grant": "execute"
+    },
+    {
+      "name": "network.export",
+      "class": "export",
+      "effect": "export",
+      "grant": "execute"
+    },
+    {
+      "name": "network.flush",
+      "class": "write",
+      "effect": "network",
+      "grant": "execute"
+    },
+    {
+      "name": "network.history",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "network.inject",
+      "class": "write",
+      "effect": "network",
+      "grant": "execute"
+    },
+    {
+      "name": "network.input",
+      "class": "write",
+      "effect": "network",
+      "grant": "execute"
+    },
+    {
+      "name": "network.inspect",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "network.join",
+      "class": "write",
+      "effect": "network",
+      "grant": "execute"
+    },
+    {
+      "name": "network.link",
+      "class": "write",
+      "effect": "network",
+      "grant": "execute"
+    },
+    {
+      "name": "network.listen",
+      "class": "write",
+      "effect": "network",
+      "grant": "execute"
+    },
+    {
+      "name": "network.open",
+      "class": "write",
+      "effect": "network",
+      "grant": "execute"
+    },
+    {
+      "name": "network.pause",
+      "class": "write",
+      "effect": "network",
+      "grant": "execute"
+    },
+    {
+      "name": "network.play",
+      "class": "write",
+      "effect": "network",
+      "grant": "execute"
+    },
+    {
+      "name": "network.query",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "network.reconnect",
+      "class": "write",
+      "effect": "network",
+      "grant": "execute"
+    },
+    {
+      "name": "network.recording",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "network.services",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "network.verify",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "particles.inspect",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "physics.query",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "play.actors",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "play.bindings",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "play.inspect",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "plugin.animation.bind",
+      "class": "write",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "plugin.animation.inspect",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "plugin.apply",
+      "class": "write",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "plugin.bake",
+      "class": "write",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "plugin.bind",
+      "class": "write",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "plugin.budget",
+      "class": "write",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "plugin.cook",
+      "class": "write",
+      "effect": "test",
+      "grant": "execute"
+    },
+    {
+      "name": "plugin.deformation.inspect",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "plugin.documents",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "plugin.inspect",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "plugin.install",
+      "class": "write",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "plugin.package.create",
+      "class": "write",
+      "effect": "checkout",
+      "grant": "commit"
+    },
+    {
+      "name": "plugin.package.inspect",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "plugin.package.install",
+      "class": "write",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "plugin.package.list",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "plugin.package.publish",
+      "class": "export",
+      "effect": "checkout",
+      "grant": "commit"
+    },
+    {
+      "name": "plugin.package.remove",
+      "class": "delete",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "plugin.package.rollback",
+      "class": "delete",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "plugin.package.search",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "plugin.package.test",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "plugin.package.update",
+      "class": "write",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "plugin.preflight",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "plugin.remove",
+      "class": "delete",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "plugin.run",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "plugin.subjects",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "plugin.swap",
+      "class": "write",
+      "effect": "live",
+      "grant": "execute"
+    },
+    {
+      "name": "plugin.tools",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "prefab.define",
+      "class": "write",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "prefab.instantiate",
+      "class": "write",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "prefab.list",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "profile.compare",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "profile.measure",
+      "class": "write",
+      "effect": "test",
+      "grant": "execute"
+    },
+    {
+      "name": "project.create",
+      "class": "write",
+      "effect": "create",
+      "grant": ""
+    },
+    {
+      "name": "project.files",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "project.inspect",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "project.validate",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "publish.plan",
+      "class": "send",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "reflection.inspect",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "registry.add",
+      "class": "write",
+      "effect": "acquire",
+      "grant": "acquire"
+    },
+    {
+      "name": "registry.list",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "registry.remove",
+      "class": "delete",
+      "effect": "checkout",
+      "grant": "commit"
+    },
+    {
+      "name": "render.capture",
+      "class": "export",
+      "effect": "capture",
+      "grant": "execute"
+    },
+    {
+      "name": "render.close",
+      "class": "delete",
+      "effect": "capture",
+      "grant": "execute"
+    },
+    {
+      "name": "render.export",
+      "class": "export",
+      "effect": "capture",
+      "grant": "execute"
+    },
+    {
+      "name": "render.sweep",
+      "class": "export",
+      "effect": "capture",
+      "grant": "execute"
+    },
+    {
+      "name": "revision.diff",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "revision.list",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "revision.revert",
+      "class": "write",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "route.list",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "route.play",
+      "class": "write",
+      "effect": "test",
+      "grant": "execute"
+    },
+    {
+      "name": "rule.explain",
+      "class": "read",
+      "effect": "read",
+      "grant": ""
+    },
+    {
+      "name": "run.cancel",
+      "class": "write",
+      "effect": "checkpoint",
+      "grant": "execute"
+    },
+    {
+      "name": "run.events",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "run.forget",
+      "class": "delete",
+      "effect": "checkpoint",
+      "grant": "execute"
+    },
+    {
+      "name": "run.fork",
+      "class": "write",
+      "effect": "run",
+      "grant": "execute"
+    },
+    {
+      "name": "run.input",
+      "class": "write",
+      "effect": "run",
+      "grant": "execute"
+    },
+    {
+      "name": "run.inspect",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "run.intervene",
+      "class": "write",
+      "effect": "run",
+      "grant": "execute"
+    },
+    {
+      "name": "run.interventions",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "run.measure",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "run.profile",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "run.query",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "run.recording",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "run.reload",
+      "class": "write",
+      "effect": "run",
+      "grant": "execute"
+    },
+    {
+      "name": "run.restore",
+      "class": "write",
+      "effect": "run",
+      "grant": "execute"
+    },
+    {
+      "name": "run.seek",
+      "class": "write",
+      "effect": "run",
+      "grant": "execute"
+    },
+    {
+      "name": "run.snapshot",
+      "class": "write",
+      "effect": "checkpoint",
+      "grant": "execute"
+    },
+    {
+      "name": "run.snapshots",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "run.start",
+      "class": "write",
+      "effect": "run",
+      "grant": "execute"
+    },
+    {
+      "name": "run.step",
+      "class": "write",
+      "effect": "run",
+      "grant": "execute"
+    },
+    {
+      "name": "run.stop",
+      "class": "write",
+      "effect": "run",
+      "grant": "execute"
+    },
+    {
+      "name": "run.subscribe",
+      "class": "write",
+      "effect": "checkpoint",
+      "grant": "execute"
+    },
+    {
+      "name": "run.until",
+      "class": "write",
+      "effect": "run",
+      "grant": "execute"
+    },
+    {
+      "name": "run.wait",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "runtime.apply",
+      "class": "write",
+      "effect": "live",
+      "grant": "execute"
+    },
+    {
+      "name": "runtime.attach",
+      "class": "read",
+      "effect": "live",
+      "grant": "read"
+    },
+    {
+      "name": "runtime.audio",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "runtime.audioCapture",
+      "class": "write",
+      "effect": "live",
+      "grant": "execute"
+    },
+    {
+      "name": "runtime.audition",
+      "class": "write",
+      "effect": "live",
+      "grant": "execute"
+    },
+    {
+      "name": "runtime.capture",
+      "class": "read",
+      "effect": "live",
+      "grant": "read"
+    },
+    {
+      "name": "runtime.close",
+      "class": "delete",
+      "effect": "live",
+      "grant": "execute"
+    },
+    {
+      "name": "runtime.detach",
+      "class": "read",
+      "effect": "live",
+      "grant": "read"
+    },
+    {
+      "name": "runtime.feel",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "runtime.input",
+      "class": "write",
+      "effect": "live",
+      "grant": "execute"
+    },
+    {
+      "name": "runtime.list",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "runtime.open",
+      "class": "write",
+      "effect": "live",
+      "grant": "execute"
+    },
+    {
+      "name": "runtime.poll",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "runtime.preflight",
+      "class": "read",
+      "effect": "live",
+      "grant": "read"
+    },
+    {
+      "name": "runtime.query",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "runtime.subscribe",
+      "class": "read",
+      "effect": "live",
+      "grant": "read"
+    },
+    {
+      "name": "runtime.trace",
+      "class": "read",
+      "effect": "live",
+      "grant": "read"
+    },
+    {
+      "name": "runtime.ui",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "runtime.window",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "scene.generate",
+      "class": "write",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "scene.patch",
+      "class": "write",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "scene.plan",
+      "class": "read",
+      "effect": "preview",
+      "grant": "stage"
+    },
+    {
+      "name": "scene.query",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "schema.describe",
+      "class": "read",
+      "effect": "read",
+      "grant": ""
+    },
+    {
+      "name": "schema.list",
+      "class": "read",
+      "effect": "read",
+      "grant": ""
+    },
+    {
+      "name": "script.read",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "script.run",
+      "class": "admin",
+      "effect": "program",
+      "grant": "execute"
+    },
+    {
+      "name": "script.submit",
+      "class": "admin",
+      "effect": "job",
+      "grant": "execute"
+    },
+    {
+      "name": "sdk.invoke",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "sdk.libraries",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "sdk.types",
+      "class": "read",
+      "effect": "read",
+      "grant": ""
+    },
+    {
+      "name": "search",
+      "class": "read",
+      "effect": "read",
+      "grant": ""
+    },
+    {
+      "name": "sequence.create",
+      "class": "write",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "sequence.patch",
+      "class": "write",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "sequence.read",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "sequence.sample",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "sequence.validate",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "session.attach",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "session.close",
+      "class": "delete",
+      "effect": "close",
+      "grant": "read"
+    },
+    {
+      "name": "session.list",
+      "class": "read",
+      "effect": "read",
+      "grant": ""
+    },
+    {
+      "name": "session.open",
+      "class": "write",
+      "effect": "open",
+      "grant": ""
+    },
+    {
+      "name": "sky.inspect",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "state.diff",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "terrain.brush",
+      "class": "write",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "terrain.configure",
+      "class": "write",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "terrain.path",
+      "class": "write",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "terrain.sample",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "toolset.list",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "toolset.load",
+      "class": "write",
+      "effect": "preference",
+      "grant": "read"
+    },
+    {
+      "name": "toolset.refresh",
+      "class": "write",
+      "effect": "preference",
+      "grant": "read"
+    },
+    {
+      "name": "toolset.schemas",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "toolset.unload",
+      "class": "write",
+      "effect": "preference",
+      "grant": "read"
+    },
+    {
+      "name": "trace.explain",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "tx.commit",
+      "class": "write",
+      "effect": "edit",
+      "grant": "commit"
+    },
+    {
+      "name": "tx.stage",
+      "class": "write",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "ui.bindings",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "ui.read",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "ui.reload",
+      "class": "write",
+      "effect": "live",
+      "grant": "execute"
+    },
+    {
+      "name": "ui.schema",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "ui.set",
+      "class": "write",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "ui.test",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "ui.transform",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "view.arm",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "view.buffer",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "view.capture",
+      "class": "export",
+      "effect": "test",
+      "grant": "execute"
+    },
+    {
+      "name": "view.compare",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "view.diagnose",
+      "class": "export",
+      "effect": "test",
+      "grant": "execute"
+    },
+    {
+      "name": "view.records",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "view.sheet",
+      "class": "export",
+      "effect": "test",
+      "grant": "execute"
+    },
+    {
+      "name": "view.visibility",
+      "class": "write",
+      "effect": "test",
+      "grant": "execute"
+    },
+    {
+      "name": "water.clear",
+      "class": "delete",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "water.configure",
+      "class": "write",
+      "effect": "edit",
+      "grant": "stage"
+    },
+    {
+      "name": "water.inspect",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "water.query",
+      "class": "read",
+      "effect": "read",
+      "grant": "execute"
+    },
+    {
+      "name": "water.sample",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "workspace.import",
+      "class": "write",
+      "effect": "checkout",
+      "grant": "commit"
+    },
+    {
+      "name": "workspace.status",
+      "class": "read",
+      "effect": "read",
+      "grant": "read"
+    },
+    {
+      "name": "workspace.sync",
+      "class": "write",
+      "effect": "checkout",
+      "grant": "commit"
+    }
+  ],
+  "targets": {
+    "darwin-arm64": {
+      "target": "macos-arm64",
+      "archive": "psychoengine-0.2.2-macos-arm64.tar.gz",
+      "format": "tar.gz",
+      "url": "https://github.com/JackShort/PsychoEngine/releases/download/v0.2.2/psychoengine-0.2.2-macos-arm64.tar.gz",
+      "archiveBytes": 26725094,
+      "archiveSha256": "7832dfd1594457f6dd1f7b5a2d3051e05ba3f232ca42f59b67bf6a64687ee655",
+      "rootDir": "psychoengine",
+      "executable": {
+        "relPath": "bin/pe",
+        "bytes": 44710712,
+        "sha256": "9c11ff1b99db375b9a592e5edd0ecd25a9d6b0c0510fbedd0daada00d8d3177d"
+      },
+      "distribution": {
+        "relPath": "distribution.json",
+        "bytes": 138674,
+        "sha256": "70a9940b9e764eb027d9c1a0ec33fa13f59cee50eee461e8d0e05cb812469a03"
+      },
+      "files": {
+        "bin/pe": {
+          "relPath": "bin/pe",
+          "bytes": 44710712,
+          "sha256": "9c11ff1b99db375b9a592e5edd0ecd25a9d6b0c0510fbedd0daada00d8d3177d"
+        },
+        "distribution.json": {
+          "relPath": "distribution.json",
+          "bytes": 138674,
+          "sha256": "70a9940b9e764eb027d9c1a0ec33fa13f59cee50eee461e8d0e05cb812469a03"
+        },
+        "target/client/player_bg.wasm": {
+          "relPath": "target/client/player_bg.wasm",
+          "bytes": 11122755,
+          "sha256": "808ab546e5739376667e3349009c0766b424b9f7f414d17c6c87b01a5fe56841"
+        },
+        "target/client/player.js": {
+          "relPath": "target/client/player.js",
+          "bytes": 158749,
+          "sha256": "57b8779be1849e035deb3b26fc214dbd39bb6df46ea26fefa12990650818549d"
+        },
+        "web/runtime.mjs": {
+          "relPath": "web/runtime.mjs",
+          "bytes": 31857,
+          "sha256": "179e65646ba635c04df1b5fc45bdf45a56e887e9b4baedfd6e294ea6a3bc5a86"
+        },
+        "skills/psychoengine/SKILL.md": {
+          "relPath": "skills/psychoengine/SKILL.md",
+          "bytes": 6650,
+          "sha256": "78e98a9472ba1486397327b634aaabc24a7a1bfad3733f5c9e61c19f86ea796b"
+        },
+        "docs/api.json": {
+          "relPath": "docs/api.json",
+          "bytes": 952733,
+          "sha256": "e2ce9ac10ee6d3f36b3ba090c35b93cb3cce0fcb2bf49be05eb6d65e2adae17f"
+        },
+        "licenses/manifest.json": {
+          "relPath": "licenses/manifest.json",
+          "bytes": 347371,
+          "sha256": "23567d41fbcdb0e5175630a96349bc09ecb3d6b5722f09292d38d89f4d03b686"
+        },
+        "scripts/install.sh": {
+          "relPath": "scripts/install.sh",
+          "bytes": 11242,
+          "sha256": "7d5ef5b41c6cb051c9ac233dd424bcec20fc9ca538731e1bd0bd546fe857556d"
+        },
+        "scripts/install.ps1": {
+          "relPath": "scripts/install.ps1",
+          "bytes": 11196,
+          "sha256": "c14a4f87d4925021e31dce106472d801e55493ca992c0e452e281adfaffae4eb"
+        }
+      }
+    },
+    "darwin-x64": {
+      "target": "macos-x64",
+      "archive": "psychoengine-0.2.2-macos-x64.tar.gz",
+      "format": "tar.gz",
+      "url": "https://github.com/JackShort/PsychoEngine/releases/download/v0.2.2/psychoengine-0.2.2-macos-x64.tar.gz",
+      "archiveBytes": 28598855,
+      "archiveSha256": "eb14e220dc701e8ed67589a78c5dc86540d0f4b99576aa4cde45c3dddf2a01e8",
+      "rootDir": "psychoengine",
+      "executable": {
+        "relPath": "bin/pe",
+        "bytes": 50476624,
+        "sha256": "6314c7bff824b1e956e9ca3822927eb85285e987b910d233a02e3eae20ab9b64"
+      },
+      "distribution": {
+        "relPath": "distribution.json",
+        "bytes": 140578,
+        "sha256": "88b3c2e239f1dd3674a7df3e04b203bd187e78164a70cf3b228d0df5d40010b1"
+      },
+      "files": {
+        "bin/pe": {
+          "relPath": "bin/pe",
+          "bytes": 50476624,
+          "sha256": "6314c7bff824b1e956e9ca3822927eb85285e987b910d233a02e3eae20ab9b64"
+        },
+        "distribution.json": {
+          "relPath": "distribution.json",
+          "bytes": 140578,
+          "sha256": "88b3c2e239f1dd3674a7df3e04b203bd187e78164a70cf3b228d0df5d40010b1"
+        },
+        "target/client/player_bg.wasm": {
+          "relPath": "target/client/player_bg.wasm",
+          "bytes": 11122755,
+          "sha256": "808ab546e5739376667e3349009c0766b424b9f7f414d17c6c87b01a5fe56841"
+        },
+        "target/client/player.js": {
+          "relPath": "target/client/player.js",
+          "bytes": 158749,
+          "sha256": "57b8779be1849e035deb3b26fc214dbd39bb6df46ea26fefa12990650818549d"
+        },
+        "web/runtime.mjs": {
+          "relPath": "web/runtime.mjs",
+          "bytes": 31857,
+          "sha256": "179e65646ba635c04df1b5fc45bdf45a56e887e9b4baedfd6e294ea6a3bc5a86"
+        },
+        "skills/psychoengine/SKILL.md": {
+          "relPath": "skills/psychoengine/SKILL.md",
+          "bytes": 6650,
+          "sha256": "78e98a9472ba1486397327b634aaabc24a7a1bfad3733f5c9e61c19f86ea796b"
+        },
+        "docs/api.json": {
+          "relPath": "docs/api.json",
+          "bytes": 952733,
+          "sha256": "e2ce9ac10ee6d3f36b3ba090c35b93cb3cce0fcb2bf49be05eb6d65e2adae17f"
+        },
+        "licenses/manifest.json": {
+          "relPath": "licenses/manifest.json",
+          "bytes": 352694,
+          "sha256": "784db8cd38236611ea35cb128b1a4765894529f34318b016a7fb174a871745da"
+        },
+        "scripts/install.sh": {
+          "relPath": "scripts/install.sh",
+          "bytes": 11242,
+          "sha256": "7d5ef5b41c6cb051c9ac233dd424bcec20fc9ca538731e1bd0bd546fe857556d"
+        },
+        "scripts/install.ps1": {
+          "relPath": "scripts/install.ps1",
+          "bytes": 11196,
+          "sha256": "c14a4f87d4925021e31dce106472d801e55493ca992c0e452e281adfaffae4eb"
+        }
+      }
+    },
+    "linux-x64-gnu": {
+      "target": "linux-x64",
+      "archive": "psychoengine-0.2.2-linux-x64.tar.gz",
+      "format": "tar.gz",
+      "url": "https://github.com/JackShort/PsychoEngine/releases/download/v0.2.2/psychoengine-0.2.2-linux-x64.tar.gz",
+      "archiveBytes": 29095146,
+      "archiveSha256": "21bb13b0d2417d25a92ca93e4189e0fe81a6c62500e833231c781854aa9e6b6a",
+      "rootDir": "psychoengine",
+      "executable": {
+        "relPath": "bin/pe",
+        "bytes": 53510792,
+        "sha256": "82fc156bef95b095f74eb8a9fe2015b87132224c2998c9e5e9c2588f10b638fb"
+      },
+      "distribution": {
+        "relPath": "distribution.json",
+        "bytes": 152510,
+        "sha256": "a6575ae0eda79b2ff0031561a03bdcf62253d123e5265d218c910a78ba7ee19b"
+      },
+      "files": {
+        "bin/pe": {
+          "relPath": "bin/pe",
+          "bytes": 53510792,
+          "sha256": "82fc156bef95b095f74eb8a9fe2015b87132224c2998c9e5e9c2588f10b638fb"
+        },
+        "distribution.json": {
+          "relPath": "distribution.json",
+          "bytes": 152510,
+          "sha256": "a6575ae0eda79b2ff0031561a03bdcf62253d123e5265d218c910a78ba7ee19b"
+        },
+        "target/client/player_bg.wasm": {
+          "relPath": "target/client/player_bg.wasm",
+          "bytes": 11122755,
+          "sha256": "808ab546e5739376667e3349009c0766b424b9f7f414d17c6c87b01a5fe56841"
+        },
+        "target/client/player.js": {
+          "relPath": "target/client/player.js",
+          "bytes": 158749,
+          "sha256": "57b8779be1849e035deb3b26fc214dbd39bb6df46ea26fefa12990650818549d"
+        },
+        "web/runtime.mjs": {
+          "relPath": "web/runtime.mjs",
+          "bytes": 31857,
+          "sha256": "179e65646ba635c04df1b5fc45bdf45a56e887e9b4baedfd6e294ea6a3bc5a86"
+        },
+        "skills/psychoengine/SKILL.md": {
+          "relPath": "skills/psychoengine/SKILL.md",
+          "bytes": 6650,
+          "sha256": "78e98a9472ba1486397327b634aaabc24a7a1bfad3733f5c9e61c19f86ea796b"
+        },
+        "docs/api.json": {
+          "relPath": "docs/api.json",
+          "bytes": 952733,
+          "sha256": "e2ce9ac10ee6d3f36b3ba090c35b93cb3cce0fcb2bf49be05eb6d65e2adae17f"
+        },
+        "licenses/manifest.json": {
+          "relPath": "licenses/manifest.json",
+          "bytes": 387701,
+          "sha256": "f3580a0e576bc80018209bc1e30d728537eaba82eb20b3f19c0d5c301107c185"
+        },
+        "scripts/install.sh": {
+          "relPath": "scripts/install.sh",
+          "bytes": 11242,
+          "sha256": "7d5ef5b41c6cb051c9ac233dd424bcec20fc9ca538731e1bd0bd546fe857556d"
+        },
+        "scripts/install.ps1": {
+          "relPath": "scripts/install.ps1",
+          "bytes": 11196,
+          "sha256": "c14a4f87d4925021e31dce106472d801e55493ca992c0e452e281adfaffae4eb"
+        }
+      }
+    },
+    "win32-x64": {
+      "target": "windows-x64",
+      "archive": "psychoengine-0.2.2-windows-x64.zip",
+      "format": "zip",
+      "url": "https://github.com/JackShort/PsychoEngine/releases/download/v0.2.2/psychoengine-0.2.2-windows-x64.zip",
+      "archiveBytes": 30598029,
+      "archiveSha256": "20673ffc1c79de8827a3e940bd43cff7ecae7ae281366661df8ef713f2903c6d",
+      "rootDir": "psychoengine",
+      "executable": {
+        "relPath": "bin/pe.exe",
+        "bytes": 54693888,
+        "sha256": "ccf76af0111c168d6706439dbef81e33246ef99469ac66a79561974cab95139f"
+      },
+      "distribution": {
+        "relPath": "distribution.json",
+        "bytes": 161865,
+        "sha256": "12346b2bf44929c1f39760a47974963ae3c3998f5b272c6ac3c45ab5342c6aff"
+      },
+      "files": {
+        "bin/pe.exe": {
+          "relPath": "bin/pe.exe",
+          "bytes": 54693888,
+          "sha256": "ccf76af0111c168d6706439dbef81e33246ef99469ac66a79561974cab95139f"
+        },
+        "distribution.json": {
+          "relPath": "distribution.json",
+          "bytes": 161865,
+          "sha256": "12346b2bf44929c1f39760a47974963ae3c3998f5b272c6ac3c45ab5342c6aff"
+        },
+        "target/client/player_bg.wasm": {
+          "relPath": "target/client/player_bg.wasm",
+          "bytes": 11122755,
+          "sha256": "808ab546e5739376667e3349009c0766b424b9f7f414d17c6c87b01a5fe56841"
+        },
+        "target/client/player.js": {
+          "relPath": "target/client/player.js",
+          "bytes": 158749,
+          "sha256": "57b8779be1849e035deb3b26fc214dbd39bb6df46ea26fefa12990650818549d"
+        },
+        "web/runtime.mjs": {
+          "relPath": "web/runtime.mjs",
+          "bytes": 31857,
+          "sha256": "179e65646ba635c04df1b5fc45bdf45a56e887e9b4baedfd6e294ea6a3bc5a86"
+        },
+        "skills/psychoengine/SKILL.md": {
+          "relPath": "skills/psychoengine/SKILL.md",
+          "bytes": 6650,
+          "sha256": "78e98a9472ba1486397327b634aaabc24a7a1bfad3733f5c9e61c19f86ea796b"
+        },
+        "docs/api.json": {
+          "relPath": "docs/api.json",
+          "bytes": 952733,
+          "sha256": "e2ce9ac10ee6d3f36b3ba090c35b93cb3cce0fcb2bf49be05eb6d65e2adae17f"
+        },
+        "licenses/manifest.json": {
+          "relPath": "licenses/manifest.json",
+          "bytes": 415761,
+          "sha256": "7024a9a15311892849bf63069478201a2230192683e3b6e2292dded13cf92ee1"
+        },
+        "scripts/install.sh": {
+          "relPath": "scripts/install.sh",
+          "bytes": 11242,
+          "sha256": "7d5ef5b41c6cb051c9ac233dd424bcec20fc9ca538731e1bd0bd546fe857556d"
+        },
+        "scripts/install.ps1": {
+          "relPath": "scripts/install.ps1",
+          "bytes": 11196,
+          "sha256": "c14a4f87d4925021e31dce106472d801e55493ca992c0e452e281adfaffae4eb"
+        }
+      }
+    }
+  }
+}

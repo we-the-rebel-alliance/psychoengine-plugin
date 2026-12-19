@@ -1,9 +1,10 @@
 # Errors
 
-Every failure starts with a code: `CODE: What happened. Next step: What to do.` The codes are the contract's, so one
-plugin's error means the same as another's.
+Every error follows `CODE: What happened. Next step: What to do.`
 
-## The contract's codes
+## Codes
+
+The errors table matches the generated table in `README.md`.
 
 | Code | Meaning |
 |---|---|
@@ -28,12 +29,22 @@ plugin's error means the same as another's.
 | `HOST_UNTESTED` | OpenCode is outside the plugin's tested range |
 | `OPTIONS_INVALID` | the plugin's options do not match their schema |
 | `UNAVAILABLE` | the provider could not be reached |
+| `SERVER_NOT_REGISTERED` | the psychoengine MCP server could not be registered; restart OpenCode, shown in status |
+| `BINARY_MISSING` | the pinned pe binary is not installed; run /psychoengine-install or set path, shown in status |
+| `BINARY_UNVERIFIED` | the pe binary or a pinned runtime file does not match its pinned SHA-256 or mode, shown in status |
+| `UNSUPPORTED_PLATFORM` | this platform has no pinned PsychoEngine release; set path to your own pe binary, shown in status |
+| `STATUS_UNAVAILABLE` | the PsychoEngine diagnostic report could not be read; restart OpenCode, shown in status |
+| `DOCTOR_FAILED` | pe doctor or pe browser status did not answer; run /psychoengine-doctor, shown in status |
+| `BROWSER_UNAVAILABLE` | pe browser install or the WebGPU probe did not answer; run /psychoengine-doctor, shown in status |
+| `INSTALL_FAILED` | downloading or unpacking the pinned PsychoEngine runtime failed, shown in status |
 
-## Example's own codes
+## Plugin status codes
 
-None. The plugin declares no code of its own, so every failure it answers is one of the contract's.
-
-## Where the next step is
-
-Every answer carries one next step, and so does `status`. It names the call, the alias or the option that fixes the
-failure, never a token, a query string or a person's data.
+- `SERVER_NOT_REGISTERED`: the `psychoengine` MCP server could not be registered.
+- `BINARY_MISSING`: the pinned `pe` binary is missing; run `/psychoengine-install` or set `path`.
+- `BINARY_UNVERIFIED`: `pe`, `distribution.json` or a pinned runtime file failed SHA-256 or file-mode checks.
+- `UNSUPPORTED_PLATFORM`: no pinned PsychoEngine build exists for this OS and architecture; set `path`.
+- `STATUS_UNAVAILABLE`: the status report could not be read.
+- `DOCTOR_FAILED`: `pe doctor` or `pe browser status` did not answer.
+- `BROWSER_UNAVAILABLE`: `pe browser install` or the WebGPU probe did not answer.
+- `INSTALL_FAILED`: downloading or unpacking the pinned PsychoEngine archive failed.

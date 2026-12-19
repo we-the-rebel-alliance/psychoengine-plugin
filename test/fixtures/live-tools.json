@@ -1,0 +1,3185 @@
+{
+  "version": "0.2.2",
+  "default": [
+    "guide",
+    "search",
+    "describe",
+    "session_open",
+    "session_list",
+    "session_attach",
+    "script_run",
+    "call"
+  ],
+  "tools": [
+    {
+      "name": "artifact_list",
+      "operation": "artifact.list",
+      "domain": "artifact",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "artifact_read",
+      "operation": "artifact.read",
+      "domain": "artifact",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "asset_import",
+      "operation": "asset.import",
+      "domain": "asset",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "asset_inspect",
+      "operation": "asset.inspect",
+      "domain": "asset",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "asset_list",
+      "operation": "asset.list",
+      "domain": "asset",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "audio_inspect",
+      "operation": "audio.inspect",
+      "domain": "audio",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "audio_remove",
+      "operation": "audio.remove",
+      "domain": "audio",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "delete",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "audio_render",
+      "operation": "audio.render",
+      "domain": "audio",
+      "effect": "test",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "audio_set",
+      "operation": "audio.set",
+      "domain": "audio",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "battle_contributions",
+      "operation": "battle.contributions",
+      "domain": "battle",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "battle_decisions",
+      "operation": "battle.decisions",
+      "domain": "battle",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "battle_formation",
+      "operation": "battle.formation",
+      "domain": "battle",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "battle_orders",
+      "operation": "battle.orders",
+      "domain": "battle",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "battle_roster",
+      "operation": "battle.roster",
+      "domain": "battle",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "battle_timeline",
+      "operation": "battle.timeline",
+      "domain": "battle",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "battle_tune",
+      "operation": "battle.tune",
+      "domain": "battle",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "battle_visibility",
+      "operation": "battle.visibility",
+      "domain": "battle",
+      "effect": "test",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "branch_fork",
+      "operation": "branch.fork",
+      "domain": "branch",
+      "effect": "branch",
+      "grant": "stage",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "branch_list",
+      "operation": "branch.list",
+      "domain": "branch",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "branch_merge",
+      "operation": "branch.merge",
+      "domain": "branch",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "build_create",
+      "operation": "build.create",
+      "domain": "build",
+      "effect": "job",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "build_list",
+      "operation": "build.list",
+      "domain": "build",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "build_plan",
+      "operation": "build.plan",
+      "domain": "build",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "build_verify",
+      "operation": "build.verify",
+      "domain": "build",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "capabilities",
+      "operation": "capabilities",
+      "domain": "capabilities",
+      "effect": "read",
+      "grant": "",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "dependencies_compare",
+      "operation": "dependencies.compare",
+      "domain": "dependencies",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "dependencies_edges",
+      "operation": "dependencies.edges",
+      "domain": "dependencies",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "dependencies_impact",
+      "operation": "dependencies.impact",
+      "domain": "dependencies",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "dependencies_list",
+      "operation": "dependencies.list",
+      "domain": "dependencies",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "dependencies_walk",
+      "operation": "dependencies.walk",
+      "domain": "dependencies",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "describe",
+      "operation": "describe",
+      "domain": "describe",
+      "effect": "read",
+      "grant": "",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "events_read",
+      "operation": "events.read",
+      "domain": "events",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "evidence_pin",
+      "operation": "evidence.pin",
+      "domain": "evidence",
+      "effect": "pin",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "export_web",
+      "operation": "export.web",
+      "domain": "export",
+      "effect": "export",
+      "grant": "execute",
+      "class": "export",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "fab_acquire",
+      "operation": "fab.acquire",
+      "domain": "fab",
+      "effect": "acquire",
+      "grant": "acquire",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "fab_contents",
+      "operation": "fab.contents",
+      "domain": "fab",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "fab_credits",
+      "operation": "fab.credits",
+      "domain": "fab",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "fab_files",
+      "operation": "fab.files",
+      "domain": "fab",
+      "effect": "catalog",
+      "grant": "acquire",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "fab_import",
+      "operation": "fab.import",
+      "domain": "fab",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "fab_inspect",
+      "operation": "fab.inspect",
+      "domain": "fab",
+      "effect": "catalog",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "fab_policy",
+      "operation": "fab.policy",
+      "domain": "fab",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "fab_search",
+      "operation": "fab.search",
+      "domain": "fab",
+      "effect": "catalog",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "fab_sellers",
+      "operation": "fab.sellers",
+      "domain": "fab",
+      "effect": "catalog",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "fab_sources",
+      "operation": "fab.sources",
+      "domain": "fab",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "film_audio",
+      "operation": "film.audio",
+      "domain": "film",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "film_compare",
+      "operation": "film.compare",
+      "domain": "film",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "film_diff",
+      "operation": "film.diff",
+      "domain": "film",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "film_direct",
+      "operation": "film.direct",
+      "domain": "film",
+      "effect": "job",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "film_encode",
+      "operation": "film.encode",
+      "domain": "film",
+      "effect": "job",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "film_inspect",
+      "operation": "film.inspect",
+      "domain": "film",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "film_metrics",
+      "operation": "film.metrics",
+      "domain": "film",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "film_plan",
+      "operation": "film.plan",
+      "domain": "film",
+      "effect": "job",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "film_preflight",
+      "operation": "film.preflight",
+      "domain": "film",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "film_preview",
+      "operation": "film.preview",
+      "domain": "film",
+      "effect": "job",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "film_render",
+      "operation": "film.render",
+      "domain": "film",
+      "effect": "job",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "film_replay",
+      "operation": "film.replay",
+      "domain": "film",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "film_resume",
+      "operation": "film.resume",
+      "domain": "film",
+      "effect": "job",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "film_schedule",
+      "operation": "film.schedule",
+      "domain": "film",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "film_verify",
+      "operation": "film.verify",
+      "domain": "film",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "geometry_collision",
+      "operation": "geometry.collision",
+      "domain": "geometry",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "geometry_compound",
+      "operation": "geometry.compound",
+      "domain": "geometry",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "geometry_convex",
+      "operation": "geometry.convex",
+      "domain": "geometry",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "geometry_curve",
+      "operation": "geometry.curve",
+      "domain": "geometry",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "geometry_fit",
+      "operation": "geometry.fit",
+      "domain": "geometry",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "geometry_generate",
+      "operation": "geometry.generate",
+      "domain": "geometry",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "geometry_inspect",
+      "operation": "geometry.inspect",
+      "domain": "geometry",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "geometry_instance",
+      "operation": "geometry.instance",
+      "domain": "geometry",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "geometry_layer",
+      "operation": "geometry.layer",
+      "domain": "geometry",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "geometry_layers",
+      "operation": "geometry.layers",
+      "domain": "geometry",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "geometry_mesh",
+      "operation": "geometry.mesh",
+      "domain": "geometry",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "geometry_polygon",
+      "operation": "geometry.polygon",
+      "domain": "geometry",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "geometry_query",
+      "operation": "geometry.query",
+      "domain": "geometry",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "geometry_random",
+      "operation": "geometry.random",
+      "domain": "geometry",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "geometry_remove",
+      "operation": "geometry.remove",
+      "domain": "geometry",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "delete",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "geometry_residency",
+      "operation": "geometry.residency",
+      "domain": "geometry",
+      "effect": "test",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "geometry_sample",
+      "operation": "geometry.sample",
+      "domain": "geometry",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "geometry_scatter",
+      "operation": "geometry.scatter",
+      "domain": "geometry",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "geometry_sweep",
+      "operation": "geometry.sweep",
+      "domain": "geometry",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "gi_cost",
+      "operation": "gi.cost",
+      "domain": "gi",
+      "effect": "test",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "gi_inspect",
+      "operation": "gi.inspect",
+      "domain": "gi",
+      "effect": "test",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "gi_measure",
+      "operation": "gi.measure",
+      "domain": "gi",
+      "effect": "test",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "gpu_inspect",
+      "operation": "gpu.inspect",
+      "domain": "gpu",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "gpu_install",
+      "operation": "gpu.install",
+      "domain": "gpu",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "gpu_validate",
+      "operation": "gpu.validate",
+      "domain": "gpu",
+      "effect": "read",
+      "grant": "",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "grade_inspect",
+      "operation": "grade.inspect",
+      "domain": "grade",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "guide",
+      "operation": "guide",
+      "domain": "guide",
+      "effect": "read",
+      "grant": "",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "job_cancel",
+      "operation": "job.cancel",
+      "domain": "job",
+      "effect": "cancel",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "job_list",
+      "operation": "job.list",
+      "domain": "job",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "job_status",
+      "operation": "job.status",
+      "domain": "job",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "job_wait",
+      "operation": "job.wait",
+      "domain": "job",
+      "effect": "wait",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "journey_inspect",
+      "operation": "journey.inspect",
+      "domain": "journey",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "kit_apply",
+      "operation": "kit.apply",
+      "domain": "kit",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "kit_bundle",
+      "operation": "kit.bundle",
+      "domain": "kit",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "kit_describe",
+      "operation": "kit.describe",
+      "domain": "kit",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "kit_generate",
+      "operation": "kit.generate",
+      "domain": "kit",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "kit_list",
+      "operation": "kit.list",
+      "domain": "kit",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "kit_remove",
+      "operation": "kit.remove",
+      "domain": "kit",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "delete",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "level_clear",
+      "operation": "level.clear",
+      "domain": "level",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "delete",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "level_configure",
+      "operation": "level.configure",
+      "domain": "level",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "level_inspect",
+      "operation": "level.inspect",
+      "domain": "level",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "level_members",
+      "operation": "level.members",
+      "domain": "level",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "level_remove",
+      "operation": "level.remove",
+      "domain": "level",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "delete",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "level_set",
+      "operation": "level.set",
+      "domain": "level",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "library_add",
+      "operation": "library.add",
+      "domain": "library",
+      "effect": "library",
+      "grant": "acquire",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "library_inspect",
+      "operation": "library.inspect",
+      "domain": "library",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "library_search",
+      "operation": "library.search",
+      "domain": "library",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "library_source",
+      "operation": "library.source",
+      "domain": "library",
+      "effect": "library",
+      "grant": "acquire",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "library_use",
+      "operation": "library.use",
+      "domain": "library",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "material_measure",
+      "operation": "material.measure",
+      "domain": "material",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "models_assemble",
+      "operation": "models.assemble",
+      "domain": "models",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "models_cast",
+      "operation": "models.cast",
+      "domain": "models",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "models_character",
+      "operation": "models.character",
+      "domain": "models",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "models_compatibility",
+      "operation": "models.compatibility",
+      "domain": "models",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "models_inspect",
+      "operation": "models.inspect",
+      "domain": "models",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "models_match",
+      "operation": "models.match",
+      "domain": "models",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "models_mesh",
+      "operation": "models.mesh",
+      "domain": "models",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "models_pose",
+      "operation": "models.pose",
+      "domain": "models",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "models_preflight",
+      "operation": "models.preflight",
+      "domain": "models",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "models_prepare",
+      "operation": "models.prepare",
+      "domain": "models",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "models_refinement",
+      "operation": "models.refinement",
+      "domain": "models",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "models_replace",
+      "operation": "models.replace",
+      "domain": "models",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "models_swap",
+      "operation": "models.swap",
+      "domain": "models",
+      "effect": "live",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "native_bake",
+      "operation": "native.bake",
+      "domain": "native",
+      "effect": "edit",
+      "grant": "native",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "native_inspect",
+      "operation": "native.inspect",
+      "domain": "native",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "native_install",
+      "operation": "native.install",
+      "domain": "native",
+      "effect": "edit",
+      "grant": "native",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "native_remove",
+      "operation": "native.remove",
+      "domain": "native",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "delete",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "native_run",
+      "operation": "native.run",
+      "domain": "native",
+      "effect": "native",
+      "grant": "native",
+      "class": "admin",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "native_verify",
+      "operation": "native.verify",
+      "domain": "native",
+      "effect": "edit",
+      "grant": "native",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "navigation_check",
+      "operation": "navigation.check",
+      "domain": "navigation",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "navigation_clear",
+      "operation": "navigation.clear",
+      "domain": "navigation",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "delete",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "navigation_configure",
+      "operation": "navigation.configure",
+      "domain": "navigation",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "navigation_inspect",
+      "operation": "navigation.inspect",
+      "domain": "navigation",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "navigation_path",
+      "operation": "navigation.path",
+      "domain": "navigation",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "navigation_prove",
+      "operation": "navigation.prove",
+      "domain": "navigation",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "navigation_query",
+      "operation": "navigation.query",
+      "domain": "navigation",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "navigation_route",
+      "operation": "navigation.route",
+      "domain": "navigation",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "network_actors",
+      "operation": "network.actors",
+      "domain": "network",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "network_advance",
+      "operation": "network.advance",
+      "domain": "network",
+      "effect": "network",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "network_cancel",
+      "operation": "network.cancel",
+      "domain": "network",
+      "effect": "network",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "network_close",
+      "operation": "network.close",
+      "domain": "network",
+      "effect": "network",
+      "grant": "execute",
+      "class": "delete",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "network_compare",
+      "operation": "network.compare",
+      "domain": "network",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "network_disconnect",
+      "operation": "network.disconnect",
+      "domain": "network",
+      "effect": "network",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "network_enqueue",
+      "operation": "network.enqueue",
+      "domain": "network",
+      "effect": "network",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "network_export",
+      "operation": "network.export",
+      "domain": "network",
+      "effect": "export",
+      "grant": "execute",
+      "class": "export",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "network_flush",
+      "operation": "network.flush",
+      "domain": "network",
+      "effect": "network",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "network_history",
+      "operation": "network.history",
+      "domain": "network",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "network_inject",
+      "operation": "network.inject",
+      "domain": "network",
+      "effect": "network",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "network_input",
+      "operation": "network.input",
+      "domain": "network",
+      "effect": "network",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "network_inspect",
+      "operation": "network.inspect",
+      "domain": "network",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "network_join",
+      "operation": "network.join",
+      "domain": "network",
+      "effect": "network",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "network_link",
+      "operation": "network.link",
+      "domain": "network",
+      "effect": "network",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "network_listen",
+      "operation": "network.listen",
+      "domain": "network",
+      "effect": "network",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "network_open",
+      "operation": "network.open",
+      "domain": "network",
+      "effect": "network",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "network_pause",
+      "operation": "network.pause",
+      "domain": "network",
+      "effect": "network",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "network_play",
+      "operation": "network.play",
+      "domain": "network",
+      "effect": "network",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "network_query",
+      "operation": "network.query",
+      "domain": "network",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "network_reconnect",
+      "operation": "network.reconnect",
+      "domain": "network",
+      "effect": "network",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "network_recording",
+      "operation": "network.recording",
+      "domain": "network",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "network_services",
+      "operation": "network.services",
+      "domain": "network",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "network_verify",
+      "operation": "network.verify",
+      "domain": "network",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "particles_inspect",
+      "operation": "particles.inspect",
+      "domain": "particles",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "physics_query",
+      "operation": "physics.query",
+      "domain": "physics",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "play_actors",
+      "operation": "play.actors",
+      "domain": "play",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "play_bindings",
+      "operation": "play.bindings",
+      "domain": "play",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "play_inspect",
+      "operation": "play.inspect",
+      "domain": "play",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "plugin_animation_bind",
+      "operation": "plugin.animation.bind",
+      "domain": "plugin",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "plugin_animation_inspect",
+      "operation": "plugin.animation.inspect",
+      "domain": "plugin",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "plugin_apply",
+      "operation": "plugin.apply",
+      "domain": "plugin",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "plugin_bake",
+      "operation": "plugin.bake",
+      "domain": "plugin",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "plugin_bind",
+      "operation": "plugin.bind",
+      "domain": "plugin",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "plugin_budget",
+      "operation": "plugin.budget",
+      "domain": "plugin",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "plugin_cook",
+      "operation": "plugin.cook",
+      "domain": "plugin",
+      "effect": "test",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "plugin_deformation_inspect",
+      "operation": "plugin.deformation.inspect",
+      "domain": "plugin",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "plugin_documents",
+      "operation": "plugin.documents",
+      "domain": "plugin",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "plugin_inspect",
+      "operation": "plugin.inspect",
+      "domain": "plugin",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "plugin_install",
+      "operation": "plugin.install",
+      "domain": "plugin",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "plugin_package_create",
+      "operation": "plugin.package.create",
+      "domain": "plugin",
+      "effect": "checkout",
+      "grant": "commit",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "plugin_package_inspect",
+      "operation": "plugin.package.inspect",
+      "domain": "plugin",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "plugin_package_install",
+      "operation": "plugin.package.install",
+      "domain": "plugin",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "plugin_package_list",
+      "operation": "plugin.package.list",
+      "domain": "plugin",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "plugin_package_publish",
+      "operation": "plugin.package.publish",
+      "domain": "plugin",
+      "effect": "checkout",
+      "grant": "commit",
+      "class": "export",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "plugin_package_remove",
+      "operation": "plugin.package.remove",
+      "domain": "plugin",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "delete",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "plugin_package_rollback",
+      "operation": "plugin.package.rollback",
+      "domain": "plugin",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "delete",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "plugin_package_search",
+      "operation": "plugin.package.search",
+      "domain": "plugin",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "plugin_package_test",
+      "operation": "plugin.package.test",
+      "domain": "plugin",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "plugin_package_update",
+      "operation": "plugin.package.update",
+      "domain": "plugin",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "plugin_preflight",
+      "operation": "plugin.preflight",
+      "domain": "plugin",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "plugin_remove",
+      "operation": "plugin.remove",
+      "domain": "plugin",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "delete",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "plugin_run",
+      "operation": "plugin.run",
+      "domain": "plugin",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "plugin_subjects",
+      "operation": "plugin.subjects",
+      "domain": "plugin",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "plugin_swap",
+      "operation": "plugin.swap",
+      "domain": "plugin",
+      "effect": "live",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "plugin_tools",
+      "operation": "plugin.tools",
+      "domain": "plugin",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "prefab_define",
+      "operation": "prefab.define",
+      "domain": "prefab",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "prefab_instantiate",
+      "operation": "prefab.instantiate",
+      "domain": "prefab",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "prefab_list",
+      "operation": "prefab.list",
+      "domain": "prefab",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "profile_compare",
+      "operation": "profile.compare",
+      "domain": "profile",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "profile_measure",
+      "operation": "profile.measure",
+      "domain": "profile",
+      "effect": "test",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "project_create",
+      "operation": "project.create",
+      "domain": "project",
+      "effect": "create",
+      "grant": "",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "project_files",
+      "operation": "project.files",
+      "domain": "project",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "project_inspect",
+      "operation": "project.inspect",
+      "domain": "project",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "project_validate",
+      "operation": "project.validate",
+      "domain": "project",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "publish_plan",
+      "operation": "publish.plan",
+      "domain": "publish",
+      "effect": "read",
+      "grant": "read",
+      "class": "send",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "reflection_inspect",
+      "operation": "reflection.inspect",
+      "domain": "reflection",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "registry_add",
+      "operation": "registry.add",
+      "domain": "registry",
+      "effect": "acquire",
+      "grant": "acquire",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "registry_list",
+      "operation": "registry.list",
+      "domain": "registry",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "registry_remove",
+      "operation": "registry.remove",
+      "domain": "registry",
+      "effect": "checkout",
+      "grant": "commit",
+      "class": "delete",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "render_capture",
+      "operation": "render.capture",
+      "domain": "render",
+      "effect": "capture",
+      "grant": "execute",
+      "class": "export",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "render_close",
+      "operation": "render.close",
+      "domain": "render",
+      "effect": "capture",
+      "grant": "execute",
+      "class": "delete",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "render_export",
+      "operation": "render.export",
+      "domain": "render",
+      "effect": "capture",
+      "grant": "execute",
+      "class": "export",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "render_sweep",
+      "operation": "render.sweep",
+      "domain": "render",
+      "effect": "capture",
+      "grant": "execute",
+      "class": "export",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "revision_diff",
+      "operation": "revision.diff",
+      "domain": "revision",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "revision_list",
+      "operation": "revision.list",
+      "domain": "revision",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "revision_revert",
+      "operation": "revision.revert",
+      "domain": "revision",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "route_list",
+      "operation": "route.list",
+      "domain": "route",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "route_play",
+      "operation": "route.play",
+      "domain": "route",
+      "effect": "test",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "rule_explain",
+      "operation": "rule.explain",
+      "domain": "rule",
+      "effect": "read",
+      "grant": "",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "run_cancel",
+      "operation": "run.cancel",
+      "domain": "run",
+      "effect": "checkpoint",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "run_events",
+      "operation": "run.events",
+      "domain": "run",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "run_forget",
+      "operation": "run.forget",
+      "domain": "run",
+      "effect": "checkpoint",
+      "grant": "execute",
+      "class": "delete",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "run_fork",
+      "operation": "run.fork",
+      "domain": "run",
+      "effect": "run",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "run_input",
+      "operation": "run.input",
+      "domain": "run",
+      "effect": "run",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "run_inspect",
+      "operation": "run.inspect",
+      "domain": "run",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "run_intervene",
+      "operation": "run.intervene",
+      "domain": "run",
+      "effect": "run",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "run_interventions",
+      "operation": "run.interventions",
+      "domain": "run",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "run_measure",
+      "operation": "run.measure",
+      "domain": "run",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "run_profile",
+      "operation": "run.profile",
+      "domain": "run",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "run_query",
+      "operation": "run.query",
+      "domain": "run",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "run_recording",
+      "operation": "run.recording",
+      "domain": "run",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "run_reload",
+      "operation": "run.reload",
+      "domain": "run",
+      "effect": "run",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "run_restore",
+      "operation": "run.restore",
+      "domain": "run",
+      "effect": "run",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "run_seek",
+      "operation": "run.seek",
+      "domain": "run",
+      "effect": "run",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "run_snapshot",
+      "operation": "run.snapshot",
+      "domain": "run",
+      "effect": "checkpoint",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "run_snapshots",
+      "operation": "run.snapshots",
+      "domain": "run",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "run_start",
+      "operation": "run.start",
+      "domain": "run",
+      "effect": "run",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "run_step",
+      "operation": "run.step",
+      "domain": "run",
+      "effect": "run",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "run_stop",
+      "operation": "run.stop",
+      "domain": "run",
+      "effect": "run",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "run_subscribe",
+      "operation": "run.subscribe",
+      "domain": "run",
+      "effect": "checkpoint",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "run_until",
+      "operation": "run.until",
+      "domain": "run",
+      "effect": "run",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "run_wait",
+      "operation": "run.wait",
+      "domain": "run",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "runtime_apply",
+      "operation": "runtime.apply",
+      "domain": "runtime",
+      "effect": "live",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "runtime_attach",
+      "operation": "runtime.attach",
+      "domain": "runtime",
+      "effect": "live",
+      "grant": "read",
+      "class": "read",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "runtime_audio",
+      "operation": "runtime.audio",
+      "domain": "runtime",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "runtime_audioCapture",
+      "operation": "runtime.audioCapture",
+      "domain": "runtime",
+      "effect": "live",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "runtime_audition",
+      "operation": "runtime.audition",
+      "domain": "runtime",
+      "effect": "live",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "runtime_capture",
+      "operation": "runtime.capture",
+      "domain": "runtime",
+      "effect": "live",
+      "grant": "read",
+      "class": "read",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "runtime_close",
+      "operation": "runtime.close",
+      "domain": "runtime",
+      "effect": "live",
+      "grant": "execute",
+      "class": "delete",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "runtime_detach",
+      "operation": "runtime.detach",
+      "domain": "runtime",
+      "effect": "live",
+      "grant": "read",
+      "class": "read",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "runtime_feel",
+      "operation": "runtime.feel",
+      "domain": "runtime",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "runtime_input",
+      "operation": "runtime.input",
+      "domain": "runtime",
+      "effect": "live",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "runtime_list",
+      "operation": "runtime.list",
+      "domain": "runtime",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "runtime_open",
+      "operation": "runtime.open",
+      "domain": "runtime",
+      "effect": "live",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "runtime_poll",
+      "operation": "runtime.poll",
+      "domain": "runtime",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "runtime_preflight",
+      "operation": "runtime.preflight",
+      "domain": "runtime",
+      "effect": "live",
+      "grant": "read",
+      "class": "read",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "runtime_query",
+      "operation": "runtime.query",
+      "domain": "runtime",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "runtime_subscribe",
+      "operation": "runtime.subscribe",
+      "domain": "runtime",
+      "effect": "live",
+      "grant": "read",
+      "class": "read",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "runtime_trace",
+      "operation": "runtime.trace",
+      "domain": "runtime",
+      "effect": "live",
+      "grant": "read",
+      "class": "read",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "runtime_ui",
+      "operation": "runtime.ui",
+      "domain": "runtime",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "runtime_window",
+      "operation": "runtime.window",
+      "domain": "runtime",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "scene_generate",
+      "operation": "scene.generate",
+      "domain": "scene",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "scene_patch",
+      "operation": "scene.patch",
+      "domain": "scene",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "scene_plan",
+      "operation": "scene.plan",
+      "domain": "scene",
+      "effect": "preview",
+      "grant": "stage",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "scene_query",
+      "operation": "scene.query",
+      "domain": "scene",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "schema_describe",
+      "operation": "schema.describe",
+      "domain": "schema",
+      "effect": "read",
+      "grant": "",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "schema_list",
+      "operation": "schema.list",
+      "domain": "schema",
+      "effect": "read",
+      "grant": "",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "script_read",
+      "operation": "script.read",
+      "domain": "script",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "script_run",
+      "operation": "script.run",
+      "domain": "script",
+      "effect": "program",
+      "grant": "execute",
+      "class": "admin",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "script_submit",
+      "operation": "script.submit",
+      "domain": "script",
+      "effect": "job",
+      "grant": "execute",
+      "class": "admin",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "sdk_invoke",
+      "operation": "sdk.invoke",
+      "domain": "sdk",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "sdk_libraries",
+      "operation": "sdk.libraries",
+      "domain": "sdk",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "sdk_types",
+      "operation": "sdk.types",
+      "domain": "sdk",
+      "effect": "read",
+      "grant": "",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "search",
+      "operation": "search",
+      "domain": "search",
+      "effect": "read",
+      "grant": "",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "sequence_create",
+      "operation": "sequence.create",
+      "domain": "sequence",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "sequence_patch",
+      "operation": "sequence.patch",
+      "domain": "sequence",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "sequence_read",
+      "operation": "sequence.read",
+      "domain": "sequence",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "sequence_sample",
+      "operation": "sequence.sample",
+      "domain": "sequence",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "sequence_validate",
+      "operation": "sequence.validate",
+      "domain": "sequence",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "session_attach",
+      "operation": "session.attach",
+      "domain": "session",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "session_close",
+      "operation": "session.close",
+      "domain": "session",
+      "effect": "close",
+      "grant": "read",
+      "class": "delete",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "session_list",
+      "operation": "session.list",
+      "domain": "session",
+      "effect": "read",
+      "grant": "",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "session_open",
+      "operation": "session.open",
+      "domain": "session",
+      "effect": "open",
+      "grant": "",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "sky_inspect",
+      "operation": "sky.inspect",
+      "domain": "sky",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "state_diff",
+      "operation": "state.diff",
+      "domain": "state",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "terrain_brush",
+      "operation": "terrain.brush",
+      "domain": "terrain",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "terrain_configure",
+      "operation": "terrain.configure",
+      "domain": "terrain",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "terrain_path",
+      "operation": "terrain.path",
+      "domain": "terrain",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "terrain_sample",
+      "operation": "terrain.sample",
+      "domain": "terrain",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "toolset_list",
+      "operation": "toolset.list",
+      "domain": "toolset",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "toolset_load",
+      "operation": "toolset.load",
+      "domain": "toolset",
+      "effect": "preference",
+      "grant": "read",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "toolset_refresh",
+      "operation": "toolset.refresh",
+      "domain": "toolset",
+      "effect": "preference",
+      "grant": "read",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "toolset_schemas",
+      "operation": "toolset.schemas",
+      "domain": "toolset",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "toolset_unload",
+      "operation": "toolset.unload",
+      "domain": "toolset",
+      "effect": "preference",
+      "grant": "read",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "trace_explain",
+      "operation": "trace.explain",
+      "domain": "trace",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "tx_commit",
+      "operation": "tx.commit",
+      "domain": "tx",
+      "effect": "edit",
+      "grant": "commit",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "tx_stage",
+      "operation": "tx.stage",
+      "domain": "tx",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "ui_bindings",
+      "operation": "ui.bindings",
+      "domain": "ui",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "ui_read",
+      "operation": "ui.read",
+      "domain": "ui",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "ui_reload",
+      "operation": "ui.reload",
+      "domain": "ui",
+      "effect": "live",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "ui_schema",
+      "operation": "ui.schema",
+      "domain": "ui",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "ui_set",
+      "operation": "ui.set",
+      "domain": "ui",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "ui_test",
+      "operation": "ui.test",
+      "domain": "ui",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "ui_transform",
+      "operation": "ui.transform",
+      "domain": "ui",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "view_arm",
+      "operation": "view.arm",
+      "domain": "view",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "view_buffer",
+      "operation": "view.buffer",
+      "domain": "view",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "view_capture",
+      "operation": "view.capture",
+      "domain": "view",
+      "effect": "test",
+      "grant": "execute",
+      "class": "export",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "view_compare",
+      "operation": "view.compare",
+      "domain": "view",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "view_diagnose",
+      "operation": "view.diagnose",
+      "domain": "view",
+      "effect": "test",
+      "grant": "execute",
+      "class": "export",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "view_records",
+      "operation": "view.records",
+      "domain": "view",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "view_sheet",
+      "operation": "view.sheet",
+      "domain": "view",
+      "effect": "test",
+      "grant": "execute",
+      "class": "export",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "view_visibility",
+      "operation": "view.visibility",
+      "domain": "view",
+      "effect": "test",
+      "grant": "execute",
+      "class": "write",
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "water_clear",
+      "operation": "water.clear",
+      "domain": "water",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "delete",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "water_configure",
+      "operation": "water.configure",
+      "domain": "water",
+      "effect": "edit",
+      "grant": "stage",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "water_inspect",
+      "operation": "water.inspect",
+      "domain": "water",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "water_query",
+      "operation": "water.query",
+      "domain": "water",
+      "effect": "read",
+      "grant": "execute",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "water_sample",
+      "operation": "water.sample",
+      "domain": "water",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "workspace_import",
+      "operation": "workspace.import",
+      "domain": "workspace",
+      "effect": "checkout",
+      "grant": "commit",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "workspace_status",
+      "operation": "workspace.status",
+      "domain": "workspace",
+      "effect": "read",
+      "grant": "read",
+      "class": "read",
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "workspace_sync",
+      "operation": "workspace.sync",
+      "domain": "workspace",
+      "effect": "checkout",
+      "grant": "commit",
+      "class": "write",
+      "readOnly": false,
+      "destructive": true
+    }
+  ]
+}

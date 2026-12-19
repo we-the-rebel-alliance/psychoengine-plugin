@@ -1,89 +1,78 @@
-import assert from "node:assert/strict"
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs"
-import { tmpdir } from "node:os"
-import { join } from "node:path"
-import { test } from "node:test"
-import { fileURLToPath } from "node:url"
-import { OpenCode } from "@opencode/sdk"
-import type { Plugin } from "@opencode/plugin"
-import { load, resolve } from "@opencode/plugin/host"
-import { waitForActivation } from "@we-the-rebel-alliance/plugin-contract/kit"
-import { parse as parseYaml } from "yaml"
+import "./isolate.js"
+import { afterAll, describe, expect, setDefaultTimeout, test } from "bun:test"
+import { execFileSync } from "node:child_process"
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs"
+import { dirname, join } from "node:path"
+import { fileURLToPath, pathToFileURL } from "node:url"
+import { parse } from "yaml"
 
-const root = fileURLToPath(new URL("../..", import.meta.url))
+const repo = fileURLToPath(new URL("../../", import.meta.url))
+const bundle = join(repo, "dist", "index.js")
+if (!existsSync(bundle)) execFileSync(process.execPath, [join(repo, "scripts", "build.mjs")], { cwd: repo, stdio: "ignore" })
 
-/** The real host's domains this test reads, as `@opencode/plugin` exposes them to a plugin. */
-interface Host {
-  readonly sessions: {
-    create(input: Record<string, unknown>): Promise<{ readonly id: string }>
-    prompt(input: Record<string, unknown>): Promise<unknown>
-  }
-  readonly plugin: {
-    list(input: Record<string, unknown>): Promise<{ readonly data: readonly { readonly id?: string }[] }>
-  }
-  readonly skill: {
-    list(input: Record<string, unknown>): Promise<{
-      readonly data: readonly { readonly id: string; readonly name: string; readonly description?: string; readonly path: string; readonly content: string }[]
-    }>
-  }
-  close(): Promise<void>
+const root = mkdtempSync(join(repo, "test", ".skills-host-"))
+setDefaultTimeout(120_000)
+afterAll(() => rmSync(root, { recursive: true, force: true }))
+
+const shippedNames = (): string[] =>
+  readdirSync(join(repo, "skills"), { withFileTypes: true })
+    .filter((e) => e.isDirectory())
+    .map((e) => e.name)
+    .sort()
+
+function frontmatter(text: string): { description: string; content: string } {
+  const match = /^---\n([\s\S]*?)\n---\n?([\s\S]*)$/.exec(text.replace(/\r\n/g, "\n"))
+  if (!match) throw new Error("missing frontmatter")
+  const front = parse(match[1]!) as { description?: unknown }
+  if (typeof front.description !== "string") throw new Error("missing description")
+  return { description: front.description, content: match[2]!.trim() }
 }
 
-test("the real OpenCode 2.6.4 host registers every skills/<name>/SKILL.md after load", async () => {
-  const entry = resolve({ directory: root }).server
-  assert.ok(entry !== undefined, "the package has no server entry")
-  const module = (await load(entry)) as { readonly default?: Plugin.Plugin }
-  const definition = module.default
-  assert.ok(definition !== undefined, "the server entry exports no Plugin.define value")
+describe("skills in OpenCode 2.6.4", () => {
+  test("shipped psychoengine skill registers with its description and content", async () => {
+    const pkgDir = join(root, "pkg")
+    mkdirSync(join(pkgDir, "dist"), { recursive: true })
+    cpSync(bundle, join(pkgDir, "dist", "index.js"))
+    cpSync(join(repo, "package.json"), join(pkgDir, "package.json"))
+    cpSync(join(repo, "manifest"), join(pkgDir, "manifest"), { recursive: true })
+    for (const s of shippedNames()) {
+      const src = join(repo, "skills", s)
+      const dst = join(pkgDir, "skills", s)
+      mkdirSync(dirname(dst), { recursive: true })
+      cpSync(src, dst, { recursive: true })
+    }
+    const projDir = join(root, "proj")
+    mkdirSync(projDir, { recursive: true })
+    writeFileSync(join(projDir, "opencode.json"), "{}")
 
-  const ids = readdirSync(join(root, "skills"), { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name)
-    .sort()
-  assert.ok(ids.length > 0, "the package ships no skill")
-
-  // An empty project: OpenCode discovers `<project>/skills/` itself, so using the repository root here would let
-  // the test pass without `registerSkills`. The skills must come from the plugin's transform alone.
-  const project = mkdtempSync(join(tmpdir(), "plugin-skill-project-"))
-  try {
-    const host = (await OpenCode.create({
-      plugins: [definition],
-      config: { directory: project },
+    const { OpenCode } = await import("@opencode/sdk")
+    const plugin = (await import(pathToFileURL(join(pkgDir, "dist", "index.js")).href)).default
+    const host = await OpenCode.create({
       app: { name: "opencode", version: "2.6.4" },
+      plugins: [plugin],
+      database: { path: join(root, "opencode.db") },
+      models: { fetch: false },
+      fs: { filewatcher: false },
+      config: { directory: projDir },
       log: { level: "error", emit: () => undefined },
-    })) as unknown as Host
-
+    })
     try {
-      const session = await host.sessions.create({ location: { directory: project }, agent: "build", permissions: [] })
-      await host.sessions.prompt({ sessionID: session.id, text: "activate the skill registration", delivery: "queue" }).catch(() => undefined)
-      await waitForActivation({
-        isActive: async () => {
-          const list = await host.plugin.list({ location: { directory: project } }).catch(() => undefined)
-          return list?.data.some((entry) => entry.id === definition.id) ?? false
-        },
-        timeoutMs: 20_000,
-      })
-      const answer = await host.skill.list({ location: { directory: project } })
-      for (const id of ids) {
-        const skill = answer.data.find((candidate) => candidate.id === id)
-        assert.ok(skill !== undefined, `the host did not register the ${id} skill`)
-        assert.equal(skill.name, id)
-        assert.equal(skill.path, join(root, "skills", id, "SKILL.md"))
-        assert.ok(skill.content.trim().length > 0, `the ${id} skill has no body`)
-        const text = readFileSync(skill.path, "utf8")
-        const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text)
-        assert.ok(frontmatter !== null, `the ${id} skill has no frontmatter`)
-        const parsed = parseYaml(frontmatter[1] ?? "") as { readonly description?: unknown }
-        assert.equal(typeof parsed.description, "string", `the ${id} skill has no YAML description`)
-        const expected = parsed.description as string
-        assert.notEqual(expected.trim(), "", `the ${id} skill has an empty description`)
-        for (const marker of [">", "|", ">-", "|-", ">+", "|+"]) assert.notEqual(expected.trim(), marker, `the ${id} skill registers the block marker ${marker}, not its text`)
-        assert.equal(skill.description, expected, `the ${id} skill description is not the YAML text`)
+      const session = await host.sessions.create({ location: { directory: projDir }, agent: "build" })
+      await host.sessions.prompt({ sessionID: session.id, text: "load psychoengine", delivery: "queue" }).catch(() => undefined)
+      const until = Date.now() + 20_000
+      while (Date.now() < until) {
+        const list = (await host.plugin.list({ location: { directory: projDir } })) as { data: { id?: string; state?: { status?: string } }[] }
+        if (list.data.some((p) => p.id === "psychoengine" && p.state?.status === "active")) break
+        await new Promise((r) => setTimeout(r, 100))
       }
+      const skills = ((await host.skill.list({ location: { directory: projDir } })) as { data: { id: string; name: string; description?: string; content: string }[] }).data
+      const found = skills.find((s) => s.id === "psychoengine")
+      expect(found).toBeDefined()
+      const parsed = frontmatter(readFileSync(join(pkgDir, "skills", "psychoengine", "SKILL.md"), "utf8"))
+      expect(found!.description).toBe(parsed.description)
+      expect(found!.content).toBe(parsed.content)
     } finally {
       await host.close()
     }
-  } finally {
-    rmSync(project, { recursive: true, force: true })
-  }
+  })
 })

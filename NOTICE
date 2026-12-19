@@ -1,4 +1,28 @@
-# Bundled packages
+# NOTICE
+
+This package is MIT licensed; see LICENSE. It is an unofficial plugin and is not affiliated with the PsychoEngine authors.
+
+## Upstream PsychoEngine attributions
+
+This plugin launches the external **PsychoEngine** CLI and MCP server (`pe`) and pins its `0.2.2` release by signature and SHA-256 in `manifest/psychoengine.json`. The plugin package does not bundle, link or redistribute PsychoEngine, its Wasm player or the browser runtime. Node.js, Playwright Core and Chromium are provisioned separately by `pe browser install`.
+
+Attributions from upstream `licenses/README.md` of PsychoEngine `0.2.2`:
+
+- The MIT license covers the original engine, SDK, tools, templates and first-party plugins. Copyright (c) 2026 John Osman-Short. Preserve the copyright and permission notice in copies or substantial portions of that software.
+- Your own game code, independent plugins and imported assets keep their own terms. A license for the engine grants no rights to marketplace content. Check each asset's grant and retain its required credits separately.
+- **What to distribute:** keep the root `LICENSE` and the complete `licenses/` directory for an engine installation, starting with `licenses/NOTICE.md`; keep the full web export including the linked `THIRD-PARTY-NOTICES.txt`, font notices and asset credits; keep a first-party plugin's `LICENSE` and `THIRD-PARTY-NOTICES.txt`; keep the root `LICENSE` and `licenses/` including the platform inventory in `licenses/software/` for a developer SDK.
+- **Source and provenance:** the browser notice at `web/THIRD-PARTY-NOTICES.txt` contains the MIT grant, the player dependency list, the font credits and Rust library notices. The native inventory covers authoring and compilation dependencies. Node.js, Playwright Core and Chromium are provisioned separately.
+- The release assembler reads license files from the exact crate archives in the Cargo lockfile. The additional package records at `third-party.json` connect packages to original texts in `upstream/` and the additional attribution guide `attributions/README.md`. For `self_cell` 1.3.0, PsychoEngine uses the Apache-2.0 option offered by its authors.
+- The native distribution includes the unmodified source archives for the ten Symphonia 0.5.5 packages, the MPL 2.0 text at `sources/symphonia/LICENSE` and the source notice at `sources/symphonia/NOTICE.txt`.
+- Maintainers can rebuild and verify the platform inventories using the upstream `docs/release-licenses.md`. Build evidence, review materials and signing keys stay outside published files.
+
+Upstream browser components keep their own terms: Node.js `24.24.0` uses its upstream checksums and keeps its license and third-party notices in the cache; Playwright Core `1.62.1` ships under Apache-2.0 with its LICENSE, NOTICE and ThirdPartyNotices.txt; Chrome for Testing `151.0.7922.34` is Google's automation build and keeps its own terms and notices.
+
+## Package assets
+
+`assets/icon.svg`, `assets/icon-128.png` and `assets/icon-256.png` are original assets for this plugin.
+
+## Bundled packages
 
 dist/ bundles these packages, so an install needs none of them.
 

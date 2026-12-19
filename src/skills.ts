@@ -1,32 +1,19 @@
-/**
- * The plugin's skills, read from `skills/<name>/SKILL.md` and registered with the host.
- *
- * OpenCode does not discover a plugin's `skills/` directory: the installed package sits under the host's cache, outside
- * the directories it scans. A plugin adds its skills through `ctx.skill.transform`, so setup reads every file, checks
- * its frontmatter and registers the body under the directory's name.
- */
 import { readdirSync, readFileSync, type Dirent } from "node:fs"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { Skill, type Plugin } from "@opencode/plugin"
 import { parse as parseYaml } from "yaml"
 
-/** One checked skill, ready to register. */
-export interface SkillFile {
-  /** The skill id: the directory name, and the frontmatter name. */
+interface SkillFile {
   readonly id: string
   readonly name: string
   readonly description: string
-  /** The absolute path of the SKILL.md file. */
   readonly path: string
-  /** The Markdown body below the frontmatter, with no frontmatter. */
   readonly content: string
 }
 
-/** The installed package's `skills/` directory, from `src/skills.ts` and from the bundled `dist/index.js`. */
 const SKILLS = fileURLToPath(new URL("../skills/", import.meta.url))
 
-/** A failure the contract can read: the code, what happened and the next step. */
 function invalid(file: string, what: string): Error {
   return new Error(`SCHEMA_VIOLATION: ${file} ${what}. Next step: fix the skill file, then reload the plugin.`)
 }
@@ -37,11 +24,6 @@ interface Frontmatter {
   readonly content: string
 }
 
-/**
- * The frontmatter fields this plugin checks and the Markdown body. The frontmatter is parsed as YAML, so `>`, `|`
- * and their chomping variants fold or keep the description exactly as the skill author wrote it; a parser that reads
- * only the first line would register `>` as the description.
- */
 function frontmatter(text: string, file: string): Frontmatter {
   const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text)
   if (match === null) throw invalid(file, "has no frontmatter")
@@ -63,7 +45,6 @@ function frontmatter(text: string, file: string): Frontmatter {
   }
 }
 
-/** Read and check every `skills/<name>/SKILL.md` below `directory`, sorted by id. */
 export function readSkills(directory = SKILLS): SkillFile[] {
   let entries: Dirent[]
   try {
@@ -96,10 +77,6 @@ export function readSkills(directory = SKILLS): SkillFile[] {
   })
 }
 
-/**
- * Register the checked skills with the host. The transform's `dispose` is the setup cleanup, like every other
- * registration. A plugin that adds a skill directory calls this once, from `setup`.
- */
 export async function registerSkills(
   context: Plugin.Context,
   skills: readonly SkillFile[] = readSkills(),

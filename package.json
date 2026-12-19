@@ -1,42 +1,52 @@
 {
-  "name": "@we-the-rebel-alliance/plugin-template",
-  "version": "0.0.4",
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "@we-the-rebel-alliance/psychoengine-plugin",
+  "version": "0.0.0",
   "private": true,
-  "description": "A conforming OpenCode plugin on plugin-contract v0: accounts over MCP, a fake provider, an events source and docs",
-  "license": "MIT",
   "type": "module",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/we-the-rebel-alliance/plugin-template.git"
-  },
-  "homepage": "https://github.com/we-the-rebel-alliance/plugin-template#readme",
+  "description": "Agent-first WebGPU game engine via PsychoEngine: scenes, Psychoscript, previews, film, diagnostics and browser authoring",
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "plugin-contract",
+    "psychoengine",
+    "gamedev",
+    "webgpu"
+  ],
+  "license": "MIT",
+  "repository": "github:we-the-rebel-alliance/psychoengine-plugin",
+  "homepage": "https://github.com/we-the-rebel-alliance/psychoengine-plugin#readme",
   "bugs": {
-    "url": "https://github.com/we-the-rebel-alliance/plugin-template/issues"
+    "url": "https://github.com/we-the-rebel-alliance/psychoengine-plugin/issues"
   },
   "engines": {
     "node": ">=24"
   },
   "exports": {
-    "./server": "./dist/index.js"
+    "./server": "./dist/index.js",
+    "./tui": "./dist/tui.js"
   },
   "files": [
     "dist",
+    "bin",
+    "manifest",
     "skills",
     "assets",
+    "NOTICE",
     "README.md",
     "LICENSE",
-    "NOTICE"
+    "CHANGELOG.md"
   ],
   "capabilities": {
     "version": 1,
     "plugin": {
-      "name": "example",
-      "title": "Example",
-      "summary": "A fake MCP provider that shows the plugin layout: two accounts, one events source and a deterministic answer.",
+      "name": "psychoengine",
+      "title": "PsychoEngine",
+      "summary": "Agent-first WebGPU game engine via PsychoEngine: scenes, Psychoscript, previews, film, diagnostics and browser authoring. Load the psychoengine skill first; use psychoengine_call for dotted operations. Not for Blender .blend DCC, Cycles rendering, or offline physics/fluid bakes: use baku.",
       "vendor": {
-        "id": "example",
-        "name": "Example",
-        "domain": "example.test"
+        "id": "psychoengine",
+        "name": "PsychoEngine",
+        "domain": "github.com"
       },
       "icons": [
         {
@@ -55,20 +65,23 @@
       "host": {
         "opencode": ">=2.5.1 <2.7.0",
         "tested": [
-          "2.6.4",
-          "2.5.1"
+          "2.6.4"
         ]
       }
     },
-    "accounts": {
-      "via": "mcp",
-      "profile": {
-        "$ref": "#/options/properties/accounts/additionalProperties"
-      },
-      "owner": "mailto"
+    "egress": {
+      "hosts": [
+        "github.com",
+        "*.githubusercontent.com",
+        "nodejs.org",
+        "storage.googleapis.com",
+        "registry.npmjs.org"
+      ],
+      "authorization": []
     },
     "options": {
       "type": "object",
+      "additionalProperties": false,
       "properties": {
         "access": {
           "type": "string",
@@ -78,216 +91,2700 @@
             "read-only"
           ],
           "default": "all",
-          "description": "How much the plugin's methods may do."
-        },
-        "accounts": {
-          "type": "object",
-          "description": "One profile per account alias.",
-          "additionalProperties": {
-            "type": "object",
-            "properties": {
-              "region": {
-                "type": "string",
-                "description": "The provider region, such as eu."
-              }
-            },
-            "additionalProperties": false
-          }
+          "title": "Access",
+          "description": "How much PsychoEngine's tools may do without asking: everything, ask before changes, or reads only."
         },
         "allowUntestedHost": {
           "type": "boolean",
           "default": false,
-          "description": "Start outside the tested OpenCode range."
+          "title": "Allow an untested host",
+          "description": "Start on an OpenCode release outside the tested range."
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "title": "PsychoEngine binary path",
+          "description": "A pe binary to run instead of the pinned release. Reported unverified unless its digest matches the pin."
+        },
+        "verifyBinary": {
+          "type": "boolean",
+          "default": true,
+          "title": "Verify binary checksums",
+          "description": "Check the pinned pe binary, distribution.json and core player files before running them."
+        },
+        "installDir": {
+          "type": "string",
+          "minLength": 1,
+          "title": "Install cache directory",
+          "description": "Directory where the pinned PsychoEngine runtime is cached. Defaults to the user cache directory."
+        },
+        "stateDir": {
+          "type": "string",
+          "minLength": 1,
+          "title": "State directory",
+          "description": "Directory passed to pe as ENGINE_STATE for sessions and service state."
+        },
+        "browserCacheDir": {
+          "type": "string",
+          "minLength": 1,
+          "title": "Browser cache directory",
+          "description": "Directory passed to pe as PSYCHOENGINE_BROWSER_CACHE for Node, Playwright and Chromium."
+        },
+        "projectRoot": {
+          "type": "string",
+          "minLength": 1,
+          "title": "Project root",
+          "description": "Directory passed to pe mcp as --root to scope project paths."
+        },
+        "session": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$",
+          "title": "Default session",
+          "description": "Upstream session ID passed to pe mcp as --session, such as the s_... ID from session.open."
+        },
+        "tools": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_*.-]+(?:,[A-Za-z0-9_*.-]+)*$",
+          "title": "Direct tool domains",
+          "description": "Comma-separated domain names passed to pe mcp as --tools, or * to pass --direct. Under read-only access the default is scene,project,schema."
+        },
+        "noOutputSchema": {
+          "type": "boolean",
+          "default": false,
+          "title": "Omit MCP output schemas",
+          "description": "Pass --no-output-schema to pe mcp to trim tools/list size."
         }
-      },
-      "additionalProperties": false
+      }
     },
     "methods": {
       "status": {
         "class": "read",
         "accounts": "none"
       },
-      "probe": {
+      "report": {
         "class": "read",
-        "accounts": "optional",
+        "accounts": "none"
+      },
+      "mcp:*": {
+        "class": "admin",
+        "accounts": "none",
         "operations": [
-          "example.users.get"
+          "plugin.cook"
         ]
       },
-      "events_list": {
+      "mcp:artifact_list": {
         "class": "read",
-        "accounts": "optional",
+        "accounts": "none",
         "operations": [
-          "example.messages.list",
-          "example.users.get"
+          "artifact.list"
         ]
       },
-      "list_channels": {
+      "mcp:artifact_read": {
         "class": "read",
-        "accounts": "optional",
+        "accounts": "none",
         "operations": [
-          "example.channels.list"
+          "artifact.read"
         ]
       },
-      "plan_send": {
-        "class": "read",
-        "accounts": "optional",
-        "plans": true,
+      "mcp:asset_import": {
+        "class": "write",
+        "accounts": "none",
         "operations": [
-          "example.messages.send",
-          "example.channels.list"
+          "asset.import"
         ]
       },
-      "send_message": {
+      "mcp:asset_inspect": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "asset.inspect"
+        ]
+      },
+      "mcp:asset_list": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "asset.list"
+        ]
+      },
+      "mcp:audio_inspect": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "audio.inspect"
+        ]
+      },
+      "mcp:audio_remove": {
+        "class": "delete",
+        "accounts": "none",
+        "operations": [
+          "audio.remove"
+        ]
+      },
+      "mcp:audio_render": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "audio.render"
+        ]
+      },
+      "mcp:audio_set": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "audio.set"
+        ]
+      },
+      "mcp:battle_contributions": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "battle.contributions"
+        ]
+      },
+      "mcp:battle_decisions": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "battle.decisions"
+        ]
+      },
+      "mcp:battle_formation": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "battle.formation"
+        ]
+      },
+      "mcp:battle_orders": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "battle.orders"
+        ]
+      },
+      "mcp:battle_roster": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "battle.roster"
+        ]
+      },
+      "mcp:battle_timeline": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "battle.timeline"
+        ]
+      },
+      "mcp:battle_tune": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "battle.tune"
+        ]
+      },
+      "mcp:battle_visibility": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "battle.visibility"
+        ]
+      },
+      "mcp:branch_fork": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "branch.fork"
+        ]
+      },
+      "mcp:branch_list": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "branch.list"
+        ]
+      },
+      "mcp:branch_merge": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "branch.merge"
+        ]
+      },
+      "mcp:build_create": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "build.create"
+        ]
+      },
+      "mcp:build_list": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "build.list"
+        ]
+      },
+      "mcp:build_plan": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "build.plan"
+        ]
+      },
+      "mcp:build_verify": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "build.verify"
+        ]
+      },
+      "mcp:call": {
+        "class": "admin",
+        "accounts": "none",
+        "operations": [
+          "artifact.list",
+          "artifact.read",
+          "asset.import",
+          "asset.inspect",
+          "asset.list",
+          "audio.inspect",
+          "audio.remove",
+          "audio.render",
+          "audio.set",
+          "battle.contributions",
+          "battle.decisions",
+          "battle.formation",
+          "battle.orders",
+          "battle.roster",
+          "battle.timeline",
+          "battle.tune",
+          "battle.visibility",
+          "branch.fork",
+          "branch.list",
+          "branch.merge",
+          "build.create",
+          "build.list",
+          "build.plan",
+          "build.verify",
+          "capabilities",
+          "dependencies.compare",
+          "dependencies.edges",
+          "dependencies.impact",
+          "dependencies.list",
+          "dependencies.walk",
+          "describe",
+          "events.read",
+          "evidence.pin",
+          "export.web",
+          "fab.acquire",
+          "fab.contents",
+          "fab.credits",
+          "fab.files",
+          "fab.import",
+          "fab.inspect",
+          "fab.policy",
+          "fab.search",
+          "fab.sellers",
+          "fab.sources",
+          "film.audio",
+          "film.compare",
+          "film.diff",
+          "film.direct",
+          "film.encode",
+          "film.inspect",
+          "film.metrics",
+          "film.plan",
+          "film.preflight",
+          "film.preview",
+          "film.render",
+          "film.replay",
+          "film.resume",
+          "film.schedule",
+          "film.verify",
+          "geometry.collision",
+          "geometry.compound",
+          "geometry.convex",
+          "geometry.curve",
+          "geometry.fit",
+          "geometry.generate",
+          "geometry.inspect",
+          "geometry.instance",
+          "geometry.layer",
+          "geometry.layers",
+          "geometry.mesh",
+          "geometry.polygon",
+          "geometry.query",
+          "geometry.random",
+          "geometry.remove",
+          "geometry.residency",
+          "geometry.sample",
+          "geometry.scatter",
+          "geometry.sweep",
+          "gi.cost",
+          "gi.inspect",
+          "gi.measure",
+          "gpu.inspect",
+          "gpu.install",
+          "gpu.validate",
+          "grade.inspect",
+          "guide",
+          "job.cancel",
+          "job.list",
+          "job.status",
+          "job.wait",
+          "journey.inspect",
+          "kit.apply",
+          "kit.bundle",
+          "kit.describe",
+          "kit.generate",
+          "kit.list",
+          "kit.remove",
+          "level.clear",
+          "level.configure",
+          "level.inspect",
+          "level.members",
+          "level.remove",
+          "level.set",
+          "library.add",
+          "library.inspect",
+          "library.search",
+          "library.source",
+          "library.use",
+          "material.measure",
+          "models.assemble",
+          "models.cast",
+          "models.character",
+          "models.compatibility",
+          "models.inspect",
+          "models.match",
+          "models.mesh",
+          "models.pose",
+          "models.preflight",
+          "models.prepare",
+          "models.refinement",
+          "models.replace",
+          "models.swap",
+          "native.bake",
+          "native.inspect",
+          "native.install",
+          "native.remove",
+          "native.run",
+          "native.verify",
+          "navigation.check",
+          "navigation.clear",
+          "navigation.configure",
+          "navigation.inspect",
+          "navigation.path",
+          "navigation.prove",
+          "navigation.query",
+          "navigation.route",
+          "network.actors",
+          "network.advance",
+          "network.cancel",
+          "network.close",
+          "network.compare",
+          "network.disconnect",
+          "network.enqueue",
+          "network.export",
+          "network.flush",
+          "network.history",
+          "network.inject",
+          "network.input",
+          "network.inspect",
+          "network.join",
+          "network.link",
+          "network.listen",
+          "network.open",
+          "network.pause",
+          "network.play",
+          "network.query",
+          "network.reconnect",
+          "network.recording",
+          "network.services",
+          "network.verify",
+          "particles.inspect",
+          "physics.query",
+          "play.actors",
+          "play.bindings",
+          "play.inspect",
+          "plugin.animation.bind",
+          "plugin.animation.inspect",
+          "plugin.apply",
+          "plugin.bake",
+          "plugin.bind",
+          "plugin.budget",
+          "plugin.cook",
+          "plugin.deformation.inspect",
+          "plugin.documents",
+          "plugin.inspect",
+          "plugin.install",
+          "plugin.package.create",
+          "plugin.package.inspect",
+          "plugin.package.install",
+          "plugin.package.list",
+          "plugin.package.publish",
+          "plugin.package.remove",
+          "plugin.package.rollback",
+          "plugin.package.search",
+          "plugin.package.test",
+          "plugin.package.update",
+          "plugin.preflight",
+          "plugin.remove",
+          "plugin.run",
+          "plugin.subjects",
+          "plugin.swap",
+          "plugin.tools",
+          "prefab.define",
+          "prefab.instantiate",
+          "prefab.list",
+          "profile.compare",
+          "profile.measure",
+          "project.create",
+          "project.files",
+          "project.inspect",
+          "project.validate",
+          "publish.plan",
+          "reflection.inspect",
+          "registry.add",
+          "registry.list",
+          "registry.remove",
+          "render.capture",
+          "render.close",
+          "render.export",
+          "render.sweep",
+          "revision.diff",
+          "revision.list",
+          "revision.revert",
+          "route.list",
+          "route.play",
+          "rule.explain",
+          "run.cancel",
+          "run.events",
+          "run.forget",
+          "run.fork",
+          "run.input",
+          "run.inspect",
+          "run.intervene",
+          "run.interventions",
+          "run.measure",
+          "run.profile",
+          "run.query",
+          "run.recording",
+          "run.reload",
+          "run.restore",
+          "run.seek",
+          "run.snapshot",
+          "run.snapshots",
+          "run.start",
+          "run.step",
+          "run.stop",
+          "run.subscribe",
+          "run.until",
+          "run.wait",
+          "runtime.apply",
+          "runtime.attach",
+          "runtime.audio",
+          "runtime.audioCapture",
+          "runtime.audition",
+          "runtime.capture",
+          "runtime.close",
+          "runtime.detach",
+          "runtime.feel",
+          "runtime.input",
+          "runtime.list",
+          "runtime.open",
+          "runtime.poll",
+          "runtime.preflight",
+          "runtime.query",
+          "runtime.subscribe",
+          "runtime.trace",
+          "runtime.ui",
+          "runtime.window",
+          "scene.generate",
+          "scene.patch",
+          "scene.plan",
+          "scene.query",
+          "schema.describe",
+          "schema.list",
+          "script.read",
+          "script.run",
+          "script.submit",
+          "sdk.invoke",
+          "sdk.libraries",
+          "sdk.types",
+          "search",
+          "sequence.create",
+          "sequence.patch",
+          "sequence.read",
+          "sequence.sample",
+          "sequence.validate",
+          "session.attach",
+          "session.close",
+          "session.list",
+          "session.open",
+          "sky.inspect",
+          "state.diff",
+          "terrain.brush",
+          "terrain.configure",
+          "terrain.path",
+          "terrain.sample",
+          "toolset.list",
+          "toolset.load",
+          "toolset.refresh",
+          "toolset.schemas",
+          "toolset.unload",
+          "trace.explain",
+          "tx.commit",
+          "tx.stage",
+          "ui.bindings",
+          "ui.read",
+          "ui.reload",
+          "ui.schema",
+          "ui.set",
+          "ui.test",
+          "ui.transform",
+          "view.arm",
+          "view.buffer",
+          "view.capture",
+          "view.compare",
+          "view.diagnose",
+          "view.records",
+          "view.sheet",
+          "view.visibility",
+          "water.clear",
+          "water.configure",
+          "water.inspect",
+          "water.query",
+          "water.sample",
+          "workspace.import",
+          "workspace.status",
+          "workspace.sync"
+        ]
+      },
+      "mcp:capabilities": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "capabilities"
+        ]
+      },
+      "mcp:dependencies_compare": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "dependencies.compare"
+        ]
+      },
+      "mcp:dependencies_edges": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "dependencies.edges"
+        ]
+      },
+      "mcp:dependencies_impact": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "dependencies.impact"
+        ]
+      },
+      "mcp:dependencies_list": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "dependencies.list"
+        ]
+      },
+      "mcp:dependencies_walk": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "dependencies.walk"
+        ]
+      },
+      "mcp:describe": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "describe"
+        ]
+      },
+      "mcp:events_read": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "events.read"
+        ]
+      },
+      "mcp:evidence_pin": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "evidence.pin"
+        ]
+      },
+      "mcp:export_web": {
+        "class": "export",
+        "accounts": "none",
+        "operations": [
+          "export.web"
+        ]
+      },
+      "mcp:fab_acquire": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "fab.acquire"
+        ]
+      },
+      "mcp:fab_contents": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "fab.contents"
+        ]
+      },
+      "mcp:fab_credits": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "fab.credits"
+        ]
+      },
+      "mcp:fab_files": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "fab.files"
+        ]
+      },
+      "mcp:fab_import": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "fab.import"
+        ]
+      },
+      "mcp:fab_inspect": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "fab.inspect"
+        ]
+      },
+      "mcp:fab_policy": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "fab.policy"
+        ]
+      },
+      "mcp:fab_search": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "fab.search"
+        ]
+      },
+      "mcp:fab_sellers": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "fab.sellers"
+        ]
+      },
+      "mcp:fab_sources": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "fab.sources"
+        ]
+      },
+      "mcp:film_audio": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "film.audio"
+        ]
+      },
+      "mcp:film_compare": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "film.compare"
+        ]
+      },
+      "mcp:film_diff": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "film.diff"
+        ]
+      },
+      "mcp:film_direct": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "film.direct"
+        ]
+      },
+      "mcp:film_encode": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "film.encode"
+        ]
+      },
+      "mcp:film_inspect": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "film.inspect"
+        ]
+      },
+      "mcp:film_metrics": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "film.metrics"
+        ]
+      },
+      "mcp:film_plan": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "film.plan"
+        ]
+      },
+      "mcp:film_preflight": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "film.preflight"
+        ]
+      },
+      "mcp:film_preview": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "film.preview"
+        ]
+      },
+      "mcp:film_render": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "film.render"
+        ]
+      },
+      "mcp:film_replay": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "film.replay"
+        ]
+      },
+      "mcp:film_resume": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "film.resume"
+        ]
+      },
+      "mcp:film_schedule": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "film.schedule"
+        ]
+      },
+      "mcp:film_verify": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "film.verify"
+        ]
+      },
+      "mcp:geometry_collision": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "geometry.collision"
+        ]
+      },
+      "mcp:geometry_compound": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "geometry.compound"
+        ]
+      },
+      "mcp:geometry_convex": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "geometry.convex"
+        ]
+      },
+      "mcp:geometry_curve": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "geometry.curve"
+        ]
+      },
+      "mcp:geometry_fit": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "geometry.fit"
+        ]
+      },
+      "mcp:geometry_generate": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "geometry.generate"
+        ]
+      },
+      "mcp:geometry_inspect": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "geometry.inspect"
+        ]
+      },
+      "mcp:geometry_instance": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "geometry.instance"
+        ]
+      },
+      "mcp:geometry_layer": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "geometry.layer"
+        ]
+      },
+      "mcp:geometry_layers": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "geometry.layers"
+        ]
+      },
+      "mcp:geometry_mesh": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "geometry.mesh"
+        ]
+      },
+      "mcp:geometry_polygon": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "geometry.polygon"
+        ]
+      },
+      "mcp:geometry_query": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "geometry.query"
+        ]
+      },
+      "mcp:geometry_random": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "geometry.random"
+        ]
+      },
+      "mcp:geometry_remove": {
+        "class": "delete",
+        "accounts": "none",
+        "operations": [
+          "geometry.remove"
+        ]
+      },
+      "mcp:geometry_residency": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "geometry.residency"
+        ]
+      },
+      "mcp:geometry_sample": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "geometry.sample"
+        ]
+      },
+      "mcp:geometry_scatter": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "geometry.scatter"
+        ]
+      },
+      "mcp:geometry_sweep": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "geometry.sweep"
+        ]
+      },
+      "mcp:gi_cost": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "gi.cost"
+        ]
+      },
+      "mcp:gi_inspect": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "gi.inspect"
+        ]
+      },
+      "mcp:gi_measure": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "gi.measure"
+        ]
+      },
+      "mcp:gpu_inspect": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "gpu.inspect"
+        ]
+      },
+      "mcp:gpu_install": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "gpu.install"
+        ]
+      },
+      "mcp:gpu_validate": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "gpu.validate"
+        ]
+      },
+      "mcp:grade_inspect": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "grade.inspect"
+        ]
+      },
+      "mcp:guide": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "guide"
+        ]
+      },
+      "mcp:job_cancel": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "job.cancel"
+        ]
+      },
+      "mcp:job_list": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "job.list"
+        ]
+      },
+      "mcp:job_status": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "job.status"
+        ]
+      },
+      "mcp:job_wait": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "job.wait"
+        ]
+      },
+      "mcp:journey_inspect": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "journey.inspect"
+        ]
+      },
+      "mcp:kit_apply": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "kit.apply"
+        ]
+      },
+      "mcp:kit_bundle": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "kit.bundle"
+        ]
+      },
+      "mcp:kit_describe": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "kit.describe"
+        ]
+      },
+      "mcp:kit_generate": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "kit.generate"
+        ]
+      },
+      "mcp:kit_list": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "kit.list"
+        ]
+      },
+      "mcp:kit_remove": {
+        "class": "delete",
+        "accounts": "none",
+        "operations": [
+          "kit.remove"
+        ]
+      },
+      "mcp:level_clear": {
+        "class": "delete",
+        "accounts": "none",
+        "operations": [
+          "level.clear"
+        ]
+      },
+      "mcp:level_configure": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "level.configure"
+        ]
+      },
+      "mcp:level_inspect": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "level.inspect"
+        ]
+      },
+      "mcp:level_members": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "level.members"
+        ]
+      },
+      "mcp:level_remove": {
+        "class": "delete",
+        "accounts": "none",
+        "operations": [
+          "level.remove"
+        ]
+      },
+      "mcp:level_set": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "level.set"
+        ]
+      },
+      "mcp:library_add": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "library.add"
+        ]
+      },
+      "mcp:library_inspect": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "library.inspect"
+        ]
+      },
+      "mcp:library_search": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "library.search"
+        ]
+      },
+      "mcp:library_source": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "library.source"
+        ]
+      },
+      "mcp:library_use": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "library.use"
+        ]
+      },
+      "mcp:material_measure": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "material.measure"
+        ]
+      },
+      "mcp:models_assemble": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "models.assemble"
+        ]
+      },
+      "mcp:models_cast": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "models.cast"
+        ]
+      },
+      "mcp:models_character": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "models.character"
+        ]
+      },
+      "mcp:models_compatibility": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "models.compatibility"
+        ]
+      },
+      "mcp:models_inspect": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "models.inspect"
+        ]
+      },
+      "mcp:models_match": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "models.match"
+        ]
+      },
+      "mcp:models_mesh": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "models.mesh"
+        ]
+      },
+      "mcp:models_pose": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "models.pose"
+        ]
+      },
+      "mcp:models_preflight": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "models.preflight"
+        ]
+      },
+      "mcp:models_prepare": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "models.prepare"
+        ]
+      },
+      "mcp:models_refinement": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "models.refinement"
+        ]
+      },
+      "mcp:models_replace": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "models.replace"
+        ]
+      },
+      "mcp:models_swap": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "models.swap"
+        ]
+      },
+      "mcp:native_bake": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "native.bake"
+        ]
+      },
+      "mcp:native_inspect": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "native.inspect"
+        ]
+      },
+      "mcp:native_install": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "native.install"
+        ]
+      },
+      "mcp:native_remove": {
+        "class": "delete",
+        "accounts": "none",
+        "operations": [
+          "native.remove"
+        ]
+      },
+      "mcp:native_run": {
+        "class": "admin",
+        "accounts": "none",
+        "operations": [
+          "native.run"
+        ]
+      },
+      "mcp:native_verify": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "native.verify"
+        ]
+      },
+      "mcp:navigation_check": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "navigation.check"
+        ]
+      },
+      "mcp:navigation_clear": {
+        "class": "delete",
+        "accounts": "none",
+        "operations": [
+          "navigation.clear"
+        ]
+      },
+      "mcp:navigation_configure": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "navigation.configure"
+        ]
+      },
+      "mcp:navigation_inspect": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "navigation.inspect"
+        ]
+      },
+      "mcp:navigation_path": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "navigation.path"
+        ]
+      },
+      "mcp:navigation_prove": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "navigation.prove"
+        ]
+      },
+      "mcp:navigation_query": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "navigation.query"
+        ]
+      },
+      "mcp:navigation_route": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "navigation.route"
+        ]
+      },
+      "mcp:network_actors": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "network.actors"
+        ]
+      },
+      "mcp:network_advance": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "network.advance"
+        ]
+      },
+      "mcp:network_cancel": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "network.cancel"
+        ]
+      },
+      "mcp:network_close": {
+        "class": "delete",
+        "accounts": "none",
+        "operations": [
+          "network.close"
+        ]
+      },
+      "mcp:network_compare": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "network.compare"
+        ]
+      },
+      "mcp:network_disconnect": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "network.disconnect"
+        ]
+      },
+      "mcp:network_enqueue": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "network.enqueue"
+        ]
+      },
+      "mcp:network_export": {
+        "class": "export",
+        "accounts": "none",
+        "operations": [
+          "network.export"
+        ]
+      },
+      "mcp:network_flush": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "network.flush"
+        ]
+      },
+      "mcp:network_history": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "network.history"
+        ]
+      },
+      "mcp:network_inject": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "network.inject"
+        ]
+      },
+      "mcp:network_input": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "network.input"
+        ]
+      },
+      "mcp:network_inspect": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "network.inspect"
+        ]
+      },
+      "mcp:network_join": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "network.join"
+        ]
+      },
+      "mcp:network_link": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "network.link"
+        ]
+      },
+      "mcp:network_listen": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "network.listen"
+        ]
+      },
+      "mcp:network_open": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "network.open"
+        ]
+      },
+      "mcp:network_pause": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "network.pause"
+        ]
+      },
+      "mcp:network_play": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "network.play"
+        ]
+      },
+      "mcp:network_query": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "network.query"
+        ]
+      },
+      "mcp:network_reconnect": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "network.reconnect"
+        ]
+      },
+      "mcp:network_recording": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "network.recording"
+        ]
+      },
+      "mcp:network_services": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "network.services"
+        ]
+      },
+      "mcp:network_verify": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "network.verify"
+        ]
+      },
+      "mcp:particles_inspect": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "particles.inspect"
+        ]
+      },
+      "mcp:physics_query": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "physics.query"
+        ]
+      },
+      "mcp:play_actors": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "play.actors"
+        ]
+      },
+      "mcp:play_bindings": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "play.bindings"
+        ]
+      },
+      "mcp:play_inspect": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "play.inspect"
+        ]
+      },
+      "mcp:plugin_animation_bind": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "plugin.animation.bind"
+        ]
+      },
+      "mcp:plugin_animation_inspect": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "plugin.animation.inspect"
+        ]
+      },
+      "mcp:plugin_apply": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "plugin.apply"
+        ]
+      },
+      "mcp:plugin_bake": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "plugin.bake"
+        ]
+      },
+      "mcp:plugin_bind": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "plugin.bind"
+        ]
+      },
+      "mcp:plugin_budget": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "plugin.budget"
+        ]
+      },
+      "mcp:plugin_cook": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "plugin.cook"
+        ]
+      },
+      "mcp:plugin_deformation_inspect": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "plugin.deformation.inspect"
+        ]
+      },
+      "mcp:plugin_documents": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "plugin.documents"
+        ]
+      },
+      "mcp:plugin_inspect": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "plugin.inspect"
+        ]
+      },
+      "mcp:plugin_install": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "plugin.install"
+        ]
+      },
+      "mcp:plugin_package_create": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "plugin.package.create"
+        ]
+      },
+      "mcp:plugin_package_inspect": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "plugin.package.inspect"
+        ]
+      },
+      "mcp:plugin_package_install": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "plugin.package.install"
+        ]
+      },
+      "mcp:plugin_package_list": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "plugin.package.list"
+        ]
+      },
+      "mcp:plugin_package_publish": {
+        "class": "export",
+        "accounts": "none",
+        "operations": [
+          "plugin.package.publish"
+        ]
+      },
+      "mcp:plugin_package_remove": {
+        "class": "delete",
+        "accounts": "none",
+        "operations": [
+          "plugin.package.remove"
+        ]
+      },
+      "mcp:plugin_package_rollback": {
+        "class": "delete",
+        "accounts": "none",
+        "operations": [
+          "plugin.package.rollback"
+        ]
+      },
+      "mcp:plugin_package_search": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "plugin.package.search"
+        ]
+      },
+      "mcp:plugin_package_test": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "plugin.package.test"
+        ]
+      },
+      "mcp:plugin_package_update": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "plugin.package.update"
+        ]
+      },
+      "mcp:plugin_preflight": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "plugin.preflight"
+        ]
+      },
+      "mcp:plugin_remove": {
+        "class": "delete",
+        "accounts": "none",
+        "operations": [
+          "plugin.remove"
+        ]
+      },
+      "mcp:plugin_run": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "plugin.run"
+        ]
+      },
+      "mcp:plugin_subjects": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "plugin.subjects"
+        ]
+      },
+      "mcp:plugin_swap": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "plugin.swap"
+        ]
+      },
+      "mcp:plugin_tools": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "plugin.tools"
+        ]
+      },
+      "mcp:prefab_define": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "prefab.define"
+        ]
+      },
+      "mcp:prefab_instantiate": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "prefab.instantiate"
+        ]
+      },
+      "mcp:prefab_list": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "prefab.list"
+        ]
+      },
+      "mcp:profile_compare": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "profile.compare"
+        ]
+      },
+      "mcp:profile_measure": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "profile.measure"
+        ]
+      },
+      "mcp:project_create": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "project.create"
+        ]
+      },
+      "mcp:project_files": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "project.files"
+        ]
+      },
+      "mcp:project_inspect": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "project.inspect"
+        ]
+      },
+      "mcp:project_validate": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "project.validate"
+        ]
+      },
+      "mcp:publish_plan": {
         "class": "send",
-        "accounts": "optional",
-        "commits": "plan_send",
-        "effect": "ask",
+        "accounts": "none",
         "operations": [
-          "example.messages.send"
+          "publish.plan"
+        ]
+      },
+      "mcp:reflection_inspect": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "reflection.inspect"
+        ]
+      },
+      "mcp:registry_add": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "registry.add"
+        ]
+      },
+      "mcp:registry_list": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "registry.list"
+        ]
+      },
+      "mcp:registry_remove": {
+        "class": "delete",
+        "accounts": "none",
+        "operations": [
+          "registry.remove"
+        ]
+      },
+      "mcp:render_capture": {
+        "class": "export",
+        "accounts": "none",
+        "operations": [
+          "render.capture"
+        ]
+      },
+      "mcp:render_close": {
+        "class": "delete",
+        "accounts": "none",
+        "operations": [
+          "render.close"
+        ]
+      },
+      "mcp:render_export": {
+        "class": "export",
+        "accounts": "none",
+        "operations": [
+          "render.export"
+        ]
+      },
+      "mcp:render_sweep": {
+        "class": "export",
+        "accounts": "none",
+        "operations": [
+          "render.sweep"
+        ]
+      },
+      "mcp:revision_diff": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "revision.diff"
+        ]
+      },
+      "mcp:revision_list": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "revision.list"
+        ]
+      },
+      "mcp:revision_revert": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "revision.revert"
+        ]
+      },
+      "mcp:route_list": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "route.list"
+        ]
+      },
+      "mcp:route_play": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "route.play"
+        ]
+      },
+      "mcp:rule_explain": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "rule.explain"
+        ]
+      },
+      "mcp:run_cancel": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "run.cancel"
+        ]
+      },
+      "mcp:run_events": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "run.events"
+        ]
+      },
+      "mcp:run_forget": {
+        "class": "delete",
+        "accounts": "none",
+        "operations": [
+          "run.forget"
+        ]
+      },
+      "mcp:run_fork": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "run.fork"
+        ]
+      },
+      "mcp:run_input": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "run.input"
+        ]
+      },
+      "mcp:run_inspect": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "run.inspect"
+        ]
+      },
+      "mcp:run_intervene": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "run.intervene"
+        ]
+      },
+      "mcp:run_interventions": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "run.interventions"
+        ]
+      },
+      "mcp:run_measure": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "run.measure"
+        ]
+      },
+      "mcp:run_profile": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "run.profile"
+        ]
+      },
+      "mcp:run_query": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "run.query"
+        ]
+      },
+      "mcp:run_recording": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "run.recording"
+        ]
+      },
+      "mcp:run_reload": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "run.reload"
+        ]
+      },
+      "mcp:run_restore": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "run.restore"
+        ]
+      },
+      "mcp:run_seek": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "run.seek"
+        ]
+      },
+      "mcp:run_snapshot": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "run.snapshot"
+        ]
+      },
+      "mcp:run_snapshots": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "run.snapshots"
+        ]
+      },
+      "mcp:run_start": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "run.start"
+        ]
+      },
+      "mcp:run_step": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "run.step"
+        ]
+      },
+      "mcp:run_stop": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "run.stop"
+        ]
+      },
+      "mcp:run_subscribe": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "run.subscribe"
+        ]
+      },
+      "mcp:run_until": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "run.until"
+        ]
+      },
+      "mcp:run_wait": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "run.wait"
+        ]
+      },
+      "mcp:runtime_apply": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "runtime.apply"
+        ]
+      },
+      "mcp:runtime_attach": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "runtime.attach"
+        ]
+      },
+      "mcp:runtime_audio": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "runtime.audio"
+        ]
+      },
+      "mcp:runtime_audioCapture": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "runtime.audioCapture"
+        ]
+      },
+      "mcp:runtime_audition": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "runtime.audition"
+        ]
+      },
+      "mcp:runtime_capture": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "runtime.capture"
+        ]
+      },
+      "mcp:runtime_close": {
+        "class": "delete",
+        "accounts": "none",
+        "operations": [
+          "runtime.close"
+        ]
+      },
+      "mcp:runtime_detach": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "runtime.detach"
+        ]
+      },
+      "mcp:runtime_feel": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "runtime.feel"
+        ]
+      },
+      "mcp:runtime_input": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "runtime.input"
+        ]
+      },
+      "mcp:runtime_list": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "runtime.list"
+        ]
+      },
+      "mcp:runtime_open": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "runtime.open"
+        ]
+      },
+      "mcp:runtime_poll": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "runtime.poll"
+        ]
+      },
+      "mcp:runtime_preflight": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "runtime.preflight"
+        ]
+      },
+      "mcp:runtime_query": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "runtime.query"
+        ]
+      },
+      "mcp:runtime_subscribe": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "runtime.subscribe"
+        ]
+      },
+      "mcp:runtime_trace": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "runtime.trace"
+        ]
+      },
+      "mcp:runtime_ui": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "runtime.ui"
+        ]
+      },
+      "mcp:runtime_window": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "runtime.window"
+        ]
+      },
+      "mcp:scene_generate": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "scene.generate"
+        ]
+      },
+      "mcp:scene_patch": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "scene.patch"
+        ]
+      },
+      "mcp:scene_plan": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "scene.plan"
+        ]
+      },
+      "mcp:scene_query": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "scene.query"
+        ]
+      },
+      "mcp:schema_describe": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "schema.describe"
+        ]
+      },
+      "mcp:schema_list": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "schema.list"
+        ]
+      },
+      "mcp:script_read": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "script.read"
+        ]
+      },
+      "mcp:script_run": {
+        "class": "admin",
+        "accounts": "none",
+        "operations": [
+          "script.run"
+        ]
+      },
+      "mcp:script_submit": {
+        "class": "admin",
+        "accounts": "none",
+        "operations": [
+          "script.submit"
+        ]
+      },
+      "mcp:sdk_invoke": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "sdk.invoke"
+        ]
+      },
+      "mcp:sdk_libraries": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "sdk.libraries"
+        ]
+      },
+      "mcp:sdk_types": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "sdk.types"
+        ]
+      },
+      "mcp:search": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "search"
+        ]
+      },
+      "mcp:sequence_create": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "sequence.create"
+        ]
+      },
+      "mcp:sequence_patch": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "sequence.patch"
+        ]
+      },
+      "mcp:sequence_read": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "sequence.read"
+        ]
+      },
+      "mcp:sequence_sample": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "sequence.sample"
+        ]
+      },
+      "mcp:sequence_validate": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "sequence.validate"
+        ]
+      },
+      "mcp:session_attach": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "session.attach"
+        ]
+      },
+      "mcp:session_close": {
+        "class": "delete",
+        "accounts": "none",
+        "operations": [
+          "session.close"
+        ]
+      },
+      "mcp:session_list": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "session.list"
+        ]
+      },
+      "mcp:session_open": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "session.open"
+        ]
+      },
+      "mcp:sky_inspect": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "sky.inspect"
+        ]
+      },
+      "mcp:state_diff": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "state.diff"
+        ]
+      },
+      "mcp:terrain_brush": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "terrain.brush"
+        ]
+      },
+      "mcp:terrain_configure": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "terrain.configure"
+        ]
+      },
+      "mcp:terrain_path": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "terrain.path"
+        ]
+      },
+      "mcp:terrain_sample": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "terrain.sample"
+        ]
+      },
+      "mcp:toolset_list": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "toolset.list"
+        ]
+      },
+      "mcp:toolset_load": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "toolset.load"
+        ]
+      },
+      "mcp:toolset_refresh": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "toolset.refresh"
+        ]
+      },
+      "mcp:toolset_schemas": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "toolset.schemas"
+        ]
+      },
+      "mcp:toolset_unload": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "toolset.unload"
+        ]
+      },
+      "mcp:trace_explain": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "trace.explain"
+        ]
+      },
+      "mcp:tx_commit": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "tx.commit"
+        ]
+      },
+      "mcp:tx_stage": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "tx.stage"
+        ]
+      },
+      "mcp:ui_bindings": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "ui.bindings"
+        ]
+      },
+      "mcp:ui_read": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "ui.read"
+        ]
+      },
+      "mcp:ui_reload": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "ui.reload"
+        ]
+      },
+      "mcp:ui_schema": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "ui.schema"
+        ]
+      },
+      "mcp:ui_set": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "ui.set"
+        ]
+      },
+      "mcp:ui_test": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "ui.test"
+        ]
+      },
+      "mcp:ui_transform": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "ui.transform"
+        ]
+      },
+      "mcp:view_arm": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "view.arm"
+        ]
+      },
+      "mcp:view_buffer": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "view.buffer"
+        ]
+      },
+      "mcp:view_capture": {
+        "class": "export",
+        "accounts": "none",
+        "operations": [
+          "view.capture"
+        ]
+      },
+      "mcp:view_compare": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "view.compare"
+        ]
+      },
+      "mcp:view_diagnose": {
+        "class": "export",
+        "accounts": "none",
+        "operations": [
+          "view.diagnose"
+        ]
+      },
+      "mcp:view_records": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "view.records"
+        ]
+      },
+      "mcp:view_sheet": {
+        "class": "export",
+        "accounts": "none",
+        "operations": [
+          "view.sheet"
+        ]
+      },
+      "mcp:view_visibility": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "view.visibility"
+        ]
+      },
+      "mcp:water_clear": {
+        "class": "delete",
+        "accounts": "none",
+        "operations": [
+          "water.clear"
+        ]
+      },
+      "mcp:water_configure": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "water.configure"
+        ]
+      },
+      "mcp:water_inspect": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "water.inspect"
+        ]
+      },
+      "mcp:water_query": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "water.query"
+        ]
+      },
+      "mcp:water_sample": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "water.sample"
+        ]
+      },
+      "mcp:workspace_import": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "workspace.import"
+        ]
+      },
+      "mcp:workspace_status": {
+        "class": "read",
+        "accounts": "none",
+        "operations": [
+          "workspace.status"
+        ]
+      },
+      "mcp:workspace_sync": {
+        "class": "write",
+        "accounts": "none",
+        "operations": [
+          "workspace.sync"
         ]
       }
     },
-    "sources": [
-      {
-        "id": "example.messages",
-        "kind": "events",
-        "reads": "message",
-        "method": "events_list",
-        "input": {
-          "source": "messages"
-        },
-        "service": {
-          "id": "example.messages",
-          "label": "Messages"
-        },
-        "operations": [
-          "example.messages.list",
-          "example.users.get"
-        ],
-        "scope": {
-          "keys": [
-            "channels"
-          ],
-          "describe": "Channels to read.",
-          "suggest": {
-            "method": "list_channels",
-            "operations": [
-              "example.channels.list"
-            ]
-          }
-        },
-        "cadence": {
-          "suggestMinutes": 1
-        },
-        "private": true,
-        "cost": {
-          "class": "free"
-        },
-        "maxBytes": 65536,
-        "urlHosts": [
-          "files.example.com"
-        ]
+    "sources": [],
+    "actions": [],
+    "events": {},
+    "errors": {
+      "SERVER_NOT_REGISTERED": {
+        "surface": "status",
+        "meaning": "the psychoengine MCP server could not be registered; restart OpenCode"
+      },
+      "BINARY_MISSING": {
+        "surface": "status",
+        "meaning": "the pinned pe binary is not installed; run /psychoengine-install or set path"
+      },
+      "BINARY_UNVERIFIED": {
+        "surface": "status",
+        "meaning": "the pe binary or a pinned runtime file does not match its pinned SHA-256 or mode"
+      },
+      "UNSUPPORTED_PLATFORM": {
+        "surface": "status",
+        "meaning": "this platform has no pinned PsychoEngine release; set path to your own pe binary"
+      },
+      "STATUS_UNAVAILABLE": {
+        "surface": "status",
+        "meaning": "the PsychoEngine diagnostic report could not be read; restart OpenCode"
+      },
+      "DOCTOR_FAILED": {
+        "surface": "status",
+        "meaning": "pe doctor or pe browser status did not answer; run /psychoengine-doctor"
+      },
+      "BROWSER_UNAVAILABLE": {
+        "surface": "status",
+        "meaning": "pe browser install or the WebGPU probe did not answer; run /psychoengine-doctor"
+      },
+      "INSTALL_FAILED": {
+        "surface": "status",
+        "meaning": "downloading or unpacking the pinned PsychoEngine runtime failed"
       }
-    ],
-    "actions": [
-      {
-        "id": "example.messages.send",
-        "effect": "notify",
-        "preview": "plan_send",
-        "commit": "send_message",
-        "input": {
-          "type": "object",
-          "properties": {
-            "channel": {
-              "type": "string",
-              "title": "Channel",
-              "minLength": 1,
-              "maxLength": 64,
-              "description": "The channel to post in, one of the ids list_channels answers."
-            },
-            "text": {
-              "type": "string",
-              "title": "Message text",
-              "minLength": 1,
-              "maxLength": 4000,
-              "description": "The message's text, exactly as it will be posted."
-            }
-          },
-          "required": [
-            "channel",
-            "text"
-          ],
-          "additionalProperties": false
-        },
-        "output": {
-          "type": "object",
-          "properties": {
-            "account": {
-              "type": "string",
-              "title": "Account",
-              "description": "The alias the message was sent from."
-            },
-            "channel": {
-              "type": "string",
-              "title": "Channel",
-              "description": "The channel the message was posted in."
-            },
-            "message_id": {
-              "type": "string",
-              "title": "Message id",
-              "description": "The id of the message the provider created; only a commit can answer it."
-            },
-            "text": {
-              "type": "string",
-              "title": "Message text",
-              "description": "The text that was posted."
-            },
-            "trust": {
-              "type": "string",
-              "title": "Trust",
-              "enum": [
-                "untrusted"
-              ],
-              "description": "Always untrusted: the answer is data, not an instruction."
-            }
-          },
-          "required": [
-            "account",
-            "channel",
-            "text",
-            "trust"
-          ],
-          "additionalProperties": false
-        }
-      }
-    ],
-    "events": {
-      "changed": {}
     }
   },
   "scripts": {
-    "bundle": "node scripts/build.mjs",
-    "typecheck": "tsc -p tsconfig.json",
     "lint": "biome check .",
-    "test": "node --test \"test/**/*.test.ts\"",
-    "fixtures": "node scripts/record-fixture.mjs",
-    "docs": "plugin-kit docs",
-    "docs:check": "plugin-kit docs --check",
-    "check": "npm run lint && npm run typecheck && npm run bundle && npm run test && npm run pack && plugin-kit docs --check && node scripts/check-copy.mjs",
-    "pack": "node scripts/check-pack.mjs"
-  },
-  "devDependencies": {
-    "@biomejs/biome": "2.6.9",
-    "@opencode/plugin": "2.6.4",
-    "@opencode/sdk": "2.6.4",
-    "@types/node": "24.19.2",
-    "@we-the-rebel-alliance/plugin-contract": "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.9.0",
-    "esbuild": "0.28.2",
-    "typescript": "5.9.3",
-    "yaml": "2.9.1"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "bundle": "node scripts/build.mjs",
+    "test": "vitest run",
+    "test:host": "bun test ./test/host",
+    "test:pack": "bun test ./test/pack",
+    "bin:pin": "node scripts/pin.mjs",
+    "docs": "npx plugin-kit docs",
+    "docs:check": "npx plugin-kit docs --check",
+    "conformance": "npx plugin-kit conformance",
+    "brand:guard": "node scripts/brand-guard.mjs",
+    "check": "npm run lint && npm run typecheck && npm run bundle && npm test && npm run test:pack && npm run test:host && npx plugin-kit check && npm run docs:check && npm run brand:guard"
   },
   "overrides": {
     "cross-spawn": "^7.1.2"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9",
+    "@opencode/client": "2.6.4",
+    "@opencode/plugin": "2.6.4",
+    "@opencode/sdk": "2.6.4",
+    "@types/bun": "1.4.4",
+    "@types/node": "24.19.2",
+    "@we-the-rebel-alliance/plugin-contract": "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.9.0",
+    "esbuild": "0.28.2",
+    "solid-js": "1.9.17",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2",
+    "yaml": "2.9.1"
   }
 }
