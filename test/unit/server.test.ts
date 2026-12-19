@@ -56,6 +56,14 @@ describe("MCP server command and environment", () => {
     const allWithTools = serverCommand(pinned, { tools: "scene" }, "all")
     expect(allWithTools[allWithTools.indexOf("--tools") + 1]).toBe("scene")
     expect(allWithTools).not.toContain("--grants")
+    const direct = serverCommand(pinned, { tools: "*", noOutputSchema: true }, "ask-changes")
+    expect(direct).toContain("--direct")
+    expect(direct).toContain("--no-output-schema")
+    expect(direct).not.toContain("--tools")
+    const readOnlyDirect = serverCommand(pinned, { tools: "*" }, "read-only")
+    expect(readOnlyDirect).toContain("--direct")
+    expect(readOnlyDirect).toContain("--grants")
+    expect(readOnlyDirect[readOnlyDirect.indexOf("--grants") + 1]).toBe("read")
   })
 
   test("unpinned binaries omit --pinned", () => {

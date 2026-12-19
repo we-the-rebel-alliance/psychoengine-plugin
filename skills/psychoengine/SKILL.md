@@ -19,7 +19,7 @@ Create a new project in an empty directory with a unique request key. Reuse a ke
 
 Call `project.create` through `psychoengine_call`. Then call `session.open` with `{"project":"/work/tide","requestKey":"tide-open"}`. Read the session ID from the answer, attach with `psychoengine_session_attach`, and query with `scene.query`.
 
-For existing work use `psychoengine_session_list`, then `psychoengine_session_attach`. Use the generic `psychoengine_call` tool with `name`, `session` and `args` for any dotted operation. Load only the domains you need with `toolset.list` and `toolset.load`; direct tool names replace dots with underscores, so `scene.query` becomes `psychoengine_scene_query` after it is loaded. A toolset change emits `notifications/tools/list_changed`.
+For existing work use `psychoengine_session_list`, then `psychoengine_session_attach`. Use the generic `psychoengine_call` tool with `name`, `session` and `args` for any dotted operation; in Code Mode call `tools.psychoengine.call` with the same arguments. Load only the domains you need with `toolset.list` and `toolset.load`; direct tool names replace dots with underscores, so `scene.query` becomes `psychoengine_scene_query` after it is loaded. A toolset change emits `notifications/tools/list_changed`. Setting the plugin option `tools` to `*` passes `--direct` and exposes direct schemas for every operation.
 
 ## Decide what to load
 

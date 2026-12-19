@@ -21,7 +21,8 @@ export function serverCommand(
   const args = ["mcp"]
   if (options.session !== undefined) args.push("--session", options.session)
   const tools = options.tools ?? (access === "read-only" ? DEFAULT_READ_ONLY_TOOLS : undefined)
-  if (tools !== undefined) args.push("--tools", tools)
+  if (tools === "*") args.push("--direct")
+  else if (tools !== undefined) args.push("--tools", tools)
   if (options.noOutputSchema) args.push("--no-output-schema")
   if (access === "read-only") args.push("--grants", "read")
   if (options.projectRoot !== undefined) args.push("--root", options.projectRoot)

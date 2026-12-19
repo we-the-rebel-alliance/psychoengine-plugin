@@ -23927,7 +23927,8 @@ function serverCommand(info, options, access) {
   const args = ["mcp"];
   if (options.session !== void 0) args.push("--session", options.session);
   const tools = options.tools ?? (access === "read-only" ? DEFAULT_READ_ONLY_TOOLS : void 0);
-  if (tools !== void 0) args.push("--tools", tools);
+  if (tools === "*") args.push("--direct");
+  else if (tools !== void 0) args.push("--tools", tools);
   if (options.noOutputSchema) args.push("--no-output-schema");
   if (access === "read-only") args.push("--grants", "read");
   if (options.projectRoot !== void 0) args.push("--root", options.projectRoot);

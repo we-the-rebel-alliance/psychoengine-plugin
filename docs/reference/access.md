@@ -32,4 +32,4 @@ The curated list stays small: `scene,project,schema` adds ten direct tools to th
 
 ## Dynamic tools
 
-`toolset.load`, `--tools` and pinned package authoring tools can add tools after startup. Every registry operation has its own `mcp:<tool>` row, so direct tools keep their true class. Dynamic package tools not named in the manifest fall under `mcp:*`, which is `admin`: allowed under `all`, asked under `ask-changes` and denied under `read-only`.
+`toolset.load`, `--tools`, `--direct` and pinned package authoring tools can add tools after startup. Set the `tools` option to `*` to pass `--direct` and expose direct schemas for all 317 operations. Every registry operation has its own `mcp:<tool>` row, so direct tools keep their true class. Dynamic package tools not named in the manifest fall under `mcp:*`, which is `admin`: allowed under `all`, asked under `ask-changes` and denied under `read-only`.

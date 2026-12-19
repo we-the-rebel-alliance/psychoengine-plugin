@@ -14,7 +14,7 @@ Configure options under `psychoengine-plugin` in `opencode.json`.
 | `browserCacheDir` | string | none | Directory passed to pe as PSYCHOENGINE_BROWSER_CACHE for Node, Playwright and Chromium. |
 | `projectRoot` | string | none | Directory passed to pe mcp as --root to scope project paths. |
 | `session` | string | none | Upstream session ID passed to pe mcp as --session, such as the s_... ID from session.open. |
-| `tools` | string | none | Comma-separated domain names passed to pe mcp as --tools. Under read-only access the default is scene,project,schema. |
+| `tools` | string | none | Comma-separated domain names passed to pe mcp as --tools, or * to pass --direct. Under read-only access the default is scene,project,schema. |
 | `noOutputSchema` | boolean | `false` | Pass --no-output-schema to pe mcp to trim tools/list size. |
 <!-- /generated:configuration -->
 

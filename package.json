@@ -149,7 +149,7 @@
           "minLength": 1,
           "pattern": "^[A-Za-z0-9_*.-]+(?:,[A-Za-z0-9_*.-]+)*$",
           "title": "Direct tool domains",
-          "description": "Comma-separated domain names passed to pe mcp as --tools. Under read-only access the default is scene,project,schema."
+          "description": "Comma-separated domain names passed to pe mcp as --tools, or * to pass --direct. Under read-only access the default is scene,project,schema."
         },
         "noOutputSchema": {
           "type": "boolean",
