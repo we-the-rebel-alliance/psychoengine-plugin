@@ -1,126 +1,128 @@
-# plugin-template
+# PsychoEngine plugin for OpenCode
 
 <!-- header:start -->
-<!-- header:meta {"title":"Plugin Template","tagline_1":"Start every plugin compliant.","tagline_2":"One contract, five doors, zero boilerplate.","strip":"plugin-contract \u00b7 plugin-kit T0/T1 \u00b7 reusable CI \u00b7 OpenMono docs","licence":"MIT","lang":"TypeScript","has_release":true} -->
+<!-- header:meta {"title":"PsychoEngine Plugin","tagline_1":"Agent-first WebGPU game engine via PsychoEngine for OpenCode.","tagline_2":"Scenes, Psychoscript, previews, film, diagnostics and browser authoring.","strip":"8 default MCP tools \u00b7 317 operations \u00b7 verified runtime \u00b7 WebGPU diagnostics","licence":"MIT","lang":"TypeScript","has_release":true} -->
 
 <div align="center">
 
-[![ci](https://github.com/we-the-rebel-alliance/plugin-template/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/we-the-rebel-alliance/plugin-template/actions/workflows/ci.yml)
-[![docs](https://img.shields.io/badge/docs-mkdocs%20material-blue.svg)](https://we-the-rebel-alliance.github.io/plugin-template/)
-[![release](https://img.shields.io/github/v/release/we-the-rebel-alliance/plugin-template?include_prereleases&label=release&logo=github)](https://github.com/we-the-rebel-alliance/plugin-template/releases)
+[![ci](https://github.com/we-the-rebel-alliance/psychoengine-plugin/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/we-the-rebel-alliance/psychoengine-plugin/actions/workflows/ci.yml)
+[![docs](https://img.shields.io/badge/docs-mkdocs%20material-blue.svg)](https://we-the-rebel-alliance.github.io/psychoengine-plugin/)
+[![release](https://img.shields.io/github/v/release/we-the-rebel-alliance/psychoengine-plugin?include_prereleases&label=release&logo=github)](https://github.com/we-the-rebel-alliance/psychoengine-plugin/releases)
 [![licence](https://img.shields.io/badge/licence-MIT-yellow.svg)](LICENSE)
 [![runtime](https://img.shields.io/badge/runtime-TypeScript-orange.svg)](#development)
 
 </div>
 
 ```text
- ____  _             _         _____                    _       _
-|  _ \| |_   _  __ _(_)_ __   |_   _|__ _ __ ___  _ __ | | __ _| |_ ___
-| |_) | | | | |/ _` | | '_ \    | |/ _ \ '_ ` _ \| '_ \| |/ _` | __/ _ \
-|  __/| | |_| | (_| | | | | |   | |  __/ | | | | | |_) | | (_| | ||  __/
-|_|   |_|\__,_|\__, |_|_| |_|   |_|\___|_| |_| |_| .__/|_|\__,_|\__\___|
-               |___/                             |_|
+ ____                 _           _____             _
+|  _ \ ___ _   _  ___| |__   ___ | ____|_ __   __ _(_)_ __   ___
+| |_) / __| | | |/ __| '_ \ / _ \|  _| | '_ \ / _` | | '_ \ / _ \
+|  __/\__ \ |_| | (__| | | | (_) | |___| | | | (_| | | | | |  __/
+|_|   |___/\__, |\___|_| |_|\___/|_____|_| |_|\__, |_|_| |_|\___|
+           |___/                              |___/
 
-   Start every plugin compliant.
-   One contract, five doors, zero boilerplate.
+ ____  _             _
+|  _ \| |_   _  __ _(_)_ __
+| |_) | | | | |/ _` | | '_ \
+|  __/| | |_| | (_| | | | | |
+|_|   |_|\__,_|\__, |_|_| |_|
+               |___/
+
+   Agent-first WebGPU game engine via PsychoEngine for OpenCode.
+   Scenes, Psychoscript, previews, film, diagnostics and browser authoring.
 ```
 
 <div align="center">
 
-**Start every plugin compliant. One contract, five doors, zero boilerplate.**
-plugin-contract · plugin-kit T0/T1 · reusable CI · OpenMono docs
+**Agent-first WebGPU game engine via PsychoEngine for OpenCode. Scenes, Psychoscript, previews, film, diagnostics and browser authoring.**
+8 default MCP tools · 317 operations · verified runtime · WebGPU diagnostics
 
-[Docs](https://we-the-rebel-alliance.github.io/plugin-template/) · [Quickstart](#30-second-start) · [Contract](docs/reference/contract.md) · [Development](#development) · [Security](https://github.com/we-the-rebel-alliance/plugin-template/security/policy)
+[Docs](https://we-the-rebel-alliance.github.io/psychoengine-plugin/) · [Quickstart](#30-second-start) · [Contract](docs/reference/contract.md) · [Development](#development) · [Security](https://github.com/we-the-rebel-alliance/psychoengine-plugin/security/policy)
 
 </div>
 
 <!-- header:end -->
 
-Example is a conforming OpenCode plugin on [plugin-contract](https://github.com/we-the-rebel-alliance/plugin-contract)
-v0: it reads one account's messages through an MCP server that holds the credentials, reports status and probe answers,
-and sends one message after a preview a person confirms. Every answer comes from a deterministic fake provider, so its
-tests and its conformance fixture run with no network and no sign-in.
+PsychoEngine gives an OpenCode agent an **agent-first WebGPU game engine** through JackShort's `pe` CLI and MCP server. The plugin pins the upstream PsychoEngine `0.2.2` release across four targets, verifies its RSA-SHA256 signature, archive digests and runtime files, re-verifies `bin/pe`, `distribution.json` and `player_bg.wasm` at every MCP spawn, classifies every registry operation under `plugin-contract`, and adds diagnostic commands and a TUI status dialogue.
 
-This repository is a template. Copy it, run `npm ci`, then `scripts/new-plugin.sh <name>`, which renames every
-placeholder. The conformance gate runs on that copy, because the template's own package is named for its repository,
-not for the example plugin. [Replace the fake provider](docs/guides/replace-the-provider.md) then lists the pages to
-rewrite for the vendor.
+An unofficial plugin. It is not affiliated with OpenCode or the PsychoEngine authors.
 
 ## What it does
 
-- **Reads one account's messages.** `events_list` pages the `messages` source oldest first, within the channels the
-  person confirmed, and answers a cursor for what follows.
-- **Lists the channels a person can confirm.** `list_channels` names them for the source's scope, so a person grants
-  one channel and not another.
-- **Identifies an account and its scopes.** `probe` answers one alias's owner and the scopes its sign-in holds, and
-  reads no messages.
-- **Says what is running.** `status` reports the plugin's version, the OpenCode host, every alias and the one next step.
-- **Serves several aliases at once.** One MCP server per alias, each signed in separately: `example`,
-  `example-work` and `example-personal`.
-- **Sends one message, previewed first.** `plan_send` previews the exact words, the channel they reach and the cost, and
-  `send_message` commits only the plan a person confirmed, then emits `changed` so every app re-reads the feed.
-- **Gives the agent one skill.** The `example` skill says when to read, which account to pass, when to preview a send
-  and what each error means.
+- **Wires PsychoEngine into OpenCode.** Registers the `psychoengine` MCP server over stdio (`pe mcp`) with `guide`, `search`, `describe`, `session_open`, `session_list`, `session_attach`, `script_run` and the generic `call` dispatcher over all 317 operations listed by `pe api` in `0.2.2`.
+- **Pins and verifies the external runtime.** `manifest/psychoengine.json` pins PsychoEngine `0.2.2` for `darwin-arm64`, `darwin-x64`, `linux-x64-gnu` and `win32-x64` by release signature, archive SHA-256 and the extracted hashes of `bin/pe`, `distribution.json` and the core player files. `bin/mcp.mjs` re-verifies `bin/pe`, `distribution.json` and `player_bg.wasm` at every spawn.
+- **Keeps payloads out of git and npm.** No upstream binary, Wasm payload or browser runtime is committed or packed. Runtime downloads go to a user cache and are verified before use.
+- **Applies truthful contract access rules.** Every registry operation has a class, so `access: "all" | "ask-changes" | "read-only"` is enforceable. `call` and `script_run` are `admin` and never `read`. Under `read-only`, `pe mcp` receives `--grants read` and curated direct domains `scene,project,schema`.
+- **Reports live diagnostics.** `status` answers the contract `STATUS_SCHEMA`; `report`, `/psychoengine-status`, `/psychoengine-doctor`, `/psychoengine-install`, `/psychoengine-browser-install` and the `/psychoengine` TUI dialogue surface `pe doctor` (`inventory.verified`, `player.ready`, `skillReady`), `pe browser status` (Node, Playwright, Chromium) and WebGPU availability.
 
 ## Contract
 
-- **For:** a conforming OpenCode plugin on plugin-contract v0, whose vendor holds the credentials in an MCP server:
-  one account per alias, one events source and one write.
-- **Not for:** a real vendor integration as shipped: the provider is fake and every answer is invented. A plugin for a
-  real service replaces `src/provider/` and lives in its own `<name>-plugin` repository.
-- **Publishes:** a GitHub Release for each `v<version>` tag with the packed plugin tarball (manifest capabilities
-  version 1, on plugin-contract v0), its `conformance.json` and `SHA256SUMS`; nothing to npm.
-- **Consumes:** `@we-the-rebel-alliance/plugin-contract` v0.9.0, pinned in `package-lock.json` at commit
-  `d4a0d0db5b48e06d883555ab9fb39ba94e6c692a`; OpenCode's `@opencode/plugin` and `@opencode/sdk` 2.6.4, pinned exactly
-  in `devDependencies`. It has no runtime dependency: the contract modules are bundled into `dist/index.js`.
-- **Run by:** the plugin repositories that start from it; `deploy` does not run it.
+- **For:** driving PsychoEngine WebGPU game projects from OpenCode through `pe mcp`: scenes, Psychoscript, previews, film, diagnostics, browser authoring and background jobs.
+- **Not for:** Blender .blend DCC, Cycles rendering, or offline physics/fluid bakes: use baku.
+- **Publishes:** on each `v*` tag on `master`, a GitHub Release containing the packed npm tarball `we-the-rebel-alliance-psychoengine-plugin-<version>.tgz`, `conformance.json`, and `SHA256SUMS`.
+- **Consumes:** `@we-the-rebel-alliance/plugin-contract` `v0.9.0`, `@opencode/plugin` `2.6.4`, and upstream `JackShort/PsychoEngine` `0.2.2` (`MIT`, pinned by signature and SHA-256 in `manifest/psychoengine.json`).
+- **Run by:** OpenCode `>=2.5.1 <2.7.0` (tested on `2.6.4`), installed from a GitHub Release tag.
 
 ## Highlights
 
-- **No runtime dependency.** The contract is bundled into the committed `dist/index.js`, so an install builds nothing.
-- **No credential in the plugin.** The vendor's MCP server holds it, and OpenCode keys OAuth per server.
-- **Three access levels.** `all`, `ask-changes` and `read-only`, wired through the contract. The one write declares
-  `effect: "ask"`, so a person confirms it under `all` and under `ask-changes`; `read-only` refuses it.
-- **Untrusted by default.** Every answer is `trust: "untrusted"`, and the provider screens secrets and instruction-shaped
-  text before it delivers an event.
-- **A tested host range.** `>=2.5.1 <2.7.0`, tested on 2.6.4 and checked before anything registers, with
-  `HOST_UNTESTED` outside it.
-- **Generated docs.** The capability and error tables in this README come from `package.json` `capabilities`.
-- **One recorded fixture.** The conformance answers replay through the handlers, so an answer cannot drift.
+- Verified release signature, archive digests and archive entry safety in `scripts/pin.mjs`.
+- Spawn-time SHA-256 verification of `bin/pe`, `distribution.json` and `player_bg.wasm`, or reuse of a verified matching install.
+- Truthful access rules for all 317 operations plus dynamic package tools, with `--grants read` defence in depth at `read-only`.
+- Diagnostic commands and TUI showing `pe doctor`, browser components and a live WebGPU probe.
+- Zero accounts, zero runtime npm dependencies, self-contained `dist/index.js` and `dist/tui.js`.
 
 ## 30-second start
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/plugin-template
+opencode plugin add github:we-the-rebel-alliance/psychoengine-plugin#v0.0.0
 opencode
 ```
 
-On first use, ask the agent for the plugin's `status`: it names the version, the OpenCode host, the `default` alias and
-the one next step. The
-[quick start](https://we-the-rebel-alliance.github.io/plugin-template/getting-started/quick-start/) adds an alias, reads
-the first page and previews a message.
+Run `/psychoengine-status` to inspect your setup. Under `access: "all"`, the plugin reuses a matching verified `pe` `0.2.2` or downloads and verifies the pinned release on first start. Under `ask-changes` or `read-only`, run `/psychoengine-install`. Run `/psychoengine-browser-install` when you need browser captures.
 
 ## Documentation
 
-- **Getting started:** [installation](https://we-the-rebel-alliance.github.io/plugin-template/getting-started/installation/)
-  and [quick start](https://we-the-rebel-alliance.github.io/plugin-template/getting-started/quick-start/).
-- **Guides:** [read messages](https://we-the-rebel-alliance.github.io/plugin-template/guides/read-messages/),
-  [send a message](https://we-the-rebel-alliance.github.io/plugin-template/guides/send-a-message/) and
-  [replace the fake provider](https://we-the-rebel-alliance.github.io/plugin-template/guides/replace-the-provider/).
-- **Reference:** [contract](https://we-the-rebel-alliance.github.io/plugin-template/reference/contract/),
-  [capabilities](https://we-the-rebel-alliance.github.io/plugin-template/capabilities/),
-  [configuration](https://we-the-rebel-alliance.github.io/plugin-template/configuration/),
-  [accounts](https://we-the-rebel-alliance.github.io/plugin-template/accounts/),
-  [automations](https://we-the-rebel-alliance.github.io/plugin-template/automations/),
-  [access](https://we-the-rebel-alliance.github.io/plugin-template/reference/access/),
-  [errors](https://we-the-rebel-alliance.github.io/plugin-template/reference/errors/) and
-  [security](https://we-the-rebel-alliance.github.io/plugin-template/security/).
-- **Development:** [architecture](https://we-the-rebel-alliance.github.io/plugin-template/architecture/),
-  [testing](https://we-the-rebel-alliance.github.io/plugin-template/development/testing/),
-  [CI](https://we-the-rebel-alliance.github.io/plugin-template/development/ci/) and
-  [release](https://we-the-rebel-alliance.github.io/plugin-template/development/release/).
+- **Getting started:** [installation](docs/getting-started/installation.md) and [quick start](docs/getting-started/quick-start.md)
+- **Guides:** [scenes and projects](docs/guides/scenes-and-projects.md) and [previews and diagnostics](docs/guides/previews-and-diagnostics.md)
+- **Reference:** [contract](docs/reference/contract.md), [capabilities](docs/capabilities.md), [configuration](docs/configuration.md), [access](docs/reference/access.md), [commands](docs/reference/commands.md), [errors](docs/reference/errors.md), [security](docs/security.md), [accounts](docs/accounts.md), and [automations](docs/automations.md)
+- **Development:** [architecture](docs/architecture.md), [testing](docs/development/testing.md), [CI](docs/development/ci.md), and [release](docs/development/release.md)
 
-## Capabilities
+## Development
+
+Node 24 and Bun `1.4.4+` for host and pack tests:
+
+```sh
+npm ci --ignore-scripts
+npm run check
+```
+
+Regenerate the upstream pin and method classifications from a verified release:
+
+```sh
+node scripts/pin.mjs
+```
+
+Build the documentation site strictly with self-hosted fonts:
+
+```sh
+python3 -m venv .venv
+.venv/bin/pip install -r docs/requirements.txt
+.venv/bin/mkdocs build --strict
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
+
+## Release
+
+The maintainer cuts a tag with `npx plugin-kit release <version>` on a passing `master` commit. The reusable release workflow builds the conformance report from committed `dist/`, packs the tarball, computes `SHA256SUMS`, and creates the GitHub Release.
+
+## Licence
+
+MIT for this plugin package; see [LICENSE](LICENSE) and [NOTICE](NOTICE). Upstream PsychoEngine is MIT by John Osman-Short and is not bundled. Node.js, Playwright Core and Chromium are provisioned separately by `pe browser install` and keep their own terms.
+
+## Reference
+
+### Capabilities
 
 <!-- generated:capabilities -->
 ### Methods
@@ -128,30 +130,342 @@ the first page and previews a message.
 | Method | Class | Accounts | Operations |
 |---|---|---|---|
 | `status` | read | none | none |
-| `probe` | read | optional | `example.users.get` |
-| `events_list` | read | optional | `example.messages.list`, `example.users.get` |
-| `list_channels` | read | optional | `example.channels.list` |
-| `plan_send` | read | optional | `example.messages.send`, `example.channels.list` |
-| `send_message` | send | optional | `example.messages.send` |
+| `report` | read | none | none |
+| `mcp:*` | admin | none | `plugin.cook` |
+| `mcp:artifact_list` | read | none | `artifact.list` |
+| `mcp:artifact_read` | read | none | `artifact.read` |
+| `mcp:asset_import` | write | none | `asset.import` |
+| `mcp:asset_inspect` | read | none | `asset.inspect` |
+| `mcp:asset_list` | read | none | `asset.list` |
+| `mcp:audio_inspect` | read | none | `audio.inspect` |
+| `mcp:audio_remove` | delete | none | `audio.remove` |
+| `mcp:audio_render` | write | none | `audio.render` |
+| `mcp:audio_set` | write | none | `audio.set` |
+| `mcp:battle_contributions` | read | none | `battle.contributions` |
+| `mcp:battle_decisions` | read | none | `battle.decisions` |
+| `mcp:battle_formation` | read | none | `battle.formation` |
+| `mcp:battle_orders` | read | none | `battle.orders` |
+| `mcp:battle_roster` | read | none | `battle.roster` |
+| `mcp:battle_timeline` | read | none | `battle.timeline` |
+| `mcp:battle_tune` | write | none | `battle.tune` |
+| `mcp:battle_visibility` | write | none | `battle.visibility` |
+| `mcp:branch_fork` | write | none | `branch.fork` |
+| `mcp:branch_list` | read | none | `branch.list` |
+| `mcp:branch_merge` | write | none | `branch.merge` |
+| `mcp:build_create` | write | none | `build.create` |
+| `mcp:build_list` | read | none | `build.list` |
+| `mcp:build_plan` | read | none | `build.plan` |
+| `mcp:build_verify` | read | none | `build.verify` |
+| `mcp:call` | admin | none | `artifact.list`, `artifact.read`, `asset.import`, `asset.inspect`, `asset.list`, `audio.inspect`, `audio.remove`, `audio.render`, `audio.set`, `battle.contributions`, `battle.decisions`, `battle.formation`, `battle.orders`, `battle.roster`, `battle.timeline`, `battle.tune`, `battle.visibility`, `branch.fork`, `branch.list`, `branch.merge`, `build.create`, `build.list`, `build.plan`, `build.verify`, `capabilities`, `dependencies.compare`, `dependencies.edges`, `dependencies.impact`, `dependencies.list`, `dependencies.walk`, `describe`, `events.read`, `evidence.pin`, `export.web`, `fab.acquire`, `fab.contents`, `fab.credits`, `fab.files`, `fab.import`, `fab.inspect`, `fab.policy`, `fab.search`, `fab.sellers`, `fab.sources`, `film.audio`, `film.compare`, `film.diff`, `film.direct`, `film.encode`, `film.inspect`, `film.metrics`, `film.plan`, `film.preflight`, `film.preview`, `film.render`, `film.replay`, `film.resume`, `film.schedule`, `film.verify`, `geometry.collision`, `geometry.compound`, `geometry.convex`, `geometry.curve`, `geometry.fit`, `geometry.generate`, `geometry.inspect`, `geometry.instance`, `geometry.layer`, `geometry.layers`, `geometry.mesh`, `geometry.polygon`, `geometry.query`, `geometry.random`, `geometry.remove`, `geometry.residency`, `geometry.sample`, `geometry.scatter`, `geometry.sweep`, `gi.cost`, `gi.inspect`, `gi.measure`, `gpu.inspect`, `gpu.install`, `gpu.validate`, `grade.inspect`, `guide`, `job.cancel`, `job.list`, `job.status`, `job.wait`, `journey.inspect`, `kit.apply`, `kit.bundle`, `kit.describe`, `kit.generate`, `kit.list`, `kit.remove`, `level.clear`, `level.configure`, `level.inspect`, `level.members`, `level.remove`, `level.set`, `library.add`, `library.inspect`, `library.search`, `library.source`, `library.use`, `material.measure`, `models.assemble`, `models.cast`, `models.character`, `models.compatibility`, `models.inspect`, `models.match`, `models.mesh`, `models.pose`, `models.preflight`, `models.prepare`, `models.refinement`, `models.replace`, `models.swap`, `native.bake`, `native.inspect`, `native.install`, `native.remove`, `native.run`, `native.verify`, `navigation.check`, `navigation.clear`, `navigation.configure`, `navigation.inspect`, `navigation.path`, `navigation.prove`, `navigation.query`, `navigation.route`, `network.actors`, `network.advance`, `network.cancel`, `network.close`, `network.compare`, `network.disconnect`, `network.enqueue`, `network.export`, `network.flush`, `network.history`, `network.inject`, `network.input`, `network.inspect`, `network.join`, `network.link`, `network.listen`, `network.open`, `network.pause`, `network.play`, `network.query`, `network.reconnect`, `network.recording`, `network.services`, `network.verify`, `particles.inspect`, `physics.query`, `play.actors`, `play.bindings`, `play.inspect`, `plugin.animation.bind`, `plugin.animation.inspect`, `plugin.apply`, `plugin.bake`, `plugin.bind`, `plugin.budget`, `plugin.cook`, `plugin.deformation.inspect`, `plugin.documents`, `plugin.inspect`, `plugin.install`, `plugin.package.create`, `plugin.package.inspect`, `plugin.package.install`, `plugin.package.list`, `plugin.package.publish`, `plugin.package.remove`, `plugin.package.rollback`, `plugin.package.search`, `plugin.package.test`, `plugin.package.update`, `plugin.preflight`, `plugin.remove`, `plugin.run`, `plugin.subjects`, `plugin.swap`, `plugin.tools`, `prefab.define`, `prefab.instantiate`, `prefab.list`, `profile.compare`, `profile.measure`, `project.create`, `project.files`, `project.inspect`, `project.validate`, `publish.plan`, `reflection.inspect`, `registry.add`, `registry.list`, `registry.remove`, `render.capture`, `render.close`, `render.export`, `render.sweep`, `revision.diff`, `revision.list`, `revision.revert`, `route.list`, `route.play`, `rule.explain`, `run.cancel`, `run.events`, `run.forget`, `run.fork`, `run.input`, `run.inspect`, `run.intervene`, `run.interventions`, `run.measure`, `run.profile`, `run.query`, `run.recording`, `run.reload`, `run.restore`, `run.seek`, `run.snapshot`, `run.snapshots`, `run.start`, `run.step`, `run.stop`, `run.subscribe`, `run.until`, `run.wait`, `runtime.apply`, `runtime.attach`, `runtime.audio`, `runtime.audioCapture`, `runtime.audition`, `runtime.capture`, `runtime.close`, `runtime.detach`, `runtime.feel`, `runtime.input`, `runtime.list`, `runtime.open`, `runtime.poll`, `runtime.preflight`, `runtime.query`, `runtime.subscribe`, `runtime.trace`, `runtime.ui`, `runtime.window`, `scene.generate`, `scene.patch`, `scene.plan`, `scene.query`, `schema.describe`, `schema.list`, `script.read`, `script.run`, `script.submit`, `sdk.invoke`, `sdk.libraries`, `sdk.types`, `search`, `sequence.create`, `sequence.patch`, `sequence.read`, `sequence.sample`, `sequence.validate`, `session.attach`, `session.close`, `session.list`, `session.open`, `sky.inspect`, `state.diff`, `terrain.brush`, `terrain.configure`, `terrain.path`, `terrain.sample`, `toolset.list`, `toolset.load`, `toolset.refresh`, `toolset.schemas`, `toolset.unload`, `trace.explain`, `tx.commit`, `tx.stage`, `ui.bindings`, `ui.read`, `ui.reload`, `ui.schema`, `ui.set`, `ui.test`, `ui.transform`, `view.arm`, `view.buffer`, `view.capture`, `view.compare`, `view.diagnose`, `view.records`, `view.sheet`, `view.visibility`, `water.clear`, `water.configure`, `water.inspect`, `water.query`, `water.sample`, `workspace.import`, `workspace.status`, `workspace.sync` |
+| `mcp:capabilities` | read | none | `capabilities` |
+| `mcp:dependencies_compare` | read | none | `dependencies.compare` |
+| `mcp:dependencies_edges` | read | none | `dependencies.edges` |
+| `mcp:dependencies_impact` | read | none | `dependencies.impact` |
+| `mcp:dependencies_list` | read | none | `dependencies.list` |
+| `mcp:dependencies_walk` | read | none | `dependencies.walk` |
+| `mcp:describe` | read | none | `describe` |
+| `mcp:events_read` | read | none | `events.read` |
+| `mcp:evidence_pin` | write | none | `evidence.pin` |
+| `mcp:export_web` | export | none | `export.web` |
+| `mcp:fab_acquire` | write | none | `fab.acquire` |
+| `mcp:fab_contents` | read | none | `fab.contents` |
+| `mcp:fab_credits` | read | none | `fab.credits` |
+| `mcp:fab_files` | read | none | `fab.files` |
+| `mcp:fab_import` | write | none | `fab.import` |
+| `mcp:fab_inspect` | read | none | `fab.inspect` |
+| `mcp:fab_policy` | read | none | `fab.policy` |
+| `mcp:fab_search` | read | none | `fab.search` |
+| `mcp:fab_sellers` | read | none | `fab.sellers` |
+| `mcp:fab_sources` | read | none | `fab.sources` |
+| `mcp:film_audio` | read | none | `film.audio` |
+| `mcp:film_compare` | read | none | `film.compare` |
+| `mcp:film_diff` | read | none | `film.diff` |
+| `mcp:film_direct` | write | none | `film.direct` |
+| `mcp:film_encode` | write | none | `film.encode` |
+| `mcp:film_inspect` | read | none | `film.inspect` |
+| `mcp:film_metrics` | read | none | `film.metrics` |
+| `mcp:film_plan` | write | none | `film.plan` |
+| `mcp:film_preflight` | read | none | `film.preflight` |
+| `mcp:film_preview` | write | none | `film.preview` |
+| `mcp:film_render` | write | none | `film.render` |
+| `mcp:film_replay` | read | none | `film.replay` |
+| `mcp:film_resume` | write | none | `film.resume` |
+| `mcp:film_schedule` | read | none | `film.schedule` |
+| `mcp:film_verify` | read | none | `film.verify` |
+| `mcp:geometry_collision` | read | none | `geometry.collision` |
+| `mcp:geometry_compound` | read | none | `geometry.compound` |
+| `mcp:geometry_convex` | read | none | `geometry.convex` |
+| `mcp:geometry_curve` | read | none | `geometry.curve` |
+| `mcp:geometry_fit` | write | none | `geometry.fit` |
+| `mcp:geometry_generate` | write | none | `geometry.generate` |
+| `mcp:geometry_inspect` | read | none | `geometry.inspect` |
+| `mcp:geometry_instance` | write | none | `geometry.instance` |
+| `mcp:geometry_layer` | write | none | `geometry.layer` |
+| `mcp:geometry_layers` | read | none | `geometry.layers` |
+| `mcp:geometry_mesh` | read | none | `geometry.mesh` |
+| `mcp:geometry_polygon` | read | none | `geometry.polygon` |
+| `mcp:geometry_query` | read | none | `geometry.query` |
+| `mcp:geometry_random` | read | none | `geometry.random` |
+| `mcp:geometry_remove` | delete | none | `geometry.remove` |
+| `mcp:geometry_residency` | write | none | `geometry.residency` |
+| `mcp:geometry_sample` | read | none | `geometry.sample` |
+| `mcp:geometry_scatter` | read | none | `geometry.scatter` |
+| `mcp:geometry_sweep` | read | none | `geometry.sweep` |
+| `mcp:gi_cost` | write | none | `gi.cost` |
+| `mcp:gi_inspect` | write | none | `gi.inspect` |
+| `mcp:gi_measure` | write | none | `gi.measure` |
+| `mcp:gpu_inspect` | read | none | `gpu.inspect` |
+| `mcp:gpu_install` | write | none | `gpu.install` |
+| `mcp:gpu_validate` | read | none | `gpu.validate` |
+| `mcp:grade_inspect` | read | none | `grade.inspect` |
+| `mcp:guide` | read | none | `guide` |
+| `mcp:job_cancel` | write | none | `job.cancel` |
+| `mcp:job_list` | read | none | `job.list` |
+| `mcp:job_status` | read | none | `job.status` |
+| `mcp:job_wait` | read | none | `job.wait` |
+| `mcp:journey_inspect` | read | none | `journey.inspect` |
+| `mcp:kit_apply` | write | none | `kit.apply` |
+| `mcp:kit_bundle` | read | none | `kit.bundle` |
+| `mcp:kit_describe` | read | none | `kit.describe` |
+| `mcp:kit_generate` | read | none | `kit.generate` |
+| `mcp:kit_list` | read | none | `kit.list` |
+| `mcp:kit_remove` | delete | none | `kit.remove` |
+| `mcp:level_clear` | delete | none | `level.clear` |
+| `mcp:level_configure` | write | none | `level.configure` |
+| `mcp:level_inspect` | read | none | `level.inspect` |
+| `mcp:level_members` | read | none | `level.members` |
+| `mcp:level_remove` | delete | none | `level.remove` |
+| `mcp:level_set` | write | none | `level.set` |
+| `mcp:library_add` | write | none | `library.add` |
+| `mcp:library_inspect` | read | none | `library.inspect` |
+| `mcp:library_search` | read | none | `library.search` |
+| `mcp:library_source` | write | none | `library.source` |
+| `mcp:library_use` | write | none | `library.use` |
+| `mcp:material_measure` | read | none | `material.measure` |
+| `mcp:models_assemble` | write | none | `models.assemble` |
+| `mcp:models_cast` | read | none | `models.cast` |
+| `mcp:models_character` | read | none | `models.character` |
+| `mcp:models_compatibility` | read | none | `models.compatibility` |
+| `mcp:models_inspect` | read | none | `models.inspect` |
+| `mcp:models_match` | read | none | `models.match` |
+| `mcp:models_mesh` | read | none | `models.mesh` |
+| `mcp:models_pose` | read | none | `models.pose` |
+| `mcp:models_preflight` | read | none | `models.preflight` |
+| `mcp:models_prepare` | write | none | `models.prepare` |
+| `mcp:models_refinement` | write | none | `models.refinement` |
+| `mcp:models_replace` | write | none | `models.replace` |
+| `mcp:models_swap` | write | none | `models.swap` |
+| `mcp:native_bake` | write | none | `native.bake` |
+| `mcp:native_inspect` | read | none | `native.inspect` |
+| `mcp:native_install` | write | none | `native.install` |
+| `mcp:native_remove` | delete | none | `native.remove` |
+| `mcp:native_run` | admin | none | `native.run` |
+| `mcp:native_verify` | write | none | `native.verify` |
+| `mcp:navigation_check` | read | none | `navigation.check` |
+| `mcp:navigation_clear` | delete | none | `navigation.clear` |
+| `mcp:navigation_configure` | write | none | `navigation.configure` |
+| `mcp:navigation_inspect` | read | none | `navigation.inspect` |
+| `mcp:navigation_path` | read | none | `navigation.path` |
+| `mcp:navigation_prove` | read | none | `navigation.prove` |
+| `mcp:navigation_query` | read | none | `navigation.query` |
+| `mcp:navigation_route` | read | none | `navigation.route` |
+| `mcp:network_actors` | read | none | `network.actors` |
+| `mcp:network_advance` | write | none | `network.advance` |
+| `mcp:network_cancel` | write | none | `network.cancel` |
+| `mcp:network_close` | delete | none | `network.close` |
+| `mcp:network_compare` | read | none | `network.compare` |
+| `mcp:network_disconnect` | write | none | `network.disconnect` |
+| `mcp:network_enqueue` | write | none | `network.enqueue` |
+| `mcp:network_export` | export | none | `network.export` |
+| `mcp:network_flush` | write | none | `network.flush` |
+| `mcp:network_history` | read | none | `network.history` |
+| `mcp:network_inject` | write | none | `network.inject` |
+| `mcp:network_input` | write | none | `network.input` |
+| `mcp:network_inspect` | read | none | `network.inspect` |
+| `mcp:network_join` | write | none | `network.join` |
+| `mcp:network_link` | write | none | `network.link` |
+| `mcp:network_listen` | write | none | `network.listen` |
+| `mcp:network_open` | write | none | `network.open` |
+| `mcp:network_pause` | write | none | `network.pause` |
+| `mcp:network_play` | write | none | `network.play` |
+| `mcp:network_query` | read | none | `network.query` |
+| `mcp:network_reconnect` | write | none | `network.reconnect` |
+| `mcp:network_recording` | read | none | `network.recording` |
+| `mcp:network_services` | read | none | `network.services` |
+| `mcp:network_verify` | read | none | `network.verify` |
+| `mcp:particles_inspect` | read | none | `particles.inspect` |
+| `mcp:physics_query` | read | none | `physics.query` |
+| `mcp:play_actors` | read | none | `play.actors` |
+| `mcp:play_bindings` | read | none | `play.bindings` |
+| `mcp:play_inspect` | read | none | `play.inspect` |
+| `mcp:plugin_animation_bind` | write | none | `plugin.animation.bind` |
+| `mcp:plugin_animation_inspect` | read | none | `plugin.animation.inspect` |
+| `mcp:plugin_apply` | write | none | `plugin.apply` |
+| `mcp:plugin_bake` | write | none | `plugin.bake` |
+| `mcp:plugin_bind` | write | none | `plugin.bind` |
+| `mcp:plugin_budget` | write | none | `plugin.budget` |
+| `mcp:plugin_cook` | write | none | `plugin.cook` |
+| `mcp:plugin_deformation_inspect` | read | none | `plugin.deformation.inspect` |
+| `mcp:plugin_documents` | read | none | `plugin.documents` |
+| `mcp:plugin_inspect` | read | none | `plugin.inspect` |
+| `mcp:plugin_install` | write | none | `plugin.install` |
+| `mcp:plugin_package_create` | write | none | `plugin.package.create` |
+| `mcp:plugin_package_inspect` | read | none | `plugin.package.inspect` |
+| `mcp:plugin_package_install` | write | none | `plugin.package.install` |
+| `mcp:plugin_package_list` | read | none | `plugin.package.list` |
+| `mcp:plugin_package_publish` | export | none | `plugin.package.publish` |
+| `mcp:plugin_package_remove` | delete | none | `plugin.package.remove` |
+| `mcp:plugin_package_rollback` | delete | none | `plugin.package.rollback` |
+| `mcp:plugin_package_search` | read | none | `plugin.package.search` |
+| `mcp:plugin_package_test` | read | none | `plugin.package.test` |
+| `mcp:plugin_package_update` | write | none | `plugin.package.update` |
+| `mcp:plugin_preflight` | read | none | `plugin.preflight` |
+| `mcp:plugin_remove` | delete | none | `plugin.remove` |
+| `mcp:plugin_run` | read | none | `plugin.run` |
+| `mcp:plugin_subjects` | read | none | `plugin.subjects` |
+| `mcp:plugin_swap` | write | none | `plugin.swap` |
+| `mcp:plugin_tools` | read | none | `plugin.tools` |
+| `mcp:prefab_define` | write | none | `prefab.define` |
+| `mcp:prefab_instantiate` | write | none | `prefab.instantiate` |
+| `mcp:prefab_list` | read | none | `prefab.list` |
+| `mcp:profile_compare` | read | none | `profile.compare` |
+| `mcp:profile_measure` | write | none | `profile.measure` |
+| `mcp:project_create` | write | none | `project.create` |
+| `mcp:project_files` | read | none | `project.files` |
+| `mcp:project_inspect` | read | none | `project.inspect` |
+| `mcp:project_validate` | read | none | `project.validate` |
+| `mcp:publish_plan` | send | none | `publish.plan` |
+| `mcp:reflection_inspect` | read | none | `reflection.inspect` |
+| `mcp:registry_add` | write | none | `registry.add` |
+| `mcp:registry_list` | read | none | `registry.list` |
+| `mcp:registry_remove` | delete | none | `registry.remove` |
+| `mcp:render_capture` | export | none | `render.capture` |
+| `mcp:render_close` | delete | none | `render.close` |
+| `mcp:render_export` | export | none | `render.export` |
+| `mcp:render_sweep` | export | none | `render.sweep` |
+| `mcp:revision_diff` | read | none | `revision.diff` |
+| `mcp:revision_list` | read | none | `revision.list` |
+| `mcp:revision_revert` | write | none | `revision.revert` |
+| `mcp:route_list` | read | none | `route.list` |
+| `mcp:route_play` | write | none | `route.play` |
+| `mcp:rule_explain` | read | none | `rule.explain` |
+| `mcp:run_cancel` | write | none | `run.cancel` |
+| `mcp:run_events` | read | none | `run.events` |
+| `mcp:run_forget` | delete | none | `run.forget` |
+| `mcp:run_fork` | write | none | `run.fork` |
+| `mcp:run_input` | write | none | `run.input` |
+| `mcp:run_inspect` | read | none | `run.inspect` |
+| `mcp:run_intervene` | write | none | `run.intervene` |
+| `mcp:run_interventions` | read | none | `run.interventions` |
+| `mcp:run_measure` | read | none | `run.measure` |
+| `mcp:run_profile` | read | none | `run.profile` |
+| `mcp:run_query` | read | none | `run.query` |
+| `mcp:run_recording` | read | none | `run.recording` |
+| `mcp:run_reload` | write | none | `run.reload` |
+| `mcp:run_restore` | write | none | `run.restore` |
+| `mcp:run_seek` | write | none | `run.seek` |
+| `mcp:run_snapshot` | write | none | `run.snapshot` |
+| `mcp:run_snapshots` | read | none | `run.snapshots` |
+| `mcp:run_start` | write | none | `run.start` |
+| `mcp:run_step` | write | none | `run.step` |
+| `mcp:run_stop` | write | none | `run.stop` |
+| `mcp:run_subscribe` | write | none | `run.subscribe` |
+| `mcp:run_until` | write | none | `run.until` |
+| `mcp:run_wait` | read | none | `run.wait` |
+| `mcp:runtime_apply` | write | none | `runtime.apply` |
+| `mcp:runtime_attach` | read | none | `runtime.attach` |
+| `mcp:runtime_audio` | read | none | `runtime.audio` |
+| `mcp:runtime_audioCapture` | write | none | `runtime.audioCapture` |
+| `mcp:runtime_audition` | write | none | `runtime.audition` |
+| `mcp:runtime_capture` | read | none | `runtime.capture` |
+| `mcp:runtime_close` | delete | none | `runtime.close` |
+| `mcp:runtime_detach` | read | none | `runtime.detach` |
+| `mcp:runtime_feel` | read | none | `runtime.feel` |
+| `mcp:runtime_input` | write | none | `runtime.input` |
+| `mcp:runtime_list` | read | none | `runtime.list` |
+| `mcp:runtime_open` | write | none | `runtime.open` |
+| `mcp:runtime_poll` | read | none | `runtime.poll` |
+| `mcp:runtime_preflight` | read | none | `runtime.preflight` |
+| `mcp:runtime_query` | read | none | `runtime.query` |
+| `mcp:runtime_subscribe` | read | none | `runtime.subscribe` |
+| `mcp:runtime_trace` | read | none | `runtime.trace` |
+| `mcp:runtime_ui` | read | none | `runtime.ui` |
+| `mcp:runtime_window` | read | none | `runtime.window` |
+| `mcp:scene_generate` | write | none | `scene.generate` |
+| `mcp:scene_patch` | write | none | `scene.patch` |
+| `mcp:scene_plan` | read | none | `scene.plan` |
+| `mcp:scene_query` | read | none | `scene.query` |
+| `mcp:schema_describe` | read | none | `schema.describe` |
+| `mcp:schema_list` | read | none | `schema.list` |
+| `mcp:script_read` | read | none | `script.read` |
+| `mcp:script_run` | admin | none | `script.run` |
+| `mcp:script_submit` | admin | none | `script.submit` |
+| `mcp:sdk_invoke` | read | none | `sdk.invoke` |
+| `mcp:sdk_libraries` | read | none | `sdk.libraries` |
+| `mcp:sdk_types` | read | none | `sdk.types` |
+| `mcp:search` | read | none | `search` |
+| `mcp:sequence_create` | write | none | `sequence.create` |
+| `mcp:sequence_patch` | write | none | `sequence.patch` |
+| `mcp:sequence_read` | read | none | `sequence.read` |
+| `mcp:sequence_sample` | read | none | `sequence.sample` |
+| `mcp:sequence_validate` | read | none | `sequence.validate` |
+| `mcp:session_attach` | read | none | `session.attach` |
+| `mcp:session_close` | delete | none | `session.close` |
+| `mcp:session_list` | read | none | `session.list` |
+| `mcp:session_open` | write | none | `session.open` |
+| `mcp:sky_inspect` | read | none | `sky.inspect` |
+| `mcp:state_diff` | read | none | `state.diff` |
+| `mcp:terrain_brush` | write | none | `terrain.brush` |
+| `mcp:terrain_configure` | write | none | `terrain.configure` |
+| `mcp:terrain_path` | write | none | `terrain.path` |
+| `mcp:terrain_sample` | read | none | `terrain.sample` |
+| `mcp:toolset_list` | read | none | `toolset.list` |
+| `mcp:toolset_load` | write | none | `toolset.load` |
+| `mcp:toolset_refresh` | write | none | `toolset.refresh` |
+| `mcp:toolset_schemas` | read | none | `toolset.schemas` |
+| `mcp:toolset_unload` | write | none | `toolset.unload` |
+| `mcp:trace_explain` | read | none | `trace.explain` |
+| `mcp:tx_commit` | write | none | `tx.commit` |
+| `mcp:tx_stage` | write | none | `tx.stage` |
+| `mcp:ui_bindings` | read | none | `ui.bindings` |
+| `mcp:ui_read` | read | none | `ui.read` |
+| `mcp:ui_reload` | write | none | `ui.reload` |
+| `mcp:ui_schema` | read | none | `ui.schema` |
+| `mcp:ui_set` | write | none | `ui.set` |
+| `mcp:ui_test` | read | none | `ui.test` |
+| `mcp:ui_transform` | read | none | `ui.transform` |
+| `mcp:view_arm` | read | none | `view.arm` |
+| `mcp:view_buffer` | read | none | `view.buffer` |
+| `mcp:view_capture` | export | none | `view.capture` |
+| `mcp:view_compare` | read | none | `view.compare` |
+| `mcp:view_diagnose` | export | none | `view.diagnose` |
+| `mcp:view_records` | read | none | `view.records` |
+| `mcp:view_sheet` | export | none | `view.sheet` |
+| `mcp:view_visibility` | write | none | `view.visibility` |
+| `mcp:water_clear` | delete | none | `water.clear` |
+| `mcp:water_configure` | write | none | `water.configure` |
+| `mcp:water_inspect` | read | none | `water.inspect` |
+| `mcp:water_query` | read | none | `water.query` |
+| `mcp:water_sample` | read | none | `water.sample` |
+| `mcp:workspace_import` | write | none | `workspace.import` |
+| `mcp:workspace_status` | read | none | `workspace.status` |
+| `mcp:workspace_sync` | write | none | `workspace.sync` |
 
 ### Sources
 
 | Source | Kind | Reads or output | Method | Cost |
 |---|---|---|---|---|
-| `example.messages` | events | `message` | `events_list` | free |
 
 ### Actions
 
-| Action | Effect | Preview | Commit |
-|---|---|---|---|
-| `example.messages.send` | notify | `plan_send` | `send_message` |
+None.
 
 ### Bus events
 
-`rpc.example.changed`
+None.
 <!-- /generated:capabilities -->
 
-## Errors
+### Errors
 
 <!-- generated:errors -->
 | Code | Meaning |
@@ -177,46 +491,12 @@ the first page and previews a message.
 | `HOST_UNTESTED` | OpenCode is outside the plugin's tested range |
 | `OPTIONS_INVALID` | the plugin's options do not match their schema |
 | `UNAVAILABLE` | the provider could not be reached |
+| `SERVER_NOT_REGISTERED` | the psychoengine MCP server could not be registered; restart OpenCode, shown in status |
+| `BINARY_MISSING` | the pinned pe binary is not installed; run /psychoengine-install or set path, shown in status |
+| `BINARY_UNVERIFIED` | the pe binary or a pinned runtime file does not match its pinned SHA-256 or mode, shown in status |
+| `UNSUPPORTED_PLATFORM` | this platform has no pinned PsychoEngine release; set path to your own pe binary, shown in status |
+| `STATUS_UNAVAILABLE` | the PsychoEngine diagnostic report could not be read; restart OpenCode, shown in status |
+| `DOCTOR_FAILED` | pe doctor or pe browser status did not answer; run /psychoengine-doctor, shown in status |
+| `BROWSER_UNAVAILABLE` | pe browser install or the WebGPU probe did not answer; run /psychoengine-doctor, shown in status |
+| `INSTALL_FAILED` | downloading or unpacking the pinned PsychoEngine runtime failed, shown in status |
 <!-- /generated:errors -->
-
-## Development
-
-Node 24 builds the plugin. `dist/index.js` is committed, because a tag installs with no build, so run `npm run bundle`
-after a source change and commit it with the change.
-
-```sh
-npm ci --ignore-scripts
-npm run check
-npm run test
-```
-
-`npm run check` is the gate CI runs: lint, typecheck, the bundle diff, the tests, the pack check, `plugin-kit docs --check`
-and the renamed copy's conformance check. `npm run test` runs the tests alone.
-
-Build the documentation site the way CI does:
-
-```sh
-python3 -m venv .venv
-.venv/bin/pip install -r docs/requirements.txt
-.venv/bin/mkdocs build --strict
-```
-
-`package.json` pins the contract to
-`git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.9.0`: move the pin to the contract's next release
-tag, and never follow a branch. [CONTRIBUTING.md](CONTRIBUTING.md) has the layout, the conventions and the pull request
-rules, and [AGENTS.md](AGENTS.md) is the working guide.
-
-## Release
-
-A release is a tag. The version and the `CHANGELOG.md` section are prepared in a
-`chore(release): prepare vX.Y.Z` pull request. The lead runs `npx plugin-kit release <version>` on a `master` commit that
-CI passed, which runs the checks and cuts the tag locally, and the owner pushes the tag. `release.yml` then checks the
-tag against `package.json`, packs the package, writes the renamed copy's `conformance.json` and bare-filename
-`SHA256SUMS`, checks the files against them, and attaches all three to the
-[GitHub Release](https://github.com/we-the-rebel-alliance/plugin-template/releases). Releases are not published to npm; a
-consumer pins `github:<owner>/plugin-template#v<version>`. The steps are in
-[release](https://we-the-rebel-alliance.github.io/plugin-template/development/release/).
-
-## Licence
-
-MIT. See [LICENSE](LICENSE).

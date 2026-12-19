@@ -1,53 +1,31 @@
 # Testing
 
-The tests are the plugin's evidence: every answer, every refusal and the host gate. They need no network, no credential
-and no sign-in, because the provider is a fake.
+- **Unit suite (`npm test`):** Vitest tests under `test/unit/`.
+- **Pack suite (`npm run test:pack`):** Bun tests packing the tarball, verifying contents, executable permissions on `bin/mcp.mjs`, zero runtime deps, no upstream payloads and self-contained bundles.
+- **Host suite (`npm run test:host`):** Bun tests running inside a real OpenCode `2.6.4` host against a fake `pe` binary (`test/fixtures/fake-pe.mjs`), checking the declared tools, access rules, dynamic toolset loading, package tools, skills and commands, plus live `pe` `0.2.2` parity when a local binary exists.
+- **Contract gate (`npx plugin-kit check`):** T0, T1, docs check, forbidden scan, package rules, and bundle check.
+- **Repository standards (`repo-check --local`, the `repo-check` CI job):** README sections and managed header, `AGENTS.md` baseline, CODEOWNERS, workflow pins and runners, and house style.
 
-## Run them
+## Suites
 
-```sh
-npm ci --ignore-scripts
-npm test
-```
-
-`npm test` runs every file under `test/` with Node's own test runner. `npm run check` adds lint, typecheck, the bundle,
-the pack check, the docs check and the conformance check.
-
-## What each test proves
-
-| Suite | Proves |
-|---|---|
-| `test/unit/accounts.test.ts` | one MCP server per alias, the default server, and a bad alias refused |
-| `test/unit/provider.test.ts` | the provider's pages, cursors, scope, `maxBytes` fit, refusals, and the send that writes into its feed |
-| `test/unit/handlers.test.ts` | every handler, its answer checked by the contract's own consumer check, and the preview-then-commit pair with the `changed` nudge |
-| `test/unit/manifest.test.ts` | the package name, the aliases, and the handler table matching `capabilities.methods` |
-| `test/unit/notice.test.ts` | every package inlined into the bundle has its licence in `NOTICE` |
-| `test/unit/lockfile.test.ts` | no installed `cross-spawn` below the advisory's floor, and the override that keeps it there |
-| `test/unit/telemetry.test.ts` | one sign-in event for a ready account, and none when the state repeats |
-| `test/unit/skills.test.ts` | every skill file parses, its frontmatter is folded or literal as YAML says, a malformed file is refused, and `registerSkills` adds each one |
-| `test/unit/grants.test.ts` | the grant verifier's published key, its older-name fallback, and the single-use ledger |
-| `test/unit/docs-drift.test.ts` | every page names the tested OpenCode release, the contract release and commit, and the version the release marks, links resolve, and each suite is on this page |
-| `test/conformance/fixture.test.ts` | the recorded answers, the action's preview and commit, and the emitted events replay through the handlers, so an answer cannot drift |
-| `test/host/act.test.ts` | the action through `act` and the real `register`: a preview that writes nothing, a granted commit answering `{ output, trust }`, the write in the feed, and a spent plan refused |
-| `test/host/entry.test.ts` | `setup` from `src/index.ts`: the entry point passes the grant verifier, so a commit without it is `GRANT_INVALID` |
-| `test/host/host.test.ts` | the host gate: a tested host starts, an untested one is refused, `allowUntestedHost` starts it |
-| `test/host/skills.test.ts` | every skill loads in a real OpenCode 2.6.4 host, with the description it wrote |
-
-`test/support/` holds the runtime and the call a handler test drives, so a test builds one call and not a whole plugin.
-
-## The recorded fixture
-
-`fixtures/conformance.json` is the plugin's evidence to the conformance kit. This repository records the fake provider;
-`npm run fixtures` rebuilds the recording, and `test/conformance/fixture.test.ts` replays it. Once a real provider
-replaces the fake one, record from two accounts instead:
-
-```sh
-npx plugin-kit record --account work
-npx plugin-kit record --account personal
-```
-
-## The real host
-
-`test/host/skills.test.ts` registers every skill with the real `@opencode/plugin` 2.6.4 host, not a stub, so a skill
-OpenCode would reject fails the test. CI's `install` job goes further: it installs OpenCode 2.6.4 and the pushed commit
-with OpenCode's own installer, then proves the installed package carries `dist/index.js`.
+| Suite | Runner | Covers |
+| --- | --- | --- |
+| `test/unit/binary.test.ts` | Vitest | version, doctor, browser and WebGPU parsing, binary resolution and probes |
+| `test/unit/brand-guard.test.ts` | Vitest | brand guard and its self-test |
+| `test/unit/commands.test.ts` | Vitest | doctor rendering, redaction and command text |
+| `test/unit/docs-drift.test.ts` | Vitest | docs against the manifest, lockfile, links, nav and errors table |
+| `test/unit/handlers.test.ts` | Vitest | status and report handlers, report building and formatting |
+| `test/unit/lockfile.test.ts` | Vitest | cross-spawn floor and git+https contract resolution |
+| `test/unit/manifest.test.ts` | Vitest | contract manifest validation and method classification |
+| `test/unit/native.test.ts` | Vitest | pin parsing, archive entry safety and target directory verification |
+| `test/unit/notice.test.ts` | Vitest | NOTICE verbatim licences and upstream attributions |
+| `test/unit/options.test.ts` | Vitest | plugin option validation and defaults |
+| `test/unit/repository-style.test.ts` | Vitest | README sections, package privacy and export usage |
+| `test/unit/server.test.ts` | Vitest | MCP command flags, environment, server registration and spawn verification |
+| `test/unit/skills.test.ts` | Vitest | skill parsing, budgets and registration |
+| `test/unit/style.test.ts` | Vitest | British English, contractions and dash house style |
+| `test/unit/tui.test.ts` | Vitest | TUI view formatting and keymap commands |
+| `test/pack/pack.test.ts` | Bun | tarball contents, no upstream payloads and self-contained bundles |
+| `test/host/psychoengine.test.ts` | Bun | OpenCode 2.6.4 host, access enforcement, dynamic tools and conflicts |
+| `test/host/live.test.ts` | Bun | live `pe` `0.2.2` MCP parity, toolset notifications and read-only grants |
+| `test/host/skills.test.ts` | Bun | shipped skill registration in OpenCode 2.6.4 |

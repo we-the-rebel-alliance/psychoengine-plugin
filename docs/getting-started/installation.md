@@ -1,37 +1,27 @@
 # Installation
 
-Example is an OpenCode plugin with no runtime dependency: the committed `dist/index.js` carries the contract, so an
-install builds nothing and needs no package from npm.
-
-## Install
-
-This template is the demonstration: it has no plugin of its own to install. A copy installs from its own release tag:
+Install the plugin from its GitHub Release tag:
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/<name>-plugin#v<version>
+opencode plugin add github:we-the-rebel-alliance/psychoengine-plugin#v0.0.0
 ```
 
-The plugin accepts OpenCode `>=2.5.1 <2.7.0` and was tested on `2.6.4`. Another release is refused with `HOST_UNTESTED`
-and the tested range in its next step; `allowUntestedHost: true` starts it anyway, and is a last resort.
+## Supported platforms
 
-## From a checkout
+PsychoEngine `0.2.2` ships signed releases for four targets, all pinned in `manifest/psychoengine.json`:
 
-To work on the plugin, or to run it before its first tag, clone it, install the development tools and run the gate:
+- **macOS on Apple silicon** (`darwin-arm64`): archive `psychoengine-0.2.2-macos-arm64.tar.gz`.
+- **macOS on Intel** (`darwin-x64`): archive `psychoengine-0.2.2-macos-x64.tar.gz`.
+- **Linux x86_64** (`linux-x64-gnu`): archive `psychoengine-0.2.2-linux-x64.tar.gz`.
+- **Windows x64** (`win32-x64`): archive `psychoengine-0.2.2-windows-x64.zip`.
 
-```sh
-git clone https://github.com/we-the-rebel-alliance/plugin-template
-cd plugin-template
-npm ci --ignore-scripts
-npm run check
-```
+Browser authoring needs Node, Playwright Core and Chromium with WebGPU. Run `/psychoengine-browser-install` or `pe browser install` to provision them into the browser cache.
 
-Then add the checkout's commit as a plugin:
+## Installing PsychoEngine
 
-```sh
-opencode plugin add "github:we-the-rebel-alliance/plugin-template#<commit>"
-```
+- Under `access: "all"` (default), the plugin reuses an existing matching install under `~/.local/share/psychoengine/versions/0.2.2`, or downloads and verifies the pinned `0.2.2` release on first setup.
+- Under `access: "ask-changes"` or `"read-only"`, run `/psychoengine-install` to download and verify PsychoEngine explicitly.
+- To supply your own `pe` binary, set `options.path` in `opencode.json`.
+- Browser components are never downloaded by the plugin setup. Use `/psychoengine-browser-install` or `pe browser install`.
 
-## What the install carries
-
-`npm pack` ships `package.json`, `dist/index.js`, the `example` skill, the icons, `README.md`, `LICENSE` and `NOTICE`.
-`NOTICE` carries the licence of every package inlined into the bundle.
+The plugin does not commit or ship upstream binaries, Wasm payloads or browser runtimes. Everything is downloaded to a cache and verified by SHA-256.

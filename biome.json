@@ -11,6 +11,7 @@
       "!!**/release",
       "!!**/site",
       "!!**/.venv",
+      "!!**/.cache",
       "!!**/package-lock.json",
       "!!**/*.tgz"
     ]
@@ -21,7 +22,10 @@
   "linter": {
     "enabled": true,
     "rules": {
-      "preset": "recommended"
+      "preset": "recommended",
+      "style": {
+        "noNonNullAssertion": "off"
+      }
     }
   },
   "assist": {

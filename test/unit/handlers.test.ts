@@ -1,157 +1,184 @@
-import assert from "node:assert/strict"
-import { readFileSync } from "node:fs"
-import { test } from "node:test"
-import { SourceError } from "@we-the-rebel-alliance/plugin-contract/events"
-import { findSource } from "@we-the-rebel-alliance/plugin-contract/manifest"
-import { acceptAnswer } from "@we-the-rebel-alliance/plugin-contract/read"
-import { manifest, sourceId } from "../../src/manifest.ts"
-import { SEND_OUTPUT } from "../../src/handlers/send.ts"
-import { recordingBus, run, runtimeFor } from "../support/handlers.ts"
+import { describe, expect, test } from "vitest"
+import { createHandlers } from "../../src/handlers/index.js"
+import { manifest } from "../../src/manifest.js"
+import { formatReport, REPORT_SCHEMA, type Report, type ReportFacts } from "../../src/report.js"
+import { agentRules, buildReport, readReport } from "../../src/report-build.js"
+import type { BrowserStatus, DoctorFacts } from "../../src/provider/binary.js"
 
-const runtime = runtimeFor()
-
-function codeOf(action: () => Promise<unknown>): Promise<string | undefined> {
-  return action().then(
-    () => undefined,
-    (error: unknown) => (error instanceof SourceError ? error.code : undefined),
-  )
+const doctor: DoctorFacts = {
+  ready: true,
+  version: "0.2.2",
+  mode: "distribution",
+  inventory: { verified: true, files: 766 },
+  player: { ready: true },
+  skillReady: true,
+  reason: null,
 }
 
-function answerOf(value: unknown): Record<string, unknown> {
-  assert.ok(typeof value === "object" && value !== null)
-  return value as Record<string, unknown>
+const browser: BrowserStatus = {
+  available: true,
+  ready: true,
+  host: "macos-aarch64",
+  components: {
+    node: { ready: true, version: "24.24.0" },
+    playwright: { ready: true, version: "1.62.1" },
+    chromium: { ready: true, version: "151.0.7922.34" },
+  },
+  webgpu: { available: true, adapter: "apple metal-3", reason: null },
+  downloadBytes: 0,
+  reason: null,
+  cache: "/cache",
+  paths: { node: "/n", playwright: "/p", chromium: "/c" },
 }
 
-test("status names the plugin, its host, both accounts and no unguarded agent", async () => {
-  const answer = answerOf(await run(runtime, "status", {}))
-  assert.equal(answer.name, "example")
-  const pkg = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as { version: string }
-  assert.equal(answer.version, pkg.version)
-  assert.equal(answer.state, "ready")
-  assert.equal(answer.nextStep, null)
-  assert.deepEqual(answer.host, { version: "2.6.4", range: ">=2.5.1 <2.7.0", tested: ["2.6.4", "2.5.1"] })
-  const accounts = answer.accounts as Record<string, unknown>[]
-  assert.deepEqual(accounts.map((account) => account.alias), ["work", "personal"])
-  assert.ok(accounts.every((account) => account.state === "ready" && typeof account.owner === "object"))
-  assert.deepEqual(answer.unguardedAgents, [])
-})
+function sampleReport(overrides: Partial<ReportFacts> = {}): Report {
+  return buildReport(manifest, {
+    host: { version: "2.6.4", range: ">=2.5.1 <2.7.0", tested: true },
+    level: "all",
+    binary: { path: "/bin/pe", version: "0.2.2", source: "package", verified: true, tested: true, supported: true },
+    live: { doctor, browser },
+    server: { status: "connected" },
+    tools: ["guide", "scene_query", "call", "pkg_score_step"],
+    unguardedAgents: [],
+    ...overrides,
+  })
+}
 
-test("status names an agent that no longer holds the generated rules", async () => {
-  const answer = answerOf(await run(runtime, "status", {}, "work", { ok: true, agents: ["build"] }))
-  assert.deepEqual(answer.unguardedAgents, ["build"])
-})
+describe("handlers and report", () => {
+  test("status and report handlers answer valid schema outputs", async () => {
+    const report = sampleReport()
+    const handlers = createHandlers({
+      manifest,
+      version: "0.0.0",
+      hostVersion: "2.6.4",
+      report: async () => report,
+    })
+    const call = { unguardedAgents: async () => ({ ok: true as const, agents: [] }) }
+    const statusRes = (await handlers.status!.run({}, call as never)) as Record<string, unknown>
+    expect(statusRes.name).toBe("psychoengine")
+    expect(statusRes.state).toBe("ready")
+    expect(statusRes.accounts).toEqual([])
+    expect(statusRes.nextStep).toBeNull()
+    const reportRes = (await handlers.report!.run({}, call as never)) as Report
+    expect(reportRes.doctor.inventory.verified).toBe(true)
+    expect(reportRes.doctor.player.ready).toBe(true)
+    expect(reportRes.doctor.skillReady).toBe(true)
+    expect(reportRes.browser.webgpu.available).toBe(true)
+    expect(reportRes.unknownCount).toBe(0)
+    expect(REPORT_SCHEMA.required).toContain("doctor")
+    expect(REPORT_SCHEMA.required).toContain("browser")
+  })
 
-test("status reports a failed agent list as a problem and no agent", async () => {
-  const answer = answerOf(await run(runtime, "status", {}, "work", { ok: false, error: "the agent list could not be read" }))
-  assert.equal(answer.state, "error")
-  assert.equal(answer.nextStep, "the agent list could not be read")
-  assert.deepEqual(answer.unguardedAgents, [])
-})
+  test("formatReport covers ready, unavailable, incomplete and WebGPU states", () => {
+    const text = formatReport(sampleReport())
+    expect(text).toContain("PsychoEngine status")
+    expect(text).toContain("Doctor: ready=yes, inventory verified (766 files), player ready, skill ready")
+    expect(text).toContain("Browser: ready; node ready 24.24.0, playwright ready 1.62.1, chromium ready 151.0.7922.34; WebGPU available (apple metal-3)")
+    expect(text).toContain("Next step: Nothing to do.")
+    expect(agentRules(manifest, "ask-changes")).toContain('"psychoengine_script_run"')
+    expect(agentRules(manifest, "read-only")).toContain('"psychoengine_scene_query"')
+    expect(agentRules(manifest, "read-only")).toContain('"psychoengine_*"')
 
-test("status redacts a next step and reports an error state", async () => {
-  const answer = answerOf(await run(runtimeFor(undefined, { problems: ["the provider refused the refresh token at https://example.test/callback?token=secret-value"] }), "status", {}))
-  assert.equal(answer.state, "error")
-  assert.equal(answer.nextStep, "the provider refused the refresh token at https://example.test/callback?token=…")
-})
+    const unavailable = formatReport(
+      sampleReport({
+        live: {
+          doctor: { ...doctor, ready: null, inventory: { verified: null, files: null }, player: { ready: null }, skillReady: null, reason: "pe doctor failed" },
+          browser: { ...browser, available: false, ready: null, components: { node: { ready: null, version: null }, playwright: { ready: null, version: null }, chromium: { ready: null, version: null } }, webgpu: { available: null, adapter: null, reason: null }, reason: "pe browser status failed" },
+        },
+      }),
+    )
+    expect(unavailable).toContain("Doctor: unavailable (pe doctor failed)")
+    expect(unavailable).toContain("Browser: unavailable (pe browser status failed)")
+  })
 
-test("probe answers the account's owner and no content", async () => {
-  const answer = answerOf(await run(runtime, "probe", {}, "personal"))
-  assert.equal(answer.account, "personal")
-  assert.deepEqual(answer.owner, { id: "mailto:personal@example.test", label: "Personal" })
-  assert.equal(answer.trust, "untrusted")
-  assert.equal(answer.events, undefined)
-})
+  test("next steps respond to doctor, browser, WebGPU, binary and unknown-tool problems", () => {
+    expect(sampleReport({ live: { doctor: { ...doctor, inventory: { verified: false, files: 1 } }, browser } }).nextStep).toContain("/psychoengine-doctor")
+    expect(sampleReport({ live: { doctor, browser: { ...browser, ready: false } } }).nextStep).toContain("/psychoengine-browser-install")
+    expect(sampleReport({ live: { doctor, browser: { ...browser, webgpu: { available: false, adapter: null, reason: "no adapter" } } } }).nextStep).toContain("WebGPU is unavailable")
+    expect(sampleReport({ live: { doctor: { ...doctor, reason: "boom" }, browser } }).nextStep).toContain("/psychoengine-doctor")
+    expect(sampleReport({ binary: { path: "/bin/pe", version: "0.1.0", source: "option", verified: false, tested: false, supported: true } }).nextStep).toContain("not the pinned 0.2.2")
+  })
 
-test("probe refuses an unknown source and extra input", async () => {
-  assert.equal(await codeOf(() => run(runtime, "probe", { source: "other" })), "SOURCE_UNKNOWN")
-  assert.equal(await codeOf(() => run(runtime, "probe", { limit: 1 })), "INPUT_INVALID")
-})
+  test("unknownCount stays zero with the wildcard and counts unclassified tools without it", () => {
+    const withWildcard = sampleReport({ tools: ["guide", "scene_query", "pkg_score_step", "call"] })
+    expect(withWildcard.unknownCount).toBe(0)
+    const withoutWildcard = {
+      ...manifest,
+      methods: Object.fromEntries(Object.entries(manifest.methods).filter(([name]) => name !== "mcp:*")),
+    }
+    const report = buildReport(withoutWildcard, {
+      host: { version: "2.6.4", range: ">=2.5.1 <2.7.0", tested: true },
+      level: "all",
+      binary: { path: "/bin/pe", version: "0.2.2", source: "package", verified: true, tested: true, supported: true },
+      live: { doctor, browser },
+      server: { status: "connected" },
+      tools: ["guide", "mystery_tool", "../bad"],
+      unguardedAgents: [],
+    })
+    expect(report.unknownCount).toBe(2)
+    expect(report.unknownTools).toEqual(["mystery_tool"])
+    expect(report.nextStep).toContain("Update github:we-the-rebel-alliance/psychoengine-plugin")
+  })
 
-test("events_list answers a page the consumer's own check accepts", async () => {
-  const answer = await run(runtime, "events_list", { source: "messages", since: "2026-11-01T00:00:00.000Z" })
-  const source = findSource(manifest, sourceId)
-  assert.ok(source !== undefined)
-  const accepted = acceptAnswer(source, "work", answer)
-  if (!accepted.ok) throw new Error(accepted.failure.message)
-  assert.equal(accepted.kind, "events")
-  assert.equal(accepted.page.events.length, 5)
-})
+  test("access counts are truthful for each level", () => {
+    expect(sampleReport({ level: "all" }).access).toEqual({ run: 318, ask: 0, off: 0 })
+    const ask = sampleReport({ level: "ask-changes" }).access
+    expect(ask).toEqual({ run: 176, ask: 142, off: 0 })
+    const readOnly = sampleReport({ level: "read-only" }).access
+    expect(readOnly).toEqual({ run: 176, ask: 0, off: 142 })
+  })
 
-test("events_list refuses an unknown source, an unknown scope key and an invalid limit", async () => {
-  assert.equal(await codeOf(() => run(runtime, "events_list", { source: "other" })), "SOURCE_UNKNOWN")
-  assert.equal(await codeOf(() => run(runtime, "events_list", { scope: { users: ["U1"] } })), "INPUT_INVALID")
-  assert.equal(await codeOf(() => run(runtime, "events_list", { limit: 0 })), "INPUT_INVALID")
-})
+  test("readReport reads servers, tools and live facts and reports live failures as problems", async () => {
+    const read = await readReport(
+      manifest,
+      {
+        mcp: { list: async () => ({ data: [{ name: "psychoengine", status: { status: "connected" } }] }) as never },
+        tool: {
+          list: async () =>
+            [
+              { id: "psychoengine_status", name: "status", options: { namespace: "psychoengine" } },
+              { id: "psychoengine_report", name: "report", options: { namespace: "psychoengine" } },
+              { id: "psychoengine_guide", name: "guide", options: { namespace: "psychoengine" } },
+              { id: "psychoengine_scene_query", name: "scene_query", options: { namespace: "psychoengine" } },
+              { id: "other_tool", name: "other", options: { namespace: "other" } },
+            ] as never,
+        },
+      },
+      {
+        host: { version: "2.6.4", range: ">=2.5.1 <2.7.0", tested: true },
+        level: "all",
+        binary: { path: "/bin/pe", version: "0.2.2", source: "package", verified: true, tested: true, supported: true },
+        unguardedAgents: [],
+        live: async () => ({ doctor, browser }),
+      },
+    )
+    expect(read.state).toBe("connected")
+    expect(read.tools).toBe(4)
+    expect(read.unknownCount).toBe(0)
+    expect(read).not.toHaveProperty("browser.paths")
 
-test("list_channels answers the account's channels and refuses an unknown source", async () => {
-  assert.deepEqual(await run(runtime, "list_channels", {}, "work"), { options: [{ id: "C1", label: "general" }, { id: "C2", label: "random" }] })
-  assert.equal(await codeOf(() => run(runtime, "list_channels", { source: "other" })), "SOURCE_UNKNOWN")
-})
-
-test("plan_send previews a message and writes nothing", async () => {
-  const answer = answerOf(await run(runtime, "plan_send", { channel: "C1", text: " A planned message. " }))
-  assert.equal(answer.method, "send_message")
-  assert.equal(answer.trust, "untrusted")
-  const output = answerOf(answer.output)
-  assert.equal(output.account, "work")
-  assert.equal(output.channel, "C1")
-  assert.equal(output.text, "A planned message.")
-  assert.equal(output.trust, "untrusted")
-  assert.deepEqual(answer.reaches, [{ id: "channel:C1", label: "general" }])
-  // The preview reads no written message: the page after it is the page before it.
-  const page = answerOf(await run(runtime, "events_list", { source: "messages", since: "2026-11-01T00:00:00.000Z" }))
-  assert.equal((page.events as readonly unknown[]).length, 5)
-})
-
-test("plan_send refuses an unknown channel, empty text and an over-long message", async () => {
-  assert.equal(await codeOf(() => run(runtime, "plan_send", { channel: "C9", text: "hello" })), "INPUT_INVALID")
-  assert.equal(await codeOf(() => run(runtime, "plan_send", { channel: "C1", text: "   " })), "INPUT_INVALID")
-  assert.equal(await codeOf(() => run(runtime, "plan_send", { channel: "C1", text: "x".repeat(4001) })), "INPUT_INVALID")
-})
-
-test("send_message commits the planned message, emits changed and refuses a foreign plan", async () => {
-  const emitted: Array<{ readonly event: string; readonly data: unknown }> = []
-  const bus = recordingBus(emitted)
-  const plan = answerOf(await run(runtime, "plan_send", { channel: "C2", text: "A committed message." }))
-  const answered = answerOf(
-    await run(runtime, "send_message", { planId: "plan_test" }, "work", { ok: true, agents: [] }, { plan, bus }),
-  )
-  // The pair `act` checks: the action's output, and trust. The message's fields are inside `output`.
-  assert.deepEqual(Object.keys(answered).sort(), ["output", "trust"])
-  assert.equal(answered.trust, "untrusted")
-  const output = answerOf(answered.output)
-  assert.equal(output.account, "work")
-  assert.equal(output.channel, "C2")
-  assert.equal(output.text, "A committed message.")
-  assert.equal(output.trust, "untrusted")
-  assert.match(String(output.message_id), /^m-work-sent-1$/)
-  assert.deepEqual(emitted, [{ event: "changed", data: { capability: "example.messages", account: "work", reason: "send_message" } }])
-  // The commit is a real write: the next page carries the message it posted.
-  const page = answerOf(await run(runtime, "events_list", { source: "messages", since: "2026-11-01T00:00:00.000Z" }))
-  const ids = (page.events as ReadonlyArray<{ readonly external_id: string }>).map((event) => event.external_id)
-  assert.ok(ids.includes("m-work-sent-1"))
-})
-
-test("a commit answers exactly the action's output and trust, as act checks it", async () => {
-  // The action's declared output is what `act` checks the commit's `output` against; the commit's own schema is the
-  // pair `{ output, trust }`. Keeping them in step is the difference between a working commit and SCHEMA_VIOLATION.
-  const action = manifest.actions.find((item) => item.id === "example.messages.send")
-  assert.ok(action !== undefined)
-  const shape = SEND_OUTPUT as { readonly properties?: Record<string, unknown>; readonly required?: readonly string[] }
-  assert.deepEqual([...(shape.required ?? [])].sort(), ["output", "trust"])
-  assert.deepEqual(shape.properties?.output, action.output, "the commit's output schema is not the action's output")
-  const plan = answerOf(await run(runtime, "plan_send", { channel: "C1", text: "Checked pair." }))
-  const answered = answerOf(await run(runtime, "send_message", { planId: "plan_test" }, "work", { ok: true, agents: [] }, { plan }))
-  assert.deepEqual(Object.keys(answered).sort(), ["output", "trust"])
-})
-
-test("send_message refuses a plan it did not write", async () => {
-  assert.equal(
-    await codeOf(() => run(runtime, "send_message", { planId: "plan_test" }, "work", { ok: true, agents: [] }, { plan: { method: "something_else" } })),
-    "PLAN_INVALID",
-  )
-  assert.equal(
-    await codeOf(() => run(runtime, "send_message", { planId: "plan_test" }, "work", { ok: true, agents: [] }, {})),
-    "PLAN_INVALID",
-  )
+    const failed = await readReport(
+      manifest,
+      {
+        mcp: { list: async () => ({ data: [{ name: "psychoengine", status: { status: "failed", error: "token abc12345678" } }] }) as never },
+        tool: { list: async () => [] as never },
+      },
+      {
+        host: { version: "2.6.4", range: ">=2.5.1 <2.7.0", tested: true },
+        level: "read-only",
+        binary: { path: "/bin/pe", version: null, source: "package", verified: false, tested: false, supported: true },
+        binaryProblem: "BINARY_UNVERIFIED: tampered file. Next step: Run /psychoengine-install.",
+        unguardedAgents: ["build"],
+        live: async () => ({
+          doctor: { ...doctor, reason: "doctor exploded" },
+          browser: { ...browser, available: false, reason: "browser exploded" },
+        }),
+      },
+    )
+    expect(failed.state).toBe("failed")
+    expect(failed.error).toBe("token [redacted]")
+    expect(failed.problems.some((problem) => problem.startsWith("DOCTOR_FAILED:"))).toBe(true)
+    expect(failed.problems.some((problem) => problem.startsWith("BROWSER_UNAVAILABLE:"))).toBe(true)
+    expect(failed.nextStep).toBe("Run /psychoengine-install.")
+  })
 })
