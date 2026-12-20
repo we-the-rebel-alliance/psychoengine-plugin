@@ -24,7 +24,7 @@ Configure options under `psychoengine-plugin` in `opencode.json`.
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/psychoengine-plugin#v0.0.0",
+      "package": "github:we-the-rebel-alliance/psychoengine-plugin#v0.0.1",
       "options": {
         "access": "all",
         "session": "s_0123456789abcdef0123456789abcdef",

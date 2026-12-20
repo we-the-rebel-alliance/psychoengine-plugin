@@ -55,7 +55,7 @@ describe("packed tarball", () => {
 
     const pkg = JSON.parse(execFileSync("tar", ["-xzOf", tarball, "package/package.json"], { encoding: "utf8" }))
     expect(pkg.private).toBe(true)
-    expect(pkg.version).toBe("0.0.0")
+    expect(pkg.version).toBe("0.0.1")
     expect(pkg.dependencies).toBeUndefined()
     expect(pkg.peerDependencies).toBeUndefined()
     expect(pkg.files).toContain("manifest")
