@@ -14,7 +14,7 @@ On each `v*` tag on `master`, a GitHub Release containing the packed npm tarball
 
 ## Consumes
 
-`@we-the-rebel-alliance/plugin-contract` `v0.9.0`, `@opencode/plugin` `2.6.4`, and upstream `JackShort/PsychoEngine` `0.2.2` (`MIT`, pinned by signature, archive SHA-256 and runtime SHA-256 in `manifest/psychoengine.json`).
+`@we-the-rebel-alliance/plugin-contract` `v0.10.0`, `@opencode/plugin` `2.6.4`, and upstream `JackShort/PsychoEngine` `0.2.2` (`MIT`, pinned by signature, archive SHA-256 and runtime SHA-256 in `manifest/psychoengine.json`).
 
 ## Run by
 

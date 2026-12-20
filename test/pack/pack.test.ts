@@ -89,7 +89,7 @@ describe("packed tarball", () => {
     expect(notice).toContain("Upstream PsychoEngine attributions")
     expect(notice).toContain("Copyright (c) 2026 John Osman-Short")
     expect(notice).toContain("Node.js, Playwright Core and Chromium are provisioned separately")
-    expect(notice).toContain("@we-the-rebel-alliance/plugin-contract 0.9.0 (MIT)")
+    expect(notice).toContain("@we-the-rebel-alliance/plugin-contract 0.10.0 (MIT)")
     expect(notice).toContain("yaml 2.9.1 (ISC)")
   })
 })

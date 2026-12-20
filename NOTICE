@@ -26,7 +26,7 @@ Upstream browser components keep their own terms: Node.js `24.24.0` uses its ups
 
 dist/ bundles these packages, so an install needs none of them.
 
-## @we-the-rebel-alliance/plugin-contract 0.9.0 (MIT)
+## @we-the-rebel-alliance/plugin-contract 0.10.0 (MIT)
 
 MIT License
 
