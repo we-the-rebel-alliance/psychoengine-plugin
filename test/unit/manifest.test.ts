@@ -18,7 +18,7 @@ const liveTools = JSON.parse(readFileSync(join(root, "test", "fixtures", "live-t
 }
 
 describe("manifest", () => {
-  test("validates cleanly under plugin-contract v0.9.0", () => {
+  test("validates cleanly under plugin-contract v0.10.0", () => {
     const checked = checkManifest(pkg.capabilities)
     expect(checked.ok).toBe(true)
     expect(manifest.plugin.name).toBe("psychoengine")

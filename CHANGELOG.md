@@ -1,5 +1,10 @@
 # Changelog
 
+**Pending changes**
+
+- Pin `plugin-contract` `v0.10.0`, commit `2b82d278d07186852382fba26b51f974f3529466`.
+- Check the connection metadata and exported artwork in the packed plugin.
+
 ## 0.0.0 (2026-12-19)
 
 Initial release of `@we-the-rebel-alliance/psychoengine-plugin` on `plugin-contract` `v0.9.0`, OpenCode `2.6.4` and PsychoEngine `0.2.2`.

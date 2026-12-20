@@ -44,11 +44,11 @@ describe("docs drift", () => {
       readonly packages?: Record<string, { readonly version?: string; readonly resolved?: string }>
     }
     const contract = lock.packages?.["node_modules/@we-the-rebel-alliance/plugin-contract"]
-    expect(contract?.version).toBe("0.9.0")
+    expect(contract?.version).toBe("0.10.0")
     expect(contract?.resolved).toBeDefined()
     const commit = /#([0-9a-f]{40})$/.exec(contract?.resolved ?? "")?.[1]
     expect(commit).toBeDefined()
-    expect(String(manifest.devDependencies?.["@we-the-rebel-alliance/plugin-contract"])).toMatch(/#v0\.9\.0$/)
+    expect(String(manifest.devDependencies?.["@we-the-rebel-alliance/plugin-contract"])).toMatch(/#v0\.10\.0$/)
     for (const page of pages()) {
       const text = read(page)
       for (const match of text.matchAll(/plugin-contract`?\s+`?v(\d+\.\d+\.\d+)/g)) {
