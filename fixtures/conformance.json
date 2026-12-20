@@ -4,7 +4,7 @@
   "events": {
     "status": {
       "name": "psychoengine",
-      "version": "0.0.0",
+      "version": "0.0.1",
       "host": {
         "version": "2.6.4",
         "range": ">=2.5.1 <2.7.0",

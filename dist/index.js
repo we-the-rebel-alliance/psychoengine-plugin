@@ -23204,7 +23204,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 
 // src/version.ts
-var VERSION = "0.0.0";
+var VERSION = "0.0.1";
 
 // src/provider/native.ts
 var HEX64 = /^[a-f0-9]{64}$/;

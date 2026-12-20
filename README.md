@@ -81,7 +81,7 @@ This plugin declares no separate account flow. Check service and local prerequis
 ## 30-second start
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/psychoengine-plugin#v0.0.0
+opencode plugin add github:we-the-rebel-alliance/psychoengine-plugin#v0.0.1
 opencode
 ```
 
