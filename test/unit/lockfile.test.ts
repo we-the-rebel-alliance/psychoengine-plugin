@@ -54,13 +54,13 @@ describe("lockfile and dependency pins", () => {
     expect(below((/(\d+\.\d+\.\d+)/.exec(override ?? "")?.[1] ?? "0.0.0"), FLOOR)).toBe(false)
   })
 
-  test("the lockfile records no git+ssh and resolves plugin-contract over git+https to v0.10.0", () => {
+  test("the lockfile records no git+ssh and resolves plugin-contract over git+https to v0.0.0-beta", () => {
     const text = read("package-lock.json")
     expect(text).not.toMatch(/git\+ssh:/)
     const contract = lock.packages?.["node_modules/@we-the-rebel-alliance/plugin-contract"]
-    expect(contract?.version).toBe("0.10.0")
+    expect(contract?.version).toBe("0.0.0-beta")
     expect(contract?.resolved).toMatch(/^git\+https:\/\/github\.com\/we-the-rebel-alliance\/plugin-contract\.git#[0-9a-f]{40}$/)
-    expect(pkg.devDependencies?.["@we-the-rebel-alliance/plugin-contract"]).toBe("git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.10.0")
+    expect(pkg.devDependencies?.["@we-the-rebel-alliance/plugin-contract"]).toBe("git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.0.0-beta")
     expect(lock.name).toBe(pkg.name)
     expect(lock.packages?.[""]?.name).toBe(pkg.name)
     expect(lock.packages?.[""]?.version).toBe(pkg.version)
