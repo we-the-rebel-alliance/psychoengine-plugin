@@ -1,5 +1,11 @@
 # Changelog
 
+## Pending changes
+
+- Upgrade `plugin-contract` from `v0.10.0` (commit `2b82d278d07186852382fba26b51f974f3529466`) to the `v0.0.0-beta` prerelease, commit `06404083bb6a9f201e05c95410afefcbee0ca570`.
+- Widen the contract-pin checks to accept a prerelease suffix, so a `v0.0.0-beta` tag matches the same assertion as a stable tag.
+- Add the Public Suffix List notice that the conformance kit of the beta contract bundles, and keep the `zod` and `yaml` notices intact.
+
 ## 0.0.1 (2026-12-20)
 
 - Export `presentation.v1.json` and the SVG and PNG icons for neutral and branded hosts.
