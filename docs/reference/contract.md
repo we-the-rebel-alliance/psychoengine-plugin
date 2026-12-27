@@ -10,12 +10,12 @@ Blender .blend DCC, Cycles rendering, or offline physics/fluid bakes: use baku.
 
 ## Publishes
 
-On each `v*` tag on `master`, a GitHub Release containing the packed npm tarball `we-the-rebel-alliance-psychoengine-plugin-<version>.tgz`, `conformance.json`, and `SHA256SUMS`.
+On each `v<version>` tag, a GitHub Release containing the packed npm tarball `we-the-rebel-alliance-psychoengine-plugin-<version>.tgz`, `conformance.json`, and `SHA256SUMS`. `v0.0.0-beta` is a beta release for OpenCode 2.6.7.
 
 ## Consumes
 
-`@we-the-rebel-alliance/plugin-contract` `v0.0.0-beta`, `@opencode/plugin` `2.6.4`, and upstream `JackShort/PsychoEngine` `0.2.2` (`MIT`, pinned by signature, archive SHA-256 and runtime SHA-256 in `manifest/psychoengine.json`).
+`@we-the-rebel-alliance/plugin-contract` `v0.0.0-beta.1`, `@opencode/plugin` `2.6.7`, and upstream `JackShort/PsychoEngine` `0.2.2` (`MIT`, pinned by signature, archive SHA-256 and runtime SHA-256 in `manifest/psychoengine.json`).
 
 ## Run by
 
-OpenCode `>=2.5.1 <2.7.0` (tested on `2.6.4`), installed from a GitHub Release tag.
+OpenCode `2.6.7`, installed from a GitHub Release tag. Another version starts, and `status` reports it as untested.

@@ -4,7 +4,11 @@ import { join } from "node:path"
 
 export const ORIGINAL_HOME = process.env.HOME ?? ""
 export const ORIGINAL_XDG_DATA_HOME = process.env.XDG_DATA_HOME ?? ""
+export const ORIGINAL_XDG_CACHE_HOME = process.env.XDG_CACHE_HOME ?? ""
 export const ORIGINAL_PSYCHOENGINE_BIN = process.env.PSYCHOENGINE_BIN ?? ""
+export const ORIGINAL_PSYCHOENGINE_HOME = process.env.PSYCHOENGINE_HOME ?? ""
+export const ORIGINAL_ENGINE_HOME = process.env.ENGINE_HOME ?? ""
+export const ORIGINAL_REQUIRE_LIVE_PROOF = process.env.PSYCHOENGINE_REQUIRE_LIVE_PROOF ?? ""
 
 export const ROOT = realpathSync(mkdtempSync(join(realpathSync("/tmp"), "pe-host-")))
 const init = spawnSync("git", ["init", "--quiet", ROOT], { encoding: "utf8" })

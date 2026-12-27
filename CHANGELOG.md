@@ -1,7 +1,15 @@
 # Changelog
 
-## Pending changes
+## 0.0.0-beta (2026-12-27)
 
+- **Contract:** moves to `plugin-contract` v0.0.0-beta.1, commit `db6f0b6c3d407022e0ec8527df9063589a33fc10`.
+- Move the supported OpenCode baseline from `2.6.6` to `2.6.7`, keeping `tested` empty until binary proof exists.
+- Classify `mcp:fab_acquire` and `mcp:network_listen` as `share` (alongside `mcp:plugin_package_publish`), keep `mcp:publish_plan` as `send`, derive `psychoengine_call` classes from the manifest, and prompt on `script_run`/`script_submit` (directly or through `call`) whose text contains `network.` or a `send`/`share` operation name (case-insensitively). Keep `mcp:fab_credits` as a read-only lookup with no claimed charge or credit price, keep other read-class Fab tools and the confirmed `fab.import` write, and keep `fab.acquire` in `mcp:call.operations`.
+- Clarify skill references to the `"job.status"` operation and the `psychoengine_job_status` and `psychoengine_job_wait` tools.
+- Remove dead helpers, obsolete assertions and unused exports, sharpen the tool and namespace descriptions, and align skill routing, configuration notes and docs with the pinned manifest.
+- Move the manifest to wire version 2, exact OpenCode `2.6.6` support with `tested` empty, exact `2.6.6` developer package pins, and the neutral presentation v1 sidecar.
+- Pin the reviewed concrete MCP expansion of 318 tools (317 operations plus `call`) with every non-read method carrying `effect: "ask"`. Declare no `mcp:*` wildcard row, so unclassified or new tools ask for confirmation under `all` and `ask-changes` and are refused under `read-only` until reviewed.
+- Keep live `pe` `0.2.2` parity checks and the tracked upstream checksum fixtures. The live proof gate requires a verified pinned installation with matching `distribution.json`, checks keyless, conflict, replay, read-only denial and warm-cache tamper behaviour, is marked skipped when no verified installation exists and fails under `PSYCHOENGINE_REQUIRE_LIVE_PROOF=1` when it is absent. Default CI stays offline and unqualified with `tested` empty. Add offline synthetic coverage with `test/fixtures/fake-pe.mjs` and in-test signatures for tool list expansion, confirmation rules, scoped output paths, previews, unknown calls, denial with zero effects, account-free setup and skill references.
 - Upgrade `plugin-contract` from `v0.10.0` (commit `2b82d278d07186852382fba26b51f974f3529466`) to the `v0.0.0-beta` prerelease, commit `06404083bb6a9f201e05c95410afefcbee0ca570`.
 - Widen the contract-pin checks to accept a prerelease suffix, so a `v0.0.0-beta` tag matches the same assertion as a stable tag.
 - Add the Public Suffix List notice that the conformance kit of the beta contract bundles, and keep the `zod` and `yaml` notices intact.

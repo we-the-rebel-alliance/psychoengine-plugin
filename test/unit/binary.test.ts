@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -18,7 +18,6 @@ import {
   readDoctor,
   resolveBinary,
 } from "../../src/provider/binary.js"
-import { verifyTargetDirVerified } from "../../src/provider/native.js"
 
 const root = fileURLToPath(new URL("../../", import.meta.url))
 const work = mkdtempSync(join(tmpdir(), "pe-bin-unit-"))
@@ -220,10 +219,5 @@ describe("binary resolution", () => {
     expect(defaultCacheRoot({}, "/home/u", "darwin")).toBe("/home/u/Library/Caches/psychoengine-plugin")
     expect(defaultCacheRoot({}, "/home/u", "linux")).toBe("/home/u/.cache/psychoengine-plugin")
     expect(defaultCacheRoot({ XDG_CACHE_HOME: "/xdg" }, "/home/u", "linux")).toBe("/xdg/psychoengine-plugin")
-    expect(existsSync(join(work, "dir"))).toBe(true)
-  })
-
-  test("verifyTargetDirVerified accepts the synthetic fixture shape through exported helpers", () => {
-    expect(typeof verifyTargetDirVerified).toBe("function")
   })
 })

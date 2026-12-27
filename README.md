@@ -52,40 +52,40 @@ An unofficial plugin. It is not affiliated with OpenCode or the PsychoEngine aut
 - **Wires PsychoEngine into OpenCode.** Registers the `psychoengine` MCP server over stdio (`pe mcp`) with `guide`, `search`, `describe`, `session_open`, `session_list`, `session_attach`, `script_run` and the generic `call` dispatcher over all 317 operations listed by `pe api` in `0.2.2`.
 - **Pins and verifies the external runtime.** `manifest/psychoengine.json` pins PsychoEngine `0.2.2` for `darwin-arm64`, `darwin-x64`, `linux-x64-gnu` and `win32-x64` by release signature, archive SHA-256 and the extracted hashes of `bin/pe`, `distribution.json` and the core player files. `bin/mcp.mjs` re-verifies `bin/pe`, `distribution.json` and `player_bg.wasm` at every spawn.
 - **Keeps payloads out of git and npm.** No upstream binary, Wasm payload or browser runtime is committed or packed. Runtime downloads go to a user cache and are verified before use.
-- **Applies truthful contract access rules.** Every registry operation has a class, so `access: "all" | "ask-changes" | "read-only"` is enforceable. `call` and `script_run` are `admin` and never `read`. Under `read-only`, `pe mcp` receives `--grants read` and curated direct domains `scene,project,schema`.
+- **Applies truthful contract access rules.** Every registry operation has a class, so `access: "all" | "ask-changes" | "read-only"` is enforceable. PsychoEngine opts into `plugin.localMachine: true`, so under `all` ordinary local work follows the person's own permission rules, while the share-class `network_listen`, `plugin_package_publish` and `fab_acquire` and send-class `publish_plan` force a fresh question both directly and through `psychoengine_call`. Scripts containing `network.` or a `send`/`share` operation name (case-insensitively) also force a fresh question stating why; other scripts follow the person's own rules. Under `ask-changes` every non-read method asks and under `read-only` it is refused. `mcp:fab_acquire` is `share` with `effect: "ask"` and a `classifyMcpCall` forced question every time because Fab credit pricing, spend bounds, measured usage and licence authority are unverified. `fab.credits` stays a read-only `read` with no claimed charge or credit price. `call` and `script_run` are `admin` and never `read`. Under `read-only`, `pe mcp` receives `--grants read` and curated direct domains `scene,project,schema`. Tools outside the pinned concrete expansion are reported as unknown; the contract guard asks for confirmation under `all` and `ask-changes` and refuses them under `read-only` until reviewed.
 - **Reports live diagnostics.** `status` answers the contract `STATUS_SCHEMA`; `report`, `/psychoengine-status`, `/psychoengine-doctor`, `/psychoengine-install`, `/psychoengine-browser-install` and the `/psychoengine` TUI dialogue surface `pe doctor` (`inventory.verified`, `player.ready`, `skillReady`), `pe browser status` (Node, Playwright, Chromium) and WebGPU availability.
 
 ## Contract
 
 - **For:** driving PsychoEngine WebGPU game projects from OpenCode through `pe mcp`: scenes, Psychoscript, previews, film, diagnostics, browser authoring and background jobs.
 - **Not for:** Blender .blend DCC, Cycles rendering, or offline physics/fluid bakes: use baku.
-- **Publishes:** on each `v*` tag on `master`, a GitHub Release containing the packed npm tarball `we-the-rebel-alliance-psychoengine-plugin-<version>.tgz`, `conformance.json`, and `SHA256SUMS`.
-- **Consumes:** `@we-the-rebel-alliance/plugin-contract` `v0.0.0-beta`, `@opencode/plugin` `2.6.4`, and upstream `JackShort/PsychoEngine` `0.2.2` (`MIT`, pinned by signature and SHA-256 in `manifest/psychoengine.json`).
-- **Run by:** OpenCode `>=2.5.1 <2.7.0` (tested on `2.6.4`), installed from a GitHub Release tag.
+- **Publishes:** on each `v<version>` tag, a GitHub Release containing the packed npm tarball `we-the-rebel-alliance-psychoengine-plugin-<version>.tgz`, `conformance.json`, and `SHA256SUMS`. `v0.0.0-beta` is a beta release for OpenCode 2.6.7.
+- **Consumes:** `@we-the-rebel-alliance/plugin-contract` `v0.0.0-beta.1`, `@opencode/plugin` `2.6.7`, and upstream `JackShort/PsychoEngine` `0.2.2` (`MIT`, pinned by signature and SHA-256 in `manifest/psychoengine.json`).
+- **Run by:** OpenCode `2.6.7`, installed from a GitHub Release tag. Another version starts, and `status` reports it as untested.
 
 ### Connection display
 
 Hosts can load `./package.json` and `./presentation.v1.json` from the installed package without starting the plugin.
 Use `./icon.svg`, `./icon-128.png` or `./icon-256.png` for the plugin. Supply your own product name, logo and theme through
-[the presentation API](https://github.com/we-the-rebel-alliance/plugin-contract/blob/v0.0.0-beta/docs/reference/presentation.md).
+[the presentation API](https://github.com/we-the-rebel-alliance/plugin-contract/blob/v0.0.0-beta.1/docs/reference/presentation.md).
 This plugin declares no separate account flow. Check service and local prerequisites before showing it as ready.
 
 ## Highlights
 
 - Verified release signature, archive digests and archive entry safety in `scripts/pin.mjs`.
 - Spawn-time SHA-256 verification of `bin/pe`, `distribution.json` and `player_bg.wasm`, or reuse of a verified matching install.
-- Truthful access rules for all 317 operations plus dynamic package tools, with `--grants read` defence in depth at `read-only`.
+- Truthful access rules for all 318 concrete MCP tools (317 operations plus `call`): under `all`, ordinary local work follows the person's own rules while `send` and `share` operations (`network_listen`, `fab_acquire`, `plugin_package_publish`, `publish_plan`), `call` invoking them, and scripts referencing `network.` or a `send`/`share` operation force a fresh question; non-read tools ask under `ask-changes` and are refused under `read-only`, with confirmation for unclassified tools under `all` and `ask-changes` and refusal under `read-only`, and `--grants read` defence in depth at `read-only`.
 - Diagnostic commands and TUI showing `pe doctor`, browser components and a live WebGPU probe.
 - Zero accounts, zero runtime npm dependencies, self-contained `dist/index.js` and `dist/tui.js`.
 
 ## 30-second start
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/psychoengine-plugin#v0.0.1
+opencode plugin add github:we-the-rebel-alliance/psychoengine-plugin#v0.0.0-beta
 opencode
 ```
 
-Run `/psychoengine-status` to inspect your setup. Under `access: "all"`, the plugin reuses a matching verified `pe` `0.2.2` or downloads and verifies the pinned release on first start. Under `ask-changes` or `read-only`, run `/psychoengine-install`. Run `/psychoengine-browser-install` when you need browser captures.
+Run `/psychoengine-status` to inspect your setup. Under `access: "all"`, the plugin reuses a matching verified `pe` `0.2.2` or downloads and verifies the pinned release on first start. Under `ask-changes` or `read-only`, run `/psychoengine-install`. Run `/psychoengine-browser-install` when you need browser captures. PsychoEngine is local and account-free: there is no provider sign-in, and the plugin never asks for credentials.
 
 ## Documentation
 
@@ -96,7 +96,7 @@ Run `/psychoengine-status` to inspect your setup. Under `access: "all"`, the plu
 
 ## Development
 
-Node 24 and Bun `1.4.4+` for host and pack tests:
+Node 24 and Bun `1.4.5+` for host and pack tests:
 
 ```sh
 npm ci --ignore-scripts
@@ -121,7 +121,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
 
 ## Release
 
-The maintainer cuts a tag with `npx plugin-kit release <version>` on a passing `master` commit. The reusable release workflow builds the conformance report from committed `dist/`, packs the tarball, computes `SHA256SUMS`, and creates the GitHub Release.
+An annotated tag `v<version>` on a green commit of `master` starts the release workflow. It builds the conformance report from committed `dist/`, packs the tarball, computes `SHA256SUMS`, and creates the GitHub Release. Offline tests use synthetic doubles and make no live compatibility claim. The separate live `pe` `0.2.2` parity proof runs only against a verified pinned installation with matching `distribution.json` and is marked skipped otherwise; set `PSYCHOENGINE_REQUIRE_LIVE_PROOF=1` to make a missing verified installation fail. Neither path establishes host, provider or release qualification, and `tested` stays empty until a real stock engine proof is recorded.
 
 ## Licence
 
@@ -138,7 +138,6 @@ MIT for this plugin package; see [LICENSE](LICENSE) and [NOTICE](NOTICE). Upstre
 |---|---|---|---|
 | `status` | read | none | none |
 | `report` | read | none | none |
-| `mcp:*` | admin | none | `plugin.cook` |
 | `mcp:artifact_list` | read | none | `artifact.list` |
 | `mcp:artifact_read` | read | none | `artifact.read` |
 | `mcp:asset_import` | write | none | `asset.import` |
@@ -174,7 +173,7 @@ MIT for this plugin package; see [LICENSE](LICENSE) and [NOTICE](NOTICE). Upstre
 | `mcp:events_read` | read | none | `events.read` |
 | `mcp:evidence_pin` | write | none | `evidence.pin` |
 | `mcp:export_web` | export | none | `export.web` |
-| `mcp:fab_acquire` | write | none | `fab.acquire` |
+| `mcp:fab_acquire` | share | none | `fab.acquire` |
 | `mcp:fab_contents` | read | none | `fab.contents` |
 | `mcp:fab_credits` | read | none | `fab.credits` |
 | `mcp:fab_files` | read | none | `fab.files` |
@@ -291,7 +290,7 @@ MIT for this plugin package; see [LICENSE](LICENSE) and [NOTICE](NOTICE). Upstre
 | `mcp:network_inspect` | read | none | `network.inspect` |
 | `mcp:network_join` | write | none | `network.join` |
 | `mcp:network_link` | write | none | `network.link` |
-| `mcp:network_listen` | write | none | `network.listen` |
+| `mcp:network_listen` | share | none | `network.listen` |
 | `mcp:network_open` | write | none | `network.open` |
 | `mcp:network_pause` | write | none | `network.pause` |
 | `mcp:network_play` | write | none | `network.play` |
@@ -320,7 +319,7 @@ MIT for this plugin package; see [LICENSE](LICENSE) and [NOTICE](NOTICE). Upstre
 | `mcp:plugin_package_inspect` | read | none | `plugin.package.inspect` |
 | `mcp:plugin_package_install` | write | none | `plugin.package.install` |
 | `mcp:plugin_package_list` | read | none | `plugin.package.list` |
-| `mcp:plugin_package_publish` | export | none | `plugin.package.publish` |
+| `mcp:plugin_package_publish` | share | none | `plugin.package.publish` |
 | `mcp:plugin_package_remove` | delete | none | `plugin.package.remove` |
 | `mcp:plugin_package_rollback` | delete | none | `plugin.package.rollback` |
 | `mcp:plugin_package_search` | read | none | `plugin.package.search` |
@@ -460,8 +459,8 @@ MIT for this plugin package; see [LICENSE](LICENSE) and [NOTICE](NOTICE). Upstre
 
 ### Sources
 
-| Source | Kind | Reads or output | Method | Cost |
-|---|---|---|---|---|
+| Source | Kind | Reads or output | Method | Category | Private | Operations | Cost |
+|---|---|---|---|---|---|---|---|
 
 ### Actions
 

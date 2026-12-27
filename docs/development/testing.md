@@ -2,7 +2,7 @@
 
 - **Unit suite (`npm test`):** Vitest tests under `test/unit/`.
 - **Pack suite (`npm run test:pack`):** Bun tests packing the tarball, verifying contents, executable permissions on `bin/mcp.mjs`, zero runtime deps, no upstream payloads and self-contained bundles.
-- **Host suite (`npm run test:host`):** Bun tests running inside a real OpenCode `2.6.4` host against a fake `pe` binary (`test/fixtures/fake-pe.mjs`), checking the declared tools, access rules, dynamic toolset loading, package tools, skills and commands, plus live `pe` `0.2.2` parity when a local binary exists.
+- **Host suite (`npm run test:host`):** Bun tests running inside the embedded OpenCode `2.6.7` host against the synthetic `test/fixtures/fake-pe.mjs` double and pinned synthetic tool list `test/fixtures/live-tools.json`, checking the declared tools, access rules, dynamic toolset loading, unknown tool refusal, effects on denial, scoped previews and exports, skills and commands, plus live `pe` `0.2.2` parity proof against a verified pinned installation. Offline synthetic tests never probe a provider, credential or external host. Live proof tests are marked skipped when no verified pinned installation exists, and a skipped live test is not live proof; set `PSYCHOENGINE_REQUIRE_LIVE_PROOF=1` for the mandatory live-proof path, which fails unless a verified pinned `pe` `0.2.2` installation with matching `distribution.json` is found.
 - **Contract gate (`npx plugin-kit check`):** T0, T1, docs check, forbidden scan, package rules, and bundle check.
 - **Repository standards (`repo-check --local`, the `repo-check` CI job):** README sections and managed header, `AGENTS.md` baseline, CODEOWNERS, workflow pins and runners, and house style.
 
@@ -16,16 +16,28 @@
 | `test/unit/docs-drift.test.ts` | Vitest | docs against the manifest, lockfile, links, nav and errors table |
 | `test/unit/handlers.test.ts` | Vitest | status and report handlers, report building and formatting |
 | `test/unit/lockfile.test.ts` | Vitest | cross-spawn floor and git+https contract resolution |
-| `test/unit/manifest.test.ts` | Vitest | contract manifest validation and method classification |
-| `test/unit/native.test.ts` | Vitest | pin parsing, archive entry safety and target directory verification |
+| `test/unit/manifest.test.ts` | Vitest | v2 contract manifest, pinned expansion, rules and confirmation, tool references |
+| `test/unit/native.test.ts` | Vitest | pin parsing, signed release fixture verification, synthetic signature cases, archive entry safety and target verification |
 | `test/unit/notice.test.ts` | Vitest | NOTICE verbatim licences and upstream attributions |
 | `test/unit/options.test.ts` | Vitest | plugin option validation and defaults |
 | `test/unit/repository-style.test.ts` | Vitest | README sections, package privacy and export usage |
-| `test/unit/server.test.ts` | Vitest | MCP command flags, environment, server registration and spawn verification |
+| `test/unit/script-guard.test.ts` | Vitest | forced questions for `network_listen`, `send`/`share` via `call`, and scripts referencing `network.` or `send`/`share` operations |
+| `test/unit/server.test.ts` | Vitest | MCP command flags, environment, server registration, spawn verification and synthetic warm-cache re-verification |
 | `test/unit/skills.test.ts` | Vitest | skill parsing, budgets and registration |
 | `test/unit/style.test.ts` | Vitest | British English, contractions and dash house style |
 | `test/unit/tui.test.ts` | Vitest | TUI view formatting and keymap commands |
 | `test/pack/pack.test.ts` | Bun | tarball contents, no upstream payloads and self-contained bundles |
-| `test/host/psychoengine.test.ts` | Bun | OpenCode 2.6.4 host, access enforcement, dynamic tools and conflicts |
-| `test/host/live.test.ts` | Bun | live `pe` `0.2.2` MCP parity, toolset notifications and read-only grants |
-| `test/host/skills.test.ts` | Bun | shipped skill registration in OpenCode 2.6.4 |
+| `test/host/psychoengine.test.ts` | Bun | embedded OpenCode 2.6.7 host, account-free setup, access enforcement, unknown tools and conflicts |
+| `test/host/mcp.test.ts` | Bun | synthetic MCP tool list expansion through the plugin wrapper, toolset notifications, request keys, negative keyless, conflict and replay refusals, scoped output paths, preview and denial effects, and Fab acquire through direct and generic call routes with free reads and confirmed import preserved |
+| `test/host/live.test.ts` | Bun | offline fake `pe` toolset parity plus live `pe` `0.2.2` proof for 317 operations and MCP, negative keyless, conflict and replay checks, read-only denial without effect, host read-only denial and warm-cache tamper proof; live tests skip without a verified pinned installation and fail under `PSYCHOENGINE_REQUIRE_LIVE_PROOF=1` |
+| `test/host/skills.test.ts` | Bun | shipped skill registration in OpenCode 2.6.7 |
+
+## Live proof gate
+
+Default CI runs offline unit, pack and synthetic host tests and leaves `capabilities.plugin.host.tested` empty. These tests make no real engine, host, provider or release qualification claim.
+
+Set `PSYCHOENGINE_REQUIRE_LIVE_PROOF=1` to require the live proof suite. It fails unless it finds a local PsychoEngine `0.2.2` installation whose root contains `distribution.json` and matches the pinned target files, executable hash, distribution hash and version in `manifest/psychoengine.json`. Discovery preserves supported nonstandard layouts: `PSYCHOENGINE_BIN`, `ENGINE_HOME`, `PSYCHOENGINE_HOME`, `XDG_DATA_HOME`, the standard home prefix and the pinned install cache.
+
+With a verified installation, the live proof tests check API and MCP parity, keyless refusal, stale-base conflict, identical replay, conflicting replay with a different argument, read-only grant denial with no revision or file effect, host read-only rule denial with no revision effect and a warm-cache tamper proof through `bin/mcp.mjs` using copied pinned files. Without `PSYCHOENGINE_REQUIRE_LIVE_PROOF=1` and without a verified installation, those tests are reported skipped and a skip is not live proof.
+
+The tamper and warm-cache tests in `test/unit/native.test.ts` and `test/unit/server.test.ts` are synthetic only. They cover local hash verification and cache invalidation with synthetic files, not the pinned upstream distribution. A release or other qualification claim therefore requires the explicit live proof run against the real pinned installation and the separately authorised stock host gate. Until those pass, CI stays unqualified and `tested` remains empty.

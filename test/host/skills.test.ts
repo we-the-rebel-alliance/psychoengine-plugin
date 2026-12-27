@@ -4,10 +4,12 @@ import { execFileSync } from "node:child_process"
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
+import { Plugin } from "@opencode/plugin"
 import { parse } from "yaml"
 
 const repo = fileURLToPath(new URL("../../", import.meta.url))
 const bundle = join(repo, "dist", "index.js")
+const fakePe = join(repo, "test", "fixtures", "fake-pe.mjs")
 if (!existsSync(bundle)) execFileSync(process.execPath, [join(repo, "scripts", "build.mjs")], { cwd: repo, stdio: "ignore" })
 
 const root = mkdtempSync(join(repo, "test", ".skills-host-"))
@@ -28,7 +30,7 @@ function frontmatter(text: string): { description: string; content: string } {
   return { description: front.description, content: match[2]!.trim() }
 }
 
-describe("skills in OpenCode 2.6.4", () => {
+describe("skills in OpenCode 2.6.7", () => {
   test("shipped psychoengine skill registers with its description and content", async () => {
     const pkgDir = join(root, "pkg")
     mkdirSync(join(pkgDir, "dist"), { recursive: true })
@@ -47,9 +49,13 @@ describe("skills in OpenCode 2.6.4", () => {
 
     const { OpenCode } = await import("@opencode/sdk")
     const plugin = (await import(pathToFileURL(join(pkgDir, "dist", "index.js")).href)).default
+    const offline = Plugin.define({
+      id: plugin.id,
+      setup: (ctx) => plugin.setup({ ...ctx, options: { path: fakePe, verifyBinary: false } } as never),
+    })
     const host = await OpenCode.create({
-      app: { name: "opencode", version: "2.6.4" },
-      plugins: [plugin],
+      app: { name: "opencode", version: "2.6.7" },
+      plugins: [offline],
       database: { path: join(root, "opencode.db") },
       models: { fetch: false },
       fs: { filewatcher: false },

@@ -10,4 +10,4 @@ PsychoEngine has no shared default scene. Create or open a project, open a sessi
 - Load domains on demand with `toolset.list` and `toolset.load`. Loading a tool never grants access. Direct tool names replace dots with underscores.
 - On a conflict reattach, inspect the head revision and reapply intentionally with a new key. Reuse a request key only for an identical retry.
 
-For gameplay, read `psychoengine_guide` with `gameplay` and inspect `sdk.types`. Gameplay is a separate fixed-step module installed with `script.set`. For lighting, geometry, water, models and packages, read the matching guide topic before building a scene.
+For gameplay, read `psychoengine_guide` with `gameplay` and inspect `sdk.types`. Gameplay is a separate fixed-step module; read the `gameplay` guide for installation. For lighting, geometry, water, models and packages, read the matching guide topic before building a scene.

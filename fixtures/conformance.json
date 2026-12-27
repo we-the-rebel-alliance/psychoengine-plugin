@@ -1,16 +1,15 @@
 {
-  "$comment": "Recorded for @we-the-rebel-alliance/psychoengine-plugin on OpenCode 2.6.4: the status answer an app reads, the namespace line T1 measures, and no bus events.",
+  "$comment": "Recorded for @we-the-rebel-alliance/psychoengine-plugin on OpenCode 2.6.7: the status answer an app reads, the namespace line T1 measures, and no bus events. Every value is synthetic.",
   "plugin": "@we-the-rebel-alliance/psychoengine-plugin",
   "events": {
     "status": {
       "name": "psychoengine",
-      "version": "0.0.1",
+      "version": "0.0.0-beta",
       "host": {
-        "version": "2.6.4",
-        "range": ">=2.5.1 <2.7.0",
-        "tested": [
-          "2.6.4"
-        ]
+        "version": "2.6.7",
+        "range": "2.6.7",
+        "tested": [],
+        "note": "OpenCode 2.6.7 is the supported target for psychoengine, and has not been recorded as tested yet."
       },
       "state": "ready",
       "accounts": [],
@@ -18,5 +17,5 @@
       "nextStep": null
     }
   },
-  "namespace": "Agent-first WebGPU game engine via PsychoEngine: scenes, Psychoscript, previews, film, diagnostics and browser authoring. Load the psychoengine skill first; use psychoengine_call for dotted operations. Not for Blender .blend DCC, Cycles rendering, or offline physics/fluid bakes: use baku."
+  "namespace": "PsychoEngine WebGPU game engine via pe for scenes, Psychoscript, previews, film, diagnostics and browser authoring. Load the psychoengine skill first; use psychoengine_call for dotted operations. Not for Blender .blend DCC, Cycles rendering, or offline physics/fluid bakes: use baku."
 }

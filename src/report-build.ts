@@ -86,7 +86,7 @@ export function buildReport(manifest: Manifest, facts: ReportFacts): Report {
 
   const listed = facts.tools ?? []
   const known = new Set(classifiedNames(manifest))
-  const unknown = manifest.methods["mcp:*"] !== undefined ? [] : listed.filter((tool) => !known.has(tool))
+  const unknown = listed.filter((tool) => !known.has(tool))
   const probe = facts.probe
   const binary: BinaryFacts = {
     ...facts.binary,
@@ -114,11 +114,6 @@ export function buildReport(manifest: Manifest, facts: ReportFacts): Report {
   return { ...status, nextStep: nextStepOf(manifest, status) }
 }
 
-const testedText = (manifest: Manifest) =>
-  manifest.plugin.host.tested.length === 1
-    ? manifest.plugin.host.tested[0]!
-    : `${manifest.plugin.host.tested.slice(0, -1).join(", ")} or ${manifest.plugin.host.tested.at(-1)}`
-
 function nextStepOf(manifest: Manifest, status: Omit<Report, "nextStep">): string {
   const fatal = status.problems.find((problem) => problem.startsWith("OPTIONS_INVALID"))
   if (fatal) return fatal.split(" Next step: ")[1] ?? "Fix the plugin options, then restart OpenCode."
@@ -127,7 +122,7 @@ function nextStepOf(manifest: Manifest, status: Omit<Report, "nextStep">): strin
     return `Your OpenCode config defines mcp.servers.${SERVER_NAME} as ${source.command}, overriding the plugin's entry. Remove it and restart OpenCode, or set the plugin's "path" option.`
   }
   if (status.state === "host_untested") {
-    return `Use OpenCode ${testedText(manifest)}, or set "allowUntestedHost": true to run anyway.`
+    return `Use OpenCode ${manifest.plugin.host.opencode} when you need a tested target; this release is untested and still starts.`
   }
   if (status.state === "not_configured") {
     return status.problems.find((problem) => problem.startsWith("BINARY_MISSING") || problem.startsWith("UNSUPPORTED_PLATFORM"))?.split(" Next step: ")[1] ?? "Run /psychoengine-install, then restart OpenCode."
@@ -147,7 +142,7 @@ function nextStepOf(manifest: Manifest, status: Omit<Report, "nextStep">): strin
     return "WebGPU is unavailable in the provisioned Chromium. Run /psychoengine-doctor and check the GPU driver or browser flags."
   }
   if (status.unknownCount > 0) {
-    return `PsychoEngine lists ${status.unknownCount} tool(s) this plugin does not classify. Update ${PLUGIN_PACKAGE} to a matching release.`
+    return `PsychoEngine lists ${status.unknownCount} tool(s) this plugin does not classify; they ask for confirmation under all and ask-changes and are refused under read-only until reviewed. Update ${PLUGIN_PACKAGE} to a matching release.`
   }
   if (status.unguardedAgents.length) {
     return "Put the default rules shown by /psychoengine-status into each listed agent's permissions."

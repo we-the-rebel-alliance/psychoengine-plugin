@@ -2,7 +2,7 @@ name: ci
 
 # The plugin gate is the organisation's reusable workflow: `plugin` runs the canonical check (lint, typecheck, the
 # committed bundle, the unit suite, `plugin-kit check`, the generated docs check), builds the site, lints the workflows
-# and installs the pushed commit in OpenCode 2.6.4. `suite` runs the tests the reusable does not, because the pack and
+# and installs the pushed commit in OpenCode 2.6.7. `suite` runs the tests the reusable does not, because the pack and
 # host suites need Bun. `brand` guards the repository's own text, and `repo-check` applies the organisation's
 # repository standards. `ci` is the one check the branch rule requires.
 #
@@ -37,7 +37,7 @@ jobs:
     with:
       runner: boxd-public
       install: true
-      opencode-version: "2.6.4"
+      opencode-version: "2.6.7"
 
   suite:
     name: suite

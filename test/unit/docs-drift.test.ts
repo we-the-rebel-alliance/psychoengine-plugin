@@ -22,20 +22,22 @@ interface Manifest {
 const manifest = JSON.parse(read("package.json")) as Manifest
 
 describe("docs drift", () => {
-  test("every page names the tested OpenCode release the manifest lists", () => {
-    const tested = manifest.capabilities?.plugin?.host?.tested ?? []
-    expect(tested.length).toBeGreaterThan(0)
-    for (const name of ["@opencode/plugin", "@opencode/sdk"]) {
-      expect(tested, name).toContain(String(manifest.devDependencies?.[name]))
+  test("every page names the exact supported OpenCode release and keeps tested empty", () => {
+    const host = manifest.capabilities?.plugin?.host
+    expect(host).toEqual({ opencode: "2.6.7", tested: [] })
+    for (const name of ["@opencode/client", "@opencode/plugin", "@opencode/sdk"]) {
+      expect(String(manifest.devDependencies?.[name]), name).toBe("2.6.7")
     }
-    const shapes = [/tested on `?(\d+\.\d+\.\d+)`?/g, /@opencode\/(?:plugin|sdk)`? (\d+\.\d+\.\d+)/g, /(?:installs?|real) OpenCode `?(\d+\.\d+\.\d+)`?/g]
+    const shapes = [/tested on `?(\d+\.\d+\.\d+)`?/g, /@opencode\/(?:client|plugin|sdk)`? (\d+\.\d+\.\d+)/g, /(?:installs?|real) OpenCode `?(\d+\.\d+\.\d+)`?/g, /OpenCode `?(\d+\.\d+\.\d+)`?/g]
     for (const page of pages()) {
       const text = read(page)
       for (const shape of shapes) {
         for (const match of text.matchAll(shape)) {
-          expect(tested, `${page} names OpenCode ${match[1]}`).toContain(match[1] ?? "")
+          expect(match[1], `${page} names OpenCode ${match[1]}`).toBe("2.6.7")
         }
       }
+      expect(text, `${page} keeps the old host range`).not.toContain(">=2.5.1 <2.7.0")
+      expect(text, `${page} keeps the old host pin`).not.toContain("2.6.4")
     }
   })
 
@@ -44,11 +46,11 @@ describe("docs drift", () => {
       readonly packages?: Record<string, { readonly version?: string; readonly resolved?: string }>
     }
     const contract = lock.packages?.["node_modules/@we-the-rebel-alliance/plugin-contract"]
-    expect(contract?.version).toBe("0.0.0-beta")
+    expect(contract?.version).toBe("0.0.0-beta.1")
     expect(contract?.resolved).toBeDefined()
     const commit = /#([0-9a-f]{40})$/.exec(contract?.resolved ?? "")?.[1]
     expect(commit).toBeDefined()
-    expect(String(manifest.devDependencies?.["@we-the-rebel-alliance/plugin-contract"])).toMatch(/#v0\.0\.0-beta$/)
+    expect(String(manifest.devDependencies?.["@we-the-rebel-alliance/plugin-contract"])).toMatch(/#v0\.0\.0-beta\.1$/)
     for (const page of pages()) {
       const text = read(page)
       for (const match of text.matchAll(/plugin-contract`?\s+`?v(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)/g)) {

@@ -1,5 +1,5 @@
 import { ROOT as root } from "./isolate.js"
-import { chmodSync, mkdirSync, readFileSync, rmSync } from "node:fs"
+import { chmodSync, mkdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import type { OpenCodeClient } from "@opencode/client"
@@ -18,8 +18,6 @@ const HOST_VERSION = (JSON.parse(readFileSync(join(SDK, "package.json"), "utf8")
 const fakePath = join(repo, "test", "fixtures", "fake-pe.mjs")
 chmodSync(fakePath, 0o755)
 chmodSync(join(repo, "bin", "mcp.mjs"), 0o755)
-
-export const cleanup = () => rmSync(root, { recursive: true, force: true })
 
 let hosts = 0
 

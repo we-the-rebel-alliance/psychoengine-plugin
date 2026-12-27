@@ -1,6 +1,6 @@
 # Preview and authoring jobs
 
-Use a fresh request key for each new observation. Identical retries can return the original evidence and timings. Run preview work in a session with read and execute grants, plus stage and commit for edits. The preview host needs Unix, Node, Playwright, Chromium with WebGPU and the built player. Not for Blender .blend DCC, Cycles rendering, or offline physics/fluid bakes: use baku.
+Use a fresh request key for each new observation. Identical retries can return the original evidence and timings. Run preview work in a session with read and execute grants, plus stage and commit for edits. The preview host needs Unix, Node, Playwright, Chromium with WebGPU and the built player. Read operations change no state; captures, renders, exports and film previews ask for confirmation before writing. Set the `projectRoot` option to confine project paths, and keep output paths inside the project. Not for Blender .blend DCC, Cycles rendering, or offline physics/fluid bakes: use baku.
 
 ## Capture
 
@@ -38,7 +38,7 @@ Use `await render.compare(before,after)` for equal-size images. A fail verdict r
 
 Use `maxSteps`, `heapMiB` and `timeoutMs`. Script execution uses thread CPU time. The host also checks elapsed time before each call. An in-flight host call has its own deadline. Keep source within 128 KiB, each call under 1 MiB, total host results within 8 MiB and at most 128 calls. Inspect usage and subtract `hostLines` from error line numbers. Gameplay limits are independent.
 
-Submit long scripts with `script.submit`, then poll `job.status` and wait with `job.wait`. Use `await checkpoint(25,{next:4})` in submitted scripts and store a small JSON cursor within 64 KiB. Poll `progress.checkpoint`, then read `result.result` and `result.previews` on success. Repeat `job.wait` if the job is still running. Cancel with `job.cancel` and release its lease. Resume from `progress.checkpoint` or `error.lastProgress.checkpoint` by passing the cursor as input to a new submission and reading `ctx.input`. Verify committed edits before resuming.
+Submit long scripts with `script.submit`, then poll the job with the `psychoengine_job_status` tool after loading the `job` domain or by passing operation `"job.status"` to `psychoengine_call`, and wait with `psychoengine_job_wait` or operation `"job.wait"`. Use `await checkpoint(25,{next:4})` in submitted scripts and store a small JSON cursor within 64 KiB. Poll `progress.checkpoint`, then read `result.result` and `result.previews` on success. Repeat `psychoengine_job_wait` if the job is still running. Cancel with `psychoengine_job_cancel` or operation `"job.cancel"` and release its lease. Resume from `progress.checkpoint` or `error.lastProgress.checkpoint` by passing the cursor as input to a new submission and reading `ctx.input`. Verify committed edits before resuming.
 
 ## Inspect a synchronised frame
 
