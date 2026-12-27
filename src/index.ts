@@ -104,7 +104,7 @@ function createVendorCallClassifier(source: Manifest = manifest) {
           const cls = maps.byOperation.get(rawName.toLowerCase())
           if (cls !== undefined) {
             if (FORCED_CLASSES.has(cls)) return { class: cls, forced: true }
-            if (cls !== "read") return { class: cls }
+            return { class: cls }
           }
         }
       }

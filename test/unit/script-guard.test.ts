@@ -30,14 +30,14 @@ interface WrappedTool {
   ) => Promise<unknown>
 }
 
-function makeHostContext(tools: WrappedTool[]) {
+function makeHostContext(tools: WrappedTool[], access: "all" | "ask-changes" | "read-only" = "all") {
   const agents = [{ id: "build", permissions: [{ action: "*", resource: "*", effect: "allow" }] as PermissionRule[] }]
   const evaluateHooks: Array<(event: EvalEvent) => void | Promise<void>> = []
   const asks: Array<{ action: string; metadata?: Record<string, unknown> | undefined }> = []
   let nextCall = 0
 
   const context = {
-    options: { access: "all" },
+    options: { access },
     app: { name: "OpenCode", version: "2.6.7" },
     agent: {
       async list() {
@@ -190,10 +190,12 @@ describe("MCP guard integration with register", () => {
       await invoke("psychoengine_call", { name: "scene.query", args: {} })
       expect(asks.length).toBe(beforeReadCall)
 
-      // Ordinary script follows allow * (0 questions).
+      // Plain script_run still forces a fresh question because script_run is class admin.
       const beforePlainScript = asks.length
       await invoke("psychoengine_script_run", { source: 'await call("scene.query", {})' })
-      expect(asks.length).toBe(beforePlainScript)
+      expect(asks.length).toBe(beforePlainScript + 1)
+      expect(asks[beforePlainScript]?.action).toBe("psychoengine_script_run")
+      expect(asks[beforePlainScript]?.metadata?.["required"]).toBe(true)
 
       // Script referencing network. (upper/lower case) forces a fresh question and explains why.
       const beforeNetScript = asks.length
@@ -224,6 +226,77 @@ describe("MCP guard integration with register", () => {
       expect(executed.length).toBe(10)
     } finally {
       await reasonHook.dispose()
+      await registration.dispose()
+    }
+  })
+
+  test("classifies known read operations through call as read while keeping unknown, sensitive, and mutating calls strict", async () => {
+    expect(classifyVendorCall("call", { name: "scene.query", args: {} })).toEqual({ class: "read" })
+    expect(classifyVendorCall("call", { name: "FAB.CREDITS", args: {} })).toEqual({ class: "read" })
+    expect(classifyVendorCall("call", { name: "example.unknown", args: {} })).toBeUndefined()
+    expect(classifyVendorCall("call", { args: {} })).toBeUndefined()
+    expect(classifyVendorCall("call", null)).toBeUndefined()
+    expect(classifyVendorCall("call", { name: "script.run", args: { source: 'await call("scene.query", {})' } })).toEqual({
+      class: "admin",
+    })
+    expect(classifyVendorCall("call", { name: "script.run", args: { source: 'await call("network.listen", {})' } })).toEqual({
+      class: "share",
+      forced: true,
+    })
+    expect(classifyVendorCall("call", { name: "script.submit", args: { source: 'await call("fab.acquire", {})' } })).toEqual({
+      class: "share",
+      forced: true,
+    })
+    expect(classifyVendorCall("call", { name: "scene.patch", args: {} })).toEqual({ class: "write" })
+    expect(classifyVendorCall("call", { name: "plugin.remove", args: {} })).toEqual({ class: "delete" })
+
+    const executed: string[] = []
+    const { context, invoke, asks } = makeHostContext(
+      [
+        {
+          id: "psychoengine_call",
+          execute: async () => {
+            executed.push("psychoengine_call")
+            return { ok: true }
+          },
+        },
+      ],
+      "ask-changes",
+    )
+
+    const handlers = createHandlers({
+      manifest,
+      version: packageVersion,
+      hostVersion: "2.6.7",
+      report: async () => ({}) as never,
+    })
+    const registration = await register(context, manifest, handlers, {
+      localMachine: true,
+      telemetry: { version: packageVersion },
+      classifyMcpCall: classifyVendorCall,
+    })
+
+    try {
+      await invoke("psychoengine_call", { name: "scene.query", args: {} })
+      await invoke("psychoengine_call", { name: "fab.credits", args: {} })
+      expect(asks.length).toBe(0)
+
+      for (const input of [
+        { name: "example.unknown", args: {} },
+        { name: "script.run", args: { source: 'await call("network.listen", {})' } },
+        { name: "script.run", args: { source: 'await call("scene.query", {})' } },
+        { name: "scene.patch", args: {} },
+        { name: "plugin.remove", args: {} },
+      ]) {
+        const before = asks.length
+        await invoke("psychoengine_call", input)
+        expect(asks.length, String(input.name)).toBe(before + 1)
+        expect(asks[before]?.action, String(input.name)).toBe("psychoengine_call")
+        expect(asks[before]?.metadata?.["required"], String(input.name)).toBe(true)
+      }
+
+      expect(executed.length).toBe(7)
+    } finally {
       await registration.dispose()
     }
   })

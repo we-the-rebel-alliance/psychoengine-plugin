@@ -50,7 +50,7 @@ describe("handlers and report", () => {
     const report = sampleReport()
     const handlers = createHandlers({
       manifest,
-      version: "0.0.0-beta.1",
+      version: "0.0.0-beta.2",
       hostVersion: "2.6.7",
       report: async () => report,
     })
@@ -128,7 +128,7 @@ describe("handlers and report", () => {
     expect(classifyVendorCall("call", { name: "plugin.package.publish", args: {}, session: "s" })).toEqual({ class: "share", forced: true })
     expect(classifyVendorCall("call", { name: "publish.plan", args: {}, session: "s" })).toEqual({ class: "send", forced: true })
     expect(classifyVendorCall("call", { name: "fab.import", args: {} })).toEqual({ class: "write" })
-    expect(classifyVendorCall("call", { name: "scene.query", args: {} })).toBeUndefined()
+    expect(classifyVendorCall("call", { name: "scene.query", args: {} })).toEqual({ class: "read" })
     expect(classifyVendorCall("scene_patch", {})).toBeUndefined()
     expect(classifyVendorCall("call", { name: "script.run", args: { source: 'await call("network.listen", {})' } })).toEqual({ class: "share", forced: true })
     expect(classifyVendorCall("call", { name: "script.submit", args: { source: "return 1" } })).toEqual({ class: "admin" })

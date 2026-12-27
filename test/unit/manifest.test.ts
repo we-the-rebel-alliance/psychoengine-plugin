@@ -36,7 +36,7 @@ describe("manifest", () => {
     expect(manifest.actions).toEqual([])
     expect(manifest.events).toEqual({})
     expect(manifest.toolList).toBeUndefined()
-    expect(pkg.version).toBe("0.0.0-beta.1")
+    expect(pkg.version).toBe("0.0.0-beta.2")
   })
 
   test("declares every upstream egress host and the plugin options", () => {
@@ -137,7 +137,7 @@ describe("manifest", () => {
     expect(new Set(mcpNames).size).toBe(mcpNames.length)
   })
 
-  test("follows local rules under allow *, forces share and send, and declares no wildcard rule", () => {
+  test("follows local rules for write and export, forces send, share, delete and admin, and declares no wildcard rule", () => {
     expect(manifest.plugin.localMachine).toBe(true)
     for (const level of ["all", "ask-changes"] as const) {
       const rules = rulesFor(manifest, level)
@@ -146,10 +146,10 @@ describe("manifest", () => {
       for (const tool of ["guide", "search", "describe", "scene_query", "scene_plan", "project_validate", "film_preflight", "view_compare"]) {
         expect(evaluate(rules as never, `psychoengine_${tool}`, "*"), `${level} ${tool}`).toBe("allow")
       }
-      for (const tool of ["scene_patch", "render_capture", "export_web", "session_close", "plugin_remove", "script_run", "native_run", "call", "session_open", "toolset_load", "fab_import"]) {
+      for (const tool of ["scene_patch", "render_capture", "export_web", "session_open", "toolset_load", "fab_import"]) {
         expect(evaluate(rules as never, `psychoengine_${tool}`, "*"), `${level} ${tool}`).toBe(level === "all" ? "allow" : "ask")
       }
-      for (const tool of ["publish_plan", "plugin_package_publish", "fab_acquire", "network_listen"]) {
+      for (const tool of ["publish_plan", "plugin_package_publish", "fab_acquire", "network_listen", "session_close", "plugin_remove", "script_run", "script_submit", "native_run", "call"]) {
         expect(evaluate(rules as never, `psychoengine_${tool}`, "*"), `${level} ${tool}`).toBe("ask")
       }
       for (const tool of ["fab_credits", "fab_inspect", "fab_search"]) {
