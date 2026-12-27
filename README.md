@@ -52,36 +52,36 @@ An unofficial plugin. It is not affiliated with OpenCode or the PsychoEngine aut
 - **Wires PsychoEngine into OpenCode.** Registers the `psychoengine` MCP server over stdio (`pe mcp`) with `guide`, `search`, `describe`, `session_open`, `session_list`, `session_attach`, `script_run` and the generic `call` dispatcher over all 317 operations listed by `pe api` in `0.2.2`.
 - **Pins and verifies the external runtime.** `manifest/psychoengine.json` pins PsychoEngine `0.2.2` for `darwin-arm64`, `darwin-x64`, `linux-x64-gnu` and `win32-x64` by release signature, archive SHA-256 and the extracted hashes of `bin/pe`, `distribution.json` and the core player files. `bin/mcp.mjs` re-verifies `bin/pe`, `distribution.json` and `player_bg.wasm` at every spawn.
 - **Keeps payloads out of git and npm.** No upstream binary, Wasm payload or browser runtime is committed or packed. Runtime downloads go to a user cache and are verified before use.
-- **Applies truthful contract access rules.** Every registry operation has a class, so `access: "all" | "ask-changes" | "read-only"` is enforceable. PsychoEngine opts into `plugin.localMachine: true`, so under `all` ordinary local work follows the person's own permission rules, while the share-class `network_listen`, `plugin_package_publish` and `fab_acquire` and send-class `publish_plan` force a fresh question both directly and through `psychoengine_call`. Scripts containing `network.` or a `send`/`share` operation name (case-insensitively) also force a fresh question stating why; other scripts follow the person's own rules. Under `ask-changes` every non-read method asks and under `read-only` it is refused. `mcp:fab_acquire` is `share` with `effect: "ask"` and a `classifyMcpCall` forced question every time because Fab credit pricing, spend bounds, measured usage and licence authority are unverified. `fab.credits` stays a read-only `read` with no claimed charge or credit price. `call` and `script_run` are `admin` and never `read`. Under `read-only`, `pe mcp` receives `--grants read` and curated direct domains `scene,project,schema`. Tools outside the pinned concrete expansion are reported as unknown; the contract guard asks for confirmation under `all` and `ask-changes` and refuses them under `read-only` until reviewed.
+- **Applies truthful contract access rules.** Every registry operation has a class, so `access: "all" | "ask-changes" | "read-only"` is enforceable. Under `all`, `write` and `export` tools follow the person's own permission rules, while `send`, `share`, `delete` and `admin` tools (including `network_listen`, `plugin_package_publish`, `fab_acquire`, `publish_plan`, `session_close`, `plugin_remove`, `script_run`, `script_submit`, `native_run` and `call`) force a fresh question. Scripts containing `network.` or a `send`/`share` operation name (case-insensitively) also force a fresh question stating why. Under `ask-changes` every non-read method asks and under `read-only` it is refused. `mcp:fab_acquire` is `share` with `effect: "ask"` and a `classifyMcpCall` forced question every time because Fab credit pricing, spend bounds, measured usage and licence authority are unverified. `fab.credits` stays a read-only `read` with no claimed charge or credit price. `call` and `script_run` are `admin` and never `read`. Under `read-only`, `pe mcp` receives `--grants read` and curated direct domains `scene,project,schema`. Tools outside the pinned concrete expansion are reported as unknown; the contract guard asks for confirmation under `all` and `ask-changes` and refuses them under `read-only` until reviewed.
 - **Reports live diagnostics.** `status` answers the contract `STATUS_SCHEMA`; `report`, `/psychoengine-status`, `/psychoengine-doctor`, `/psychoengine-install`, `/psychoengine-browser-install` and the `/psychoengine` TUI dialogue surface `pe doctor` (`inventory.verified`, `player.ready`, `skillReady`), `pe browser status` (Node, Playwright, Chromium) and WebGPU availability.
 
 ## Contract
 
 - **For:** driving PsychoEngine WebGPU game projects from OpenCode through `pe mcp`: scenes, Psychoscript, previews, film, diagnostics, browser authoring and background jobs.
 - **Not for:** Blender .blend DCC, Cycles rendering, or offline physics/fluid bakes: use baku.
-- **Publishes:** on each `v<version>` tag, a GitHub Release containing the packed npm tarball `we-the-rebel-alliance-psychoengine-plugin-<version>.tgz`, `conformance.json`, and `SHA256SUMS`. `v0.0.0-beta.1` is a beta release for OpenCode 2.6.7.
-- **Consumes:** `@we-the-rebel-alliance/plugin-contract` `v0.0.0-beta.2`, `@opencode/plugin` `2.6.7`, and upstream `JackShort/PsychoEngine` `0.2.2` (`MIT`, pinned by signature and SHA-256 in `manifest/psychoengine.json`).
+- **Publishes:** on each `v<version>` tag, a GitHub Release containing the packed npm tarball `we-the-rebel-alliance-psychoengine-plugin-<version>.tgz`, `conformance.json`, and `SHA256SUMS`. `v0.0.0-beta.2` is a beta release for OpenCode 2.6.7.
+- **Consumes:** `@we-the-rebel-alliance/plugin-contract` `v0.0.0-beta.3`, `@opencode/plugin` `2.6.7`, and upstream `JackShort/PsychoEngine` `0.2.2` (`MIT`, pinned by signature and SHA-256 in `manifest/psychoengine.json`).
 - **Run by:** OpenCode `2.6.7`, installed from a GitHub Release tag. Another version starts, and `status` reports it as untested.
 
 ### Connection display
 
 Hosts can load `./package.json` and `./presentation.v1.json` from the installed package without starting the plugin.
 Use `./icon.svg`, `./icon-128.png` or `./icon-256.png` for the plugin. Supply your own product name, logo and theme through
-[the presentation API](https://github.com/we-the-rebel-alliance/plugin-contract/blob/v0.0.0-beta.2/docs/reference/presentation.md).
+[the presentation API](https://github.com/we-the-rebel-alliance/plugin-contract/blob/v0.0.0-beta.3/docs/reference/presentation.md).
 This plugin declares no separate account flow. Check service and local prerequisites before showing it as ready.
 
 ## Highlights
 
 - Verified release signature, archive digests and archive entry safety in `scripts/pin.mjs`.
 - Spawn-time SHA-256 verification of `bin/pe`, `distribution.json` and `player_bg.wasm`, or reuse of a verified matching install.
-- Truthful access rules for all 318 concrete MCP tools (317 operations plus `call`): under `all`, ordinary local work follows the person's own rules while `send` and `share` operations (`network_listen`, `fab_acquire`, `plugin_package_publish`, `publish_plan`), `call` invoking them, and scripts referencing `network.` or a `send`/`share` operation force a fresh question; non-read tools ask under `ask-changes` and are refused under `read-only`, with confirmation for unclassified tools under `all` and `ask-changes` and refusal under `read-only`, and `--grants read` defence in depth at `read-only`.
+- Truthful access rules for all 318 concrete MCP tools (317 operations plus `call`): under `all`, `write` and `export` follow the person's own rules while `send`, `share`, `delete` and `admin` operations force a fresh question; non-read tools ask under `ask-changes` and are refused under `read-only`, with confirmation for unclassified tools under `all` and `ask-changes` and refusal under `read-only`, and `--grants read` defence in depth at `read-only`.
 - Diagnostic commands and TUI showing `pe doctor`, browser components and a live WebGPU probe.
 - Zero accounts, zero runtime npm dependencies, self-contained `dist/index.js` and `dist/tui.js`.
 
 ## 30-second start
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/psychoengine-plugin#v0.0.0-beta.1
+opencode plugin add github:we-the-rebel-alliance/psychoengine-plugin#v0.0.0-beta.2
 opencode
 ```
 

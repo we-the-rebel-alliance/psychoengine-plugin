@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.0.0-beta.2 (2026-12-27)
+
+- **Contract:** moves to `plugin-contract` v0.0.0-beta.3, commit `adf52f959f68bab604d8a28c457f7d60a1517986`.
+- Classify known read-only operations invoked through `psychoengine_call` as `read`; keep unknown operations, missing names, scripts, writes, exports, deletes, sends and shares at their stricter classes.
+- Pin the shared release workflow in `.github/workflows/release.yml` to commit `676c58ee37ae4d3661ffca68150f37bfe84adabc`.
+
 ## 0.0.0-beta.1 (2026-12-27)
 
 - **Contract:** moves to `plugin-contract` v0.0.0-beta.2, commit `e6eb2d0715665d27fbe5f921171c5de224d2c3bd`.
