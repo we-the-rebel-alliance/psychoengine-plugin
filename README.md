@@ -59,15 +59,15 @@ An unofficial plugin. It is not affiliated with OpenCode or the PsychoEngine aut
 
 - **For:** driving PsychoEngine WebGPU game projects from OpenCode through `pe mcp`: scenes, Psychoscript, previews, film, diagnostics, browser authoring and background jobs.
 - **Not for:** Blender .blend DCC, Cycles rendering, or offline physics/fluid bakes: use baku.
-- **Publishes:** on each `v<version>` tag, a GitHub Release containing the packed npm tarball `we-the-rebel-alliance-psychoengine-plugin-<version>.tgz`, `conformance.json`, and `SHA256SUMS`. `v0.0.0-beta` is a beta release for OpenCode 2.6.7.
-- **Consumes:** `@we-the-rebel-alliance/plugin-contract` `v0.0.0-beta.1`, `@opencode/plugin` `2.6.7`, and upstream `JackShort/PsychoEngine` `0.2.2` (`MIT`, pinned by signature and SHA-256 in `manifest/psychoengine.json`).
+- **Publishes:** on each `v<version>` tag, a GitHub Release containing the packed npm tarball `we-the-rebel-alliance-psychoengine-plugin-<version>.tgz`, `conformance.json`, and `SHA256SUMS`. `v0.0.0-beta.1` is a beta release for OpenCode 2.6.7.
+- **Consumes:** `@we-the-rebel-alliance/plugin-contract` `v0.0.0-beta.2`, `@opencode/plugin` `2.6.7`, and upstream `JackShort/PsychoEngine` `0.2.2` (`MIT`, pinned by signature and SHA-256 in `manifest/psychoengine.json`).
 - **Run by:** OpenCode `2.6.7`, installed from a GitHub Release tag. Another version starts, and `status` reports it as untested.
 
 ### Connection display
 
 Hosts can load `./package.json` and `./presentation.v1.json` from the installed package without starting the plugin.
 Use `./icon.svg`, `./icon-128.png` or `./icon-256.png` for the plugin. Supply your own product name, logo and theme through
-[the presentation API](https://github.com/we-the-rebel-alliance/plugin-contract/blob/v0.0.0-beta.1/docs/reference/presentation.md).
+[the presentation API](https://github.com/we-the-rebel-alliance/plugin-contract/blob/v0.0.0-beta.2/docs/reference/presentation.md).
 This plugin declares no separate account flow. Check service and local prerequisites before showing it as ready.
 
 ## Highlights
@@ -81,11 +81,11 @@ This plugin declares no separate account flow. Check service and local prerequis
 ## 30-second start
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/psychoengine-plugin#v0.0.0-beta
+opencode plugin add github:we-the-rebel-alliance/psychoengine-plugin#v0.0.0-beta.1
 opencode
 ```
 
-Run `/psychoengine-status` to inspect your setup. Under `access: "all"`, the plugin reuses a matching verified `pe` `0.2.2` or downloads and verifies the pinned release on first start. Under `ask-changes` or `read-only`, run `/psychoengine-install`. Run `/psychoengine-browser-install` when you need browser captures. PsychoEngine is local and account-free: there is no provider sign-in, and the plugin never asks for credentials.
+Run `/psychoengine-status` to inspect your setup. Node is not needed: the plugin uses Node on `PATH` when available, and otherwise starts its MCP wrapper with OpenCode's own runtime. Under `access: "all"`, the plugin reuses a matching verified `pe` `0.2.2` or downloads and verifies the pinned release on first start. Under `ask-changes` or `read-only`, run `/psychoengine-install`. Run `/psychoengine-browser-install` when you need browser captures. PsychoEngine is local and account-free: there is no provider sign-in, and the plugin never asks for credentials.
 
 ## Documentation
 

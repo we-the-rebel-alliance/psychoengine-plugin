@@ -93,6 +93,18 @@ export function buildReport(manifest: Manifest, facts: ReportFacts): Report {
     version: probe?.version ?? facts.binary.version,
     tested: probe?.tested ?? (facts.binary.source === "package" && facts.binary.version === PINNED_VERSION),
   }
+  const serverProblems: string[] = []
+  if (facts.server?.status === "failed") {
+    const detail = shortReason(facts.server.error ?? "unknown error") ?? "unknown error"
+    serverProblems.push(`SERVER_NOT_REGISTERED: the ${SERVER_NAME} MCP server failed (${detail}). Next step: Run /psychoengine-doctor and fix the first failed check.`)
+  } else if (facts.server?.status === "pending") {
+    serverProblems.push("the server is still connecting")
+  } else if (facts.server?.status === "disabled") {
+    serverProblems.push(`the ${SERVER_NAME} MCP server is disabled`)
+  } else if (facts.server?.status === "needs_auth") {
+    serverProblems.push("PsychoEngine needs a sign-in.")
+  }
+
   const live: LiveFacts = facts.live ?? { doctor: defaultDoctor(), browser: defaultBrowser() }
   const status: Omit<Report, "nextStep"> = {
     version: VERSION,
@@ -109,7 +121,7 @@ export function buildReport(manifest: Manifest, facts: ReportFacts): Report {
     unguardedAgents: [...facts.unguardedAgents],
     access: accessCounts(manifest, facts.level),
     accessMode: facts.level,
-    problems: [...new Set([...(facts.binaryProblem ? [facts.binaryProblem] : []), ...(facts.problems ?? [])])],
+    problems: [...new Set([...(facts.binaryProblem ? [facts.binaryProblem] : []), ...serverProblems, ...(facts.problems ?? [])])],
   }
   return { ...status, nextStep: nextStepOf(manifest, status) }
 }
@@ -125,11 +137,17 @@ function nextStepOf(manifest: Manifest, status: Omit<Report, "nextStep">): strin
     return `Use OpenCode ${manifest.plugin.host.opencode} when you need a tested target; this release is untested and still starts.`
   }
   if (status.state === "not_configured") {
+    const unregistered = status.problems.find((problem) => problem.startsWith("SERVER_NOT_REGISTERED: "))
+    if (unregistered) return unregistered.slice("SERVER_NOT_REGISTERED: ".length)
     return status.problems.find((problem) => problem.startsWith("BINARY_MISSING") || problem.startsWith("UNSUPPORTED_PLATFORM"))?.split(" Next step: ")[1] ?? "Run /psychoengine-install, then restart OpenCode."
   }
-  if (status.state === "failed") return status.problems[0]?.split(" Next step: ")[1] ?? "Run /psychoengine-doctor and fix the first failed check."
+  if (status.state === "failed") {
+    return status.error
+      ? `the ${SERVER_NAME} MCP server failed (${status.error.length > 95 ? `${status.error.slice(0, 94)}…` : status.error}). Run /psychoengine-doctor.`
+      : (status.problems[0]?.split(" Next step: ")[1] ?? "Run /psychoengine-doctor and fix the first failed check.")
+  }
   if (status.state === "disabled") return `The ${SERVER_NAME} MCP server is disabled. Enable it in /mcps or remove "disabled": true.`
-  if (status.state === "connecting") return "PsychoEngine is still connecting. Run /psychoengine-status again in a few seconds."
+  if (status.state === "connecting") return `Ask again in a few seconds; if this stays, check whether another plugin removes the ${SERVER_NAME} server.`
   if (status.binary.source === "option" && status.binary.version !== null && !status.binary.tested) {
     return `The binary at ${status.binary.path} is pe ${status.binary.version}, not the pinned ${PINNED_VERSION}. Remove "path" to use the pinned release.`
   }
@@ -168,12 +186,17 @@ export async function readReport(
 ): Promise<Report> {
   const [servers, tools, live] = await Promise.all([ctx.mcp.list(), ctx.tool.list(), facts.live()])
   const server = servers.data.find((entry) => entry.name === SERVER_NAME)
+  // OpenCode lists a registered server a moment after the start: until then it is still connecting.
+  const waiting =
+    facts.binary.path !== null &&
+    facts.source?.type !== "conflict" &&
+    !(facts.problems ?? []).some((problem) => problem.startsWith("SERVER_NOT_REGISTERED"))
   const extraProblems = [...(facts.problems ?? [])]
   if (live.doctor.reason !== null) extraProblems.push(`DOCTOR_FAILED: ${shortReason(live.doctor.reason) ?? "pe doctor failed"}.`)
   if (live.browser.reason !== null) extraProblems.push(`BROWSER_UNAVAILABLE: ${shortReason(live.browser.reason) ?? "pe browser status failed"}.`)
   return buildReport(manifest, {
     ...facts,
-    ...(server ? { server: server.status } : {}),
+    ...(server ? { server: server.status } : waiting ? { server: { status: "pending" as const } } : {}),
     live: { doctor: live.doctor, browser: browserFacts(live.browser) },
     ...(extraProblems.length ? { problems: extraProblems } : {}),
     tools: tools.filter((tool) => tool.options?.namespace === SERVER_NAME).map((tool) => tool.name),

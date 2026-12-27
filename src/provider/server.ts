@@ -6,6 +6,7 @@ import type { Options } from "../options.js"
 import { packageRoot } from "../package.js"
 import { reasonOf } from "../redact.js"
 import type { BinaryInfo } from "./binary.js"
+import { resolveScriptRuntime, type RuntimeDeps } from "./runtime.js"
 
 const wrapperPath = () => join(packageRoot, "bin", "mcp.mjs")
 
@@ -34,6 +35,22 @@ export function engineEnvironment(options: Pick<Options, "stateDir" | "browserCa
     ...(root ? { ENGINE_HOME: root } : {}),
     ...(options.stateDir !== undefined ? { ENGINE_STATE: options.stateDir } : {}),
     ...(options.browserCacheDir !== undefined ? { PSYCHOENGINE_BROWSER_CACHE: options.browserCacheDir } : {}),
+  }
+}
+
+export function resolveServerEntry(
+  info: BinaryInfo,
+  options: Options,
+  access: AccessLevel,
+  root?: string | null,
+  deps?: RuntimeDeps,
+): { readonly command: readonly string[]; readonly environment: Record<string, string> } | undefined {
+  const [, ...args] = serverCommand(info, options, access)
+  const runtime = resolveScriptRuntime(wrapperPath(), args, deps)
+  if (runtime === undefined) return undefined
+  return {
+    command: runtime.command,
+    environment: { ...engineEnvironment(options, root), ...runtime.environment },
   }
 }
 

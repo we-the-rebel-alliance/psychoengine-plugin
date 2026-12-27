@@ -5,7 +5,9 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { describe, expect, test } from "vitest"
-import { engineEnvironment, registerServer, serverCommand, type ServerSource } from "../../src/provider/server.js"
+import { devNull } from "node:os"
+import { resolveScriptRuntime } from "../../src/provider/runtime.js"
+import { engineEnvironment, registerServer, resolveServerEntry, serverCommand, type ServerSource } from "../../src/provider/server.js"
 import type { BinaryInfo } from "../../src/provider/binary.js"
 
 const repo = fileURLToPath(new URL("../../", import.meta.url))
@@ -131,6 +133,82 @@ describe("MCP server command and environment", () => {
     })
     expect(recorded?.type).toBe("conflict")
   })
+
+  test("selects PATH node when usable, falls back to execPath, and refuses when neither works", () => {
+    const bunFlags = [`--config=${devNull}`, "--no-env-file", "--no-install"]
+    const noPathNode = () => ({ status: null, stdout: "" })
+
+    expect(
+      resolveScriptRuntime("/pkg/bin/mcp.mjs", ["/bin/pe", "mcp"], {
+        probe: (cmd) => (cmd === "node" ? { status: 0, stdout: "22.12.0\n" } : { status: 1, stdout: "" }),
+      }),
+    ).toEqual({ command: ["/pkg/bin/mcp.mjs", "/bin/pe", "mcp"], environment: {} })
+
+    expect(
+      resolveScriptRuntime("/pkg/bin/mcp.mjs", ["/bin/pe", "mcp"], {
+        execPath: "/opt/node/bin/node",
+        probe: noPathNode,
+      }),
+    ).toEqual({ command: ["/opt/node/bin/node", "/pkg/bin/mcp.mjs", "/bin/pe", "mcp"], environment: {} })
+
+    expect(
+      resolveScriptRuntime("/pkg/bin/mcp.mjs", ["/bin/pe", "mcp"], {
+        execPath: "/opt/bun/bin/bun",
+        probe: noPathNode,
+      }),
+    ).toEqual({ command: ["/opt/bun/bin/bun", ...bunFlags, "/pkg/bin/mcp.mjs", "/bin/pe", "mcp"], environment: {} })
+
+    expect(
+      resolveScriptRuntime("/pkg/bin/mcp.mjs", ["/bin/pe", "mcp"], {
+        execPath: "/usr/local/bin/opencode",
+        probe: noPathNode,
+      }),
+    ).toEqual({
+      command: ["/usr/local/bin/opencode", ...bunFlags, "/pkg/bin/mcp.mjs", "/bin/pe", "mcp"],
+      environment: { BUN_BE_BUN: "1" },
+    })
+
+    // After an update in place the new program at the same path is used.
+    expect(
+      resolveScriptRuntime("/pkg/bin/mcp.mjs", [], { execPath: "/usr/local/bin/opencode (deleted)", probe: noPathNode })?.command[0],
+    ).toBe("/usr/local/bin/opencode")
+
+    expect(
+      resolveScriptRuntime("/pkg/bin/mcp.mjs", ["/bin/pe", "mcp"], {
+        execPath: "/usr/bin/false",
+        probe: noPathNode,
+      }),
+    ).toBeUndefined()
+
+    const entry = resolveServerEntry(
+      { path: "/bin/pe", root: "/cache/root", version: "0.2.2", source: "package", verified: true, platform: "linux-x64", supported: true, tested: true },
+      { verifyBinary: true, allowUntestedHost: false, access: "all", noOutputSchema: false },
+      "all",
+      "/cache/root",
+      { execPath: "/usr/local/bin/opencode", probe: noPathNode },
+    )
+    expect(entry?.environment).toEqual({ ENGINE_HOME: "/cache/root", BUN_BE_BUN: "1" })
+    expect(entry?.command.slice(0, 4)).toEqual(["/usr/local/bin/opencode", ...bunFlags])
+  })
+
+  test.skipIf(process.platform === "win32")("a node that hangs does not hold OpenCode, and a project's node is not probed", () => {
+    const dir = mkdtempSync(join(tmpdir(), "pe-shim-"))
+    const cwd = process.cwd()
+    try {
+      writeFileSync(join(dir, "node"), `#!/bin/sh\ntouch "${join(dir, "ran")}"\ntrap "" TERM\nfor i in 1 2 3 4 5 6 7 8; do sleep 1; done\n`)
+      chmodSync(join(dir, "node"), 0o755)
+      const started = Date.now()
+      expect(resolveScriptRuntime("/s.mjs", [], { env: { PATH: `${dir}:/usr/bin:/bin` }, execPath: "/x/opencode" })?.command[0]).toBe("/x/opencode")
+      expect(Date.now() - started).toBeLessThan(4_000)
+      rmSync(join(dir, "ran"))
+      process.chdir(dir)
+      resolveScriptRuntime("/s.mjs", [], { env: { PATH: ".:/nonexistent" }, execPath: "/x/opencode" })
+      expect(existsSync(join(dir, "ran"))).toBe(false)
+    } finally {
+      process.chdir(cwd)
+      rmSync(dir, { recursive: true, force: true })
+    }
+  }, 10_000)
 })
 
 describe("bin/mcp.mjs spawn verification", () => {

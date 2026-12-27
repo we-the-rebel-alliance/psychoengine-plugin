@@ -145,9 +145,12 @@ if (pinnedPe !== undefined && pinnedDistribution !== undefined && pinnedPlayer !
   verifyFile(join(root, "target", "client", "player_bg.wasm"), pinnedPlayer, "player_bg.wasm")
 }
 
+const childEnv = { ...process.env }
+delete childEnv.BUN_BE_BUN
+
 const child = spawn(binary, args.length ? args : ["mcp"], {
   stdio: ["pipe", "inherit", "inherit"],
-  env: { ...process.env },
+  env: childEnv,
 })
 
 function handleLine(line) {

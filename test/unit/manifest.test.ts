@@ -36,7 +36,7 @@ describe("manifest", () => {
     expect(manifest.actions).toEqual([])
     expect(manifest.events).toEqual({})
     expect(manifest.toolList).toBeUndefined()
-    expect(pkg.version).toBe("0.0.0-beta")
+    expect(pkg.version).toBe("0.0.0-beta.1")
   })
 
   test("declares every upstream egress host and the plugin options", () => {
