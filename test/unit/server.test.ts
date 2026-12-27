@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto"
 import { execFileSync } from "node:child_process"
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -156,9 +156,13 @@ describe("bin/mcp.mjs spawn verification", () => {
     }
   }
 
-  function run(args: string[]): { status: number; stdout: string; stderr: string } {
+  function run(args: string[], env: Record<string, string> = {}): { status: number; stdout: string; stderr: string } {
     try {
-      const stdout = execFileSync(process.execPath, [join(repo, "bin", "mcp.mjs"), ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] })
+      const stdout = execFileSync(process.execPath, [join(repo, "bin", "mcp.mjs"), ...args], {
+        encoding: "utf8",
+        env: { ...process.env, ...env },
+        stdio: ["ignore", "pipe", "pipe"],
+      })
       return { status: 0, stdout, stderr: "" }
     } catch (error) {
       const failure = error as { status?: number; stdout?: string; stderr?: string }
@@ -201,6 +205,27 @@ describe("bin/mcp.mjs spawn verification", () => {
       expect(badPe.status).toBe(78)
       expect(badPe.stderr).toContain("BINARY_UNVERIFIED")
     } finally {
+      fixture.cleanup()
+    }
+  })
+
+  test("re-hashes after a warm integrity cache entry when a pinned file changes", () => {
+    const fixture = install()
+    const dataHome = mkdtempSync(join(tmpdir(), "pe-wrapper-data-"))
+    try {
+      const env = { XDG_DATA_HOME: dataHome }
+      const args = ["--pinned", fixture.peSha, fixture.distributionSha, fixture.playerSha, fixture.pe, "mcp"]
+      const warm = run(args, env)
+      expect(warm.status).toBe(0)
+      const cacheFile = join(dataHome, "psychoengine-plugin", "cache", "binary-integrity.json")
+      expect(existsSync(cacheFile)).toBe(true)
+      writeFileSync(join(fixture.root, "target", "client", "player_bg.wasm"), "tampered after warm cache")
+      const rejected = run(args, env)
+      expect(rejected.status).toBe(78)
+      expect(rejected.stderr).toContain("BINARY_UNVERIFIED")
+      expect(rejected.stderr).toContain("player_bg.wasm")
+    } finally {
+      rmSync(dataHome, { recursive: true, force: true })
       fixture.cleanup()
     }
   })

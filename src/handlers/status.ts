@@ -14,7 +14,7 @@ interface StatusParts {
 
 export function statusHandler(parts: StatusParts): MethodHandler {
   return {
-    description: "Read PsychoEngine's state, its host range and its empty account list (psychoengine is local).",
+    description: "Read PsychoEngine's connection state, host support, account-free status and next step. Takes no input. Use for a quick readiness check; use report for binary, doctor, browser and WebGPU diagnostics.",
     input: EMPTY,
     output: STATUS_SCHEMA,
     async run(_input, call) {

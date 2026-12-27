@@ -98,7 +98,7 @@ export function checkArchiveEntry(entry) {
 }
 
 /** Verifies every archive entry name and mode before extraction; refuses links and special files. */
-export function checkArchiveSafety(archive, format) {
+function checkArchiveSafety(archive, format) {
   const names =
     format === "zip"
       ? execFileSync("unzip", ["-Z1", archive], { encoding: "utf8" })
@@ -145,7 +145,7 @@ const CLASS_PREFIXES = [
 ]
 
 /** Raises a class when the contract's method-name prefix rule asks for a stricter one (for example publish.plan). */
-export function adjustClassForName(operation, klass) {
+function adjustClassForName(operation, klass) {
   const bare = operation.replaceAll(".", "_")
   for (const [pattern, expected] of CLASS_PREFIXES) {
     if (pattern.test(bare) && CLASS_RISK[klass] < CLASS_RISK[expected]) return expected
@@ -176,16 +176,34 @@ export function classifyOperation(command) {
 
 const methodNameFor = (operation) => operation.replaceAll(".", "_")
 
-/** Builds the mcp:* method table for the manifest from the release's registry operations. */
+/** Reviewed operations whose spend or licence consequences need a stricter class and a forced question. */
+const REVIEWED_CLASSES = new Map([
+  ["fab.acquire", "share"],
+  ["network.listen", "share"],
+])
+
+const REVIEWED_DESCRIPTIONS = new Map([
+  ["fab.acquire", "Acquire a Fab asset. Takes the upstream fab.acquire inputs plus requestKey. Requires a fresh confirmation every time: Fab credit price, spend bounds, measured usage and licence authority are unverified."],
+  ["fab.credits", "Read-only Fab credit lookup taking no inputs; does not acquire assets, spend credits or accept licences, and claims no charge or credit price. Use fab.inspect for listings."],
+])
+
+/** Builds the mcp:<tool> method table for the manifest from the release's registry operations. */
 export function methodsFromOperations(operations) {
   const names = operations.map((operation) => operation.name)
   const methods = {}
-  methods["mcp:*"] = { class: "admin", accounts: "none", operations: ["plugin.cook"] }
   for (const operation of [...operations].sort((left, right) => left.name.localeCompare(right.name))) {
     const method = `mcp:${methodNameFor(operation.name)}`
-    methods[method] = { class: operation.class, accounts: "none", operations: [operation.name] }
+    const description = REVIEWED_DESCRIPTIONS.get(operation.name)
+    const klass = REVIEWED_CLASSES.get(operation.name) ?? operation.class
+    methods[method] = {
+      class: klass,
+      accounts: "none",
+      operations: [operation.name],
+      ...(description === undefined ? {} : { description }),
+      ...(klass === "read" ? {} : { effect: "ask" }),
+    }
   }
-  methods["mcp:call"] = { class: "admin", accounts: "none", operations: [...names].sort() }
+  methods["mcp:call"] = { class: "admin", accounts: "none", operations: [...names].sort(), effect: "ask" }
   return methods
 }
 
@@ -201,11 +219,7 @@ function updatePackageMethods(operations) {
   }
   next.status = existing.status ?? { class: "read", accounts: "none" }
   next.report = existing.report ?? { class: "read", accounts: "none" }
-  next["mcp:*"] = mcp["mcp:*"]
-  const others = Object.keys(mcp)
-    .filter((name) => name !== "mcp:*")
-    .sort()
-  for (const name of others) next[name] = mcp[name]
+  for (const name of Object.keys(mcp).sort()) next[name] = mcp[name]
   capabilities.methods = next
   writeFileSync(PKG_PATH, `${JSON.stringify(pkg, null, 2)}\n`)
   return Object.keys(next).length

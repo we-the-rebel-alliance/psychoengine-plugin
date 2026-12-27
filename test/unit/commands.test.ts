@@ -3,7 +3,7 @@ import { renderDoctor } from "../../src/commands.js"
 import type { BrowserStatus, DoctorFacts } from "../../src/provider/binary.js"
 import { shortReason } from "../../src/redact.js"
 
-const host = { version: "2.6.4", range: ">=2.5.1 <2.7.0", tested: true }
+const host = { version: "2.6.7", range: "2.6.7", tested: false }
 
 const doctor: DoctorFacts = {
   ready: true,

@@ -54,24 +54,24 @@ describe("lockfile and dependency pins", () => {
     expect(below((/(\d+\.\d+\.\d+)/.exec(override ?? "")?.[1] ?? "0.0.0"), FLOOR)).toBe(false)
   })
 
-  test("the lockfile records no git+ssh and resolves plugin-contract over git+https to v0.0.0-beta", () => {
+  test("the lockfile records no git+ssh and resolves plugin-contract over git+https to v0.0.0-beta.1", () => {
     const text = read("package-lock.json")
     expect(text).not.toMatch(/git\+ssh:/)
     const contract = lock.packages?.["node_modules/@we-the-rebel-alliance/plugin-contract"]
-    expect(contract?.version).toBe("0.0.0-beta")
+    expect(contract?.version).toBe("0.0.0-beta.1")
     expect(contract?.resolved).toMatch(/^git\+https:\/\/github\.com\/we-the-rebel-alliance\/plugin-contract\.git#[0-9a-f]{40}$/)
-    expect(pkg.devDependencies?.["@we-the-rebel-alliance/plugin-contract"]).toBe("git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.0.0-beta")
+    expect(pkg.devDependencies?.["@we-the-rebel-alliance/plugin-contract"]).toBe("git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.0.0-beta.1")
     expect(lock.name).toBe(pkg.name)
     expect(lock.packages?.[""]?.name).toBe(pkg.name)
     expect(lock.packages?.[""]?.version).toBe(pkg.version)
   })
 
-  test("OpenCode packages are pinned at 2.6.4 and the host range is truthful", () => {
+  test("OpenCode packages are pinned at 2.6.7 and the host range is truthful", () => {
     for (const name of ["@opencode/client", "@opencode/plugin", "@opencode/sdk"]) {
-      expect(pkg.devDependencies?.[name], name).toBe("2.6.4")
-      expect(lock.packages?.[`node_modules/${name}`]?.version, name).toBe("2.6.4")
+      expect(pkg.devDependencies?.[name], name).toBe("2.6.7")
+      expect(lock.packages?.[`node_modules/${name}`]?.version, name).toBe("2.6.7")
     }
-    expect(pkg.capabilities.plugin.host).toEqual({ opencode: ">=2.5.1 <2.7.0", tested: ["2.6.4"] })
+    expect(pkg.capabilities.plugin.host).toEqual({ opencode: "2.6.7", tested: [] })
   })
 
   test("the package is private with no runtime dependencies or lifecycle scripts", () => {

@@ -3,6 +3,7 @@ import { createHandlers } from "../../src/handlers/index.js"
 import { manifest } from "../../src/manifest.js"
 import { formatReport, REPORT_SCHEMA, type Report, type ReportFacts } from "../../src/report.js"
 import { agentRules, buildReport, readReport } from "../../src/report-build.js"
+import { classifyVendorCall } from "../../src/index.js"
 import type { BrowserStatus, DoctorFacts } from "../../src/provider/binary.js"
 
 const doctor: DoctorFacts = {
@@ -33,12 +34,12 @@ const browser: BrowserStatus = {
 
 function sampleReport(overrides: Partial<ReportFacts> = {}): Report {
   return buildReport(manifest, {
-    host: { version: "2.6.4", range: ">=2.5.1 <2.7.0", tested: true },
+    host: { version: "2.6.7", range: "2.6.7", tested: false },
     level: "all",
     binary: { path: "/bin/pe", version: "0.2.2", source: "package", verified: true, tested: true, supported: true },
     live: { doctor, browser },
     server: { status: "connected" },
-    tools: ["guide", "scene_query", "call", "pkg_score_step"],
+    tools: ["guide", "scene_query", "call"],
     unguardedAgents: [],
     ...overrides,
   })
@@ -49,10 +50,12 @@ describe("handlers and report", () => {
     const report = sampleReport()
     const handlers = createHandlers({
       manifest,
-      version: "0.0.1",
-      hostVersion: "2.6.4",
+      version: "0.0.0-beta",
+      hostVersion: "2.6.7",
       report: async () => report,
     })
+    expect(handlers.status!.description).toBe(manifest.methods.status?.description)
+    expect(handlers.report!.description).toBe(manifest.methods.report?.description)
     const call = { unguardedAgents: async () => ({ ok: true as const, agents: [] }) }
     const statusRes = (await handlers.status!.run({}, call as never)) as Record<string, unknown>
     expect(statusRes.name).toBe("psychoengine")
@@ -76,8 +79,10 @@ describe("handlers and report", () => {
     expect(text).toContain("Browser: ready; node ready 24.24.0, playwright ready 1.62.1, chromium ready 151.0.7922.34; WebGPU available (apple metal-3)")
     expect(text).toContain("Next step: Nothing to do.")
     expect(agentRules(manifest, "ask-changes")).toContain('"psychoengine_script_run"')
+    expect(agentRules(manifest, "ask-changes")).toContain('{"action":"psychoengine_fab_acquire","resource":"*","effect":"ask"}')
+    expect(agentRules(manifest, "ask-changes")).toContain('{"action":"psychoengine_fab_credits","resource":"*","effect":"allow"}')
     expect(agentRules(manifest, "read-only")).toContain('"psychoengine_scene_query"')
-    expect(agentRules(manifest, "read-only")).toContain('"psychoengine_*"')
+    expect(agentRules(manifest, "read-only")).not.toContain('"psychoengine_*"')
 
     const unavailable = formatReport(
       sampleReport({
@@ -99,33 +104,60 @@ describe("handlers and report", () => {
     expect(sampleReport({ binary: { path: "/bin/pe", version: "0.1.0", source: "option", verified: false, tested: false, supported: true } }).nextStep).toContain("not the pinned 0.2.2")
   })
 
-  test("unknownCount stays zero with the wildcard and counts unclassified tools without it", () => {
-    const withWildcard = sampleReport({ tools: ["guide", "scene_query", "pkg_score_step", "call"] })
-    expect(withWildcard.unknownCount).toBe(0)
-    const withoutWildcard = {
-      ...manifest,
-      methods: Object.fromEntries(Object.entries(manifest.methods).filter(([name]) => name !== "mcp:*")),
-    }
-    const report = buildReport(withoutWildcard, {
-      host: { version: "2.6.4", range: ">=2.5.1 <2.7.0", tested: true },
-      level: "all",
-      binary: { path: "/bin/pe", version: "0.2.2", source: "package", verified: true, tested: true, supported: true },
-      live: { doctor, browser },
-      server: { status: "connected" },
-      tools: ["guide", "mystery_tool", "../bad"],
-      unguardedAgents: [],
-    })
+  test("unknownCount counts unclassified tools without a wildcard row", () => {
+    const withUnknown = sampleReport({ tools: ["guide", "scene_query", "pkg_score_step", "call"] })
+    expect(withUnknown.unknownCount).toBe(1)
+    expect(withUnknown.unknownTools).toEqual(["pkg_score_step"])
+    expect(withUnknown.nextStep).toContain("until reviewed")
+    expect(withUnknown.nextStep).toContain("Update github:we-the-rebel-alliance/psychoengine-plugin")
+    const report = sampleReport({ tools: ["guide", "mystery_tool", "../bad"] })
     expect(report.unknownCount).toBe(2)
     expect(report.unknownTools).toEqual(["mystery_tool"])
-    expect(report.nextStep).toContain("Update github:we-the-rebel-alliance/psychoengine-plugin")
+  })
+
+
+  test("classifies send/share direct tools, call dispatch from the manifest, and sensitive scripts", () => {
+    expect(classifyVendorCall("fab_acquire", { requestKey: "k" })).toEqual({ class: "share", forced: true })
+    expect(classifyVendorCall("network_listen", { transport: "relay", requestKey: "k" })).toEqual({ class: "share", forced: true })
+    expect(classifyVendorCall("plugin_package_publish", { requestKey: "k" })).toEqual({ class: "share", forced: true })
+    expect(classifyVendorCall("publish_plan", {})).toEqual({ class: "send", forced: true })
+
+    expect(classifyVendorCall("call", { name: "fab.acquire", args: {}, session: "s" })).toEqual({ class: "share", forced: true })
+    expect(classifyVendorCall("call", { name: "network.listen", args: {}, session: "s" })).toEqual({ class: "share", forced: true })
+    expect(classifyVendorCall("call", { name: "NETWORK.LISTEN", args: {}, session: "s" })).toEqual({ class: "share", forced: true })
+    expect(classifyVendorCall("call", { name: "plugin.package.publish", args: {}, session: "s" })).toEqual({ class: "share", forced: true })
+    expect(classifyVendorCall("call", { name: "publish.plan", args: {}, session: "s" })).toEqual({ class: "send", forced: true })
+    expect(classifyVendorCall("call", { name: "fab.import", args: {} })).toEqual({ class: "write" })
+    expect(classifyVendorCall("call", { name: "scene.query", args: {} })).toBeUndefined()
+    expect(classifyVendorCall("scene_patch", {})).toBeUndefined()
+    expect(classifyVendorCall("call", { name: "script.run", args: { source: 'await call("network.listen", {})' } })).toEqual({ class: "share", forced: true })
+    expect(classifyVendorCall("call", { name: "script.submit", args: { source: "return 1" } })).toEqual({ class: "admin" })
+
+    expect(classifyVendorCall("script_run", { source: 'await call("scene.query", {})' })).toBeUndefined()
+    expect(classifyVendorCall("script_run", { source: 'await call("network.listen", { transport: "relay" })' })).toEqual({ class: "share", forced: true })
+    expect(classifyVendorCall("script_run", { source: 'await call("NETWORK.OPEN", {})' })).toEqual({ class: "share", forced: true })
+    expect(classifyVendorCall("script_submit", { source: 'await call("Fab.Acquire", {})' })).toEqual({ class: "share", forced: true })
+    expect(classifyVendorCall("script_run", { source: 'await call("plugin.package.publish", {})' })).toEqual({ class: "share", forced: true })
+    expect(classifyVendorCall("script_run", { source: 'await call("publish.plan", {})' })).toEqual({ class: "send", forced: true })
+    expect(classifyVendorCall("script_run", { source: `${"// ".repeat(80)}call("network.listen", {})` })).toEqual({ class: "share", forced: true })
   })
 
   test("access counts are truthful for each level", () => {
-    expect(sampleReport({ level: "all" }).access).toEqual({ run: 318, ask: 0, off: 0 })
+    expect(sampleReport({ level: "all" }).access).toEqual({ run: 176, ask: 142, off: 0 })
     const ask = sampleReport({ level: "ask-changes" }).access
     expect(ask).toEqual({ run: 176, ask: 142, off: 0 })
     const readOnly = sampleReport({ level: "read-only" }).access
     expect(readOnly).toEqual({ run: 176, ask: 0, off: 142 })
+  })
+
+  test("host untested report names 2.6.7 without offering an override", () => {
+    const denied = sampleReport({
+      host: { version: "2.6.4", range: "2.6.7", tested: false },
+      server: undefined,
+    })
+    expect(denied.state).toBe("host_untested")
+    expect(denied.nextStep).toContain("Use OpenCode 2.6.7")
+    expect(denied.nextStep).not.toContain("allowUntestedHost")
   })
 
   test("readReport reads servers, tools and live facts and reports live failures as problems", async () => {
@@ -145,7 +177,7 @@ describe("handlers and report", () => {
         },
       },
       {
-        host: { version: "2.6.4", range: ">=2.5.1 <2.7.0", tested: true },
+        host: { version: "2.6.7", range: "2.6.7", tested: false },
         level: "all",
         binary: { path: "/bin/pe", version: "0.2.2", source: "package", verified: true, tested: true, supported: true },
         unguardedAgents: [],
@@ -164,7 +196,7 @@ describe("handlers and report", () => {
         tool: { list: async () => [] as never },
       },
       {
-        host: { version: "2.6.4", range: ">=2.5.1 <2.7.0", tested: true },
+        host: { version: "2.6.7", range: "2.6.7", tested: false },
         level: "read-only",
         binary: { path: "/bin/pe", version: null, source: "package", verified: false, tested: false, supported: true },
         binaryProblem: "BINARY_UNVERIFIED: tampered file. Next step: Run /psychoengine-install.",

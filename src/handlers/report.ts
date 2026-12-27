@@ -10,7 +10,7 @@ interface ReportParts {
 
 export function reportHandler(parts: ReportParts): MethodHandler {
   return {
-    description: "Read PsychoEngine's diagnostic report: pinned binary, pe doctor inventory, player and skill readiness, browser and WebGPU status, tools and next step.",
+    description: "Read PsychoEngine's full diagnostic report: pinned binary, pe doctor inventory, player and skill readiness, browser and WebGPU status, available tools and next step. Takes no input. Use after status or when setup fails; not for scene or project work.",
     input: EMPTY,
     output: REPORT_SCHEMA,
     async run(_input, call) {

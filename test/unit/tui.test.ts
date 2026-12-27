@@ -6,7 +6,7 @@ import { manifest } from "../../src/manifest.js"
 describe("tui view", () => {
   test("formats report output and rpc error cleanly", () => {
     const status = buildReport(manifest, {
-      host: { version: "2.6.4", range: ">=2.5.1 <2.7.0", tested: true },
+      host: { version: "2.6.7", range: "2.6.7", tested: false },
       level: "all",
       binary: { path: "/bin/pe", version: "0.2.2", source: "package", verified: true, tested: true, supported: true },
       server: { status: "connected" },

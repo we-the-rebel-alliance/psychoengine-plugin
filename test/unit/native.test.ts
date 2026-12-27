@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto"
+import { createHash, generateKeyPairSync, sign } from "node:crypto"
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -155,8 +155,24 @@ describe("pin script helpers", () => {
     const signature = readFileSync(join(root, "test", "fixtures", "SHA256SUMS.sig"))
     const sums = parseSums(sumsText)
     expect(verifyReleaseSignature({ sumsText, sums, signature, publicKeyPem: pem })).toBe(manifestRaw.signingKeySha256)
-    const tampered = sumsText.replace("psychoengine-0.2.2-linux-x64.tar.gz".slice(0, 0), "")
-    expect(() => verifyReleaseSignature({ sumsText: `${tampered}\n`, sums, signature, publicKeyPem: pem })).toThrow()
+    const tampered = sumsText.replace(
+      "21bb13b0d2417d25a92ca93e4189e0fe81a6c62500e833231c781854aa9e6b6a  psychoengine-0.2.2-linux-x64.tar.gz",
+      "31bb13b0d2417d25a92ca93e4189e0fe81a6c62500e833231c781854aa9e6b6a  psychoengine-0.2.2-linux-x64.tar.gz",
+    )
+    expect(tampered).not.toBe(sumsText)
+    expect(() => verifyReleaseSignature({ sumsText: tampered, sums: parseSums(tampered), signature, publicKeyPem: pem })).toThrow(/did not verify/)
+    expect(() => parseSums("not a sums line")).toThrow()
+    expect(() => verifyReleaseSignature({ sumsText, sums, signature, publicKeyPem: "not a key" })).toThrow()
+  })
+
+  test("verifies a synthetic release signature and refuses a tampered checksum file or wrong key", () => {
+    const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 4096 })
+    const pem = publicKey.export({ type: "spki", format: "pem" }).toString()
+    const sumsText = `${sha256("synthetic archive")}  psychoengine-0.2.2-linux-x64.tar.gz\n${sha256(pem)}  signing-public.pem\n`
+    const sums = parseSums(sumsText)
+    const signature = sign("sha256", Buffer.from(sumsText), privateKey)
+    expect(verifyReleaseSignature({ sumsText, sums, signature, publicKeyPem: pem })).toBe(sha256(pem))
+    expect(() => verifyReleaseSignature({ sumsText: `${sumsText}\n`, sums, signature, publicKeyPem: pem })).toThrow()
     expect(() => parseSums("not a sums line")).toThrow()
     expect(() => verifyReleaseSignature({ sumsText, sums, signature, publicKeyPem: "not a key" })).toThrow()
   })
@@ -178,11 +194,19 @@ describe("pin script helpers", () => {
     expect(classifyOperation({ name: "job.wait", grant: "execute", effect: "wait" })).toBe("read")
     expect(classifyOperation({ name: "scene.plan", grant: "stage", effect: "preview" })).toBe("read")
     const methods = methodsFromOperations([
+      { name: "fab.acquire", class: "write", effect: "acquire", grant: "acquire" },
+      { name: "fab.credits", class: "read", effect: "read", grant: "read" },
       { name: "script.run", class: "admin", effect: "program", grant: "execute" },
       { name: "scene.query", class: "read", effect: "read", grant: "read" },
     ])
-    expect(methods["mcp:call"]).toMatchObject({ class: "admin", operations: ["scene.query", "script.run"] })
-    expect(methods["mcp:script_run"]).toMatchObject({ class: "admin", operations: ["script.run"] })
-    expect(methods["mcp:*"]).toMatchObject({ class: "admin", operations: ["plugin.cook"] })
+    expect(methods["mcp:call"]).toMatchObject({ class: "admin", operations: ["fab.acquire", "fab.credits", "scene.query", "script.run"], effect: "ask" })
+    expect(methods["mcp:script_run"]).toMatchObject({ class: "admin", operations: ["script.run"], effect: "ask" })
+    expect(methods["mcp:scene_query"]).toEqual({ class: "read", accounts: "none", operations: ["scene.query"] })
+    expect(methods["mcp:fab_acquire"]).toMatchObject({ class: "share", operations: ["fab.acquire"], effect: "ask" })
+    expect(methods["mcp:fab_credits"]).toMatchObject({ class: "read", operations: ["fab.credits"] })
+    const credits = methods["mcp:fab_credits"] as { description?: string; effect?: string }
+    expect(credits.effect).toBeUndefined()
+    expect(credits.description).toContain("does not acquire assets")
+    expect(methods["mcp:*"]).toBeUndefined()
   })
 })

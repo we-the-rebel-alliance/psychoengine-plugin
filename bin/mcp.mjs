@@ -28,6 +28,59 @@ if (argv[0] === "--pinned") {
   argv.splice(0, 4)
 }
 
+const REFUSAL_CODE = "PERMISSION_DENIED"
+
+function deniedMcpPolicy() {
+  const deniedTools = new Map()
+  const deniedOperations = new Set()
+  const add = (tool, operations) => {
+    const list = Array.isArray(operations) ? operations.filter((operation) => typeof operation === "string") : []
+    deniedTools.set(tool, list.length === 0 ? tool : list.join(", "))
+    for (const operation of list) deniedOperations.add(operation)
+  }
+  try {
+    const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"))
+    const methods = pkg?.capabilities?.methods
+    if (methods !== null && typeof methods === "object" && !Array.isArray(methods)) {
+      for (const [name, item] of Object.entries(methods)) {
+        if (!name.startsWith("mcp:") || name === "mcp:*") continue
+        if (item === null || typeof item !== "object" || item.effect !== "deny") continue
+        add(name.slice("mcp:".length), item.operations)
+      }
+    }
+  } catch {
+    // Keep the built-in refusal if the package metadata cannot be read.
+  }
+  return { deniedTools, deniedOperations }
+}
+
+const deniedPolicy = deniedMcpPolicy()
+
+function refusedOperation(message) {
+  if (message === null || typeof message !== "object" || message.method !== "tools/call") return null
+  const params = message.params
+  if (params === null || typeof params !== "object" || Array.isArray(params)) return null
+  if (typeof params.name !== "string") return null
+  if (deniedPolicy.deniedTools.has(params.name)) return deniedPolicy.deniedTools.get(params.name)
+  if (params.name !== "call") return null
+  const args = params.arguments
+  if (args === null || typeof args !== "object" || Array.isArray(args)) return null
+  if (typeof args.name === "string" && deniedPolicy.deniedOperations.has(args.name)) return args.name
+  return null
+}
+
+function refusalResponse(message, operation) {
+  const text = `${REFUSAL_CODE}: ${operation} is disabled by this plugin because its credit price, spend bounds, measured usage and licence authority are not verified. Next step: do not call it through this plugin; review the provider terms in your own terminal.`
+  return {
+    jsonrpc: "2.0",
+    id: message.id ?? null,
+    result: {
+      content: [{ type: "text", text: JSON.stringify({ ok: false, code: REFUSAL_CODE, message: text }) }],
+      isError: true,
+    },
+  }
+}
+
 const [binaryArg, ...args] = argv
 if (!binaryArg) fail("BINARY_MISSING", "bin/mcp.mjs requires the pe binary path.")
 
@@ -93,9 +146,47 @@ if (pinnedPe !== undefined && pinnedDistribution !== undefined && pinnedPlayer !
 }
 
 const child = spawn(binary, args.length ? args : ["mcp"], {
-  stdio: "inherit",
+  stdio: ["pipe", "inherit", "inherit"],
   env: { ...process.env },
 })
+
+function handleLine(line) {
+  if (line.trim() === "") {
+    child.stdin.write("\n")
+    return
+  }
+  let message
+  try {
+    message = JSON.parse(line)
+  } catch {
+    child.stdin.write(`${line}\n`)
+    return
+  }
+  const operation = refusedOperation(message)
+  if (operation !== null) {
+    process.stdout.write(`${JSON.stringify(refusalResponse(message, operation))}\n`)
+    return
+  }
+  child.stdin.write(`${line}\n`)
+}
+
+let pending = ""
+process.stdin.setEncoding("utf8")
+process.stdin.on("data", (chunk) => {
+  pending += chunk
+  let index = pending.indexOf("\n")
+  while (index !== -1) {
+    const line = pending.slice(0, index)
+    pending = pending.slice(index + 1)
+    handleLine(line)
+    index = pending.indexOf("\n")
+  }
+})
+process.stdin.on("end", () => {
+  if (pending !== "") handleLine(pending)
+  child.stdin.end()
+})
+
 for (const signal of ["SIGTERM", "SIGINT", "SIGHUP"]) {
   process.on(signal, () => {
     if (child.exitCode === null) child.kill(signal)

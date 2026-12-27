@@ -17,7 +17,7 @@ export interface HostCheck {
 }
 
 export function hostOf(manifest: Manifest, version: string): HostCheck {
-  return { version: version === "" ? null : version, range: manifest.plugin.host.opencode, tested: manifest.plugin.host.tested.includes(version) }
+  return { version: version === "" ? null : version, range: manifest.plugin.host.opencode, tested: manifest.plugin.host.tested.some((release) => release === version) }
 }
 
 export interface BinaryFacts {

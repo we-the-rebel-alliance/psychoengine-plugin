@@ -1,10 +1,10 @@
 # Capabilities
 
-`psychoengine-plugin` registers `status` and `report` directly through `plugin-contract/register`. It passes the default `pe mcp` tools through the `psychoengine` MCP namespace: `guide`, `search`, `describe`, `session_open`, `session_list`, `session_attach`, `script_run` and the generic `call` dispatcher. The dispatcher covers all 317 operations listed by `pe api` in PsychoEngine `0.2.2` (313 dotted operations and four bare operations: `guide`, `search`, `describe` and `capabilities`).
+`psychoengine-plugin` registers `status` and `report` directly through `plugin-contract/register`. It passes the default `pe mcp` tools through the `psychoengine` MCP namespace: `guide`, `search`, `describe`, `session_open`, `session_list`, `session_attach`, `script_run` and the generic `call` dispatcher. The dispatcher lists all 317 operations listed by `pe api` in PsychoEngine `0.2.2` (313 dotted operations and four bare operations: `guide`, `search`, `describe` and `capabilities`).
 
-Every registry operation also has a direct `mcp:<tool>` classification, so a domain loaded through `toolset.load` or `--tools` has a truthful access rule and a zero unknown count. `mcp:*` classifies dynamic package authoring tools as `admin`. `mcp:call` and `mcp:script_run` are `admin` and never `read`.
+Every registry operation also has a direct `mcp:<tool>` classification, so a domain loaded through `toolset.load` or `--tools` has a truthful access rule and its operation. The pinned concrete expansion is 318 MCP tools: the 317 operations plus the `call` dispatcher, alongside `status` and `report`. PsychoEngine opts into `plugin.localMachine: true`, so under `all` ordinary local work follows the person's own permission rules; only the share-class `network_listen`, `plugin_package_publish` and `fab_acquire`, the send-class `publish_plan` (both directly and through `psychoengine_call`), scripts referencing `network.` or a `send`/`share` operation name, and spending tools force a fresh question. `mcp:fab_acquire` is `share` with `effect: "ask"` and a `classifyMcpCall` forced question because Fab credit price, spend bounds, measured usage and licence authority are unverified. `mcp:fab_credits` remains `read` as a read-only credit lookup with no claimed charge or credit price, and `mcp:fab_import` remains a confirmed `write`. No `mcp:*` wildcard row is declared; tools outside the pinned expansion are reported as unknown, ask for confirmation under `all` and `ask-changes`, and are refused under `read-only` until a reviewed release classifies them. `mcp:call` and `mcp:script_run` are `admin` and never `read`.
 
-`toolList` is omitted on purpose. The default list changes when a session loads a domain with `toolset.load`, which is not one of the contract's account sign-in events.
+`toolList` is omitted on purpose. The default list changes when a session loads a domain with `toolset.load`, which is not one of the contract's account sign-in events. Offline tests use the synthetic `test/fixtures/fake-pe.mjs` double and the pinned tool list in `test/fixtures/live-tools.json`; the separate live `pe` `0.2.2` parity proof runs only against a verified pinned installation with matching `distribution.json`, is marked skipped without one and is required under `PSYCHOENGINE_REQUIRE_LIVE_PROOF=1`, which includes a warm-cache tamper proof. Tests never contact a provider or external host.
 
 <!-- generated:capabilities -->
 ### Methods
@@ -13,7 +13,6 @@ Every registry operation also has a direct `mcp:<tool>` classification, so a dom
 |---|---|---|---|
 | `status` | read | none | none |
 | `report` | read | none | none |
-| `mcp:*` | admin | none | `plugin.cook` |
 | `mcp:artifact_list` | read | none | `artifact.list` |
 | `mcp:artifact_read` | read | none | `artifact.read` |
 | `mcp:asset_import` | write | none | `asset.import` |
@@ -49,7 +48,7 @@ Every registry operation also has a direct `mcp:<tool>` classification, so a dom
 | `mcp:events_read` | read | none | `events.read` |
 | `mcp:evidence_pin` | write | none | `evidence.pin` |
 | `mcp:export_web` | export | none | `export.web` |
-| `mcp:fab_acquire` | write | none | `fab.acquire` |
+| `mcp:fab_acquire` | share | none | `fab.acquire` |
 | `mcp:fab_contents` | read | none | `fab.contents` |
 | `mcp:fab_credits` | read | none | `fab.credits` |
 | `mcp:fab_files` | read | none | `fab.files` |
@@ -166,7 +165,7 @@ Every registry operation also has a direct `mcp:<tool>` classification, so a dom
 | `mcp:network_inspect` | read | none | `network.inspect` |
 | `mcp:network_join` | write | none | `network.join` |
 | `mcp:network_link` | write | none | `network.link` |
-| `mcp:network_listen` | write | none | `network.listen` |
+| `mcp:network_listen` | share | none | `network.listen` |
 | `mcp:network_open` | write | none | `network.open` |
 | `mcp:network_pause` | write | none | `network.pause` |
 | `mcp:network_play` | write | none | `network.play` |
@@ -195,7 +194,7 @@ Every registry operation also has a direct `mcp:<tool>` classification, so a dom
 | `mcp:plugin_package_inspect` | read | none | `plugin.package.inspect` |
 | `mcp:plugin_package_install` | write | none | `plugin.package.install` |
 | `mcp:plugin_package_list` | read | none | `plugin.package.list` |
-| `mcp:plugin_package_publish` | export | none | `plugin.package.publish` |
+| `mcp:plugin_package_publish` | share | none | `plugin.package.publish` |
 | `mcp:plugin_package_remove` | delete | none | `plugin.package.remove` |
 | `mcp:plugin_package_rollback` | delete | none | `plugin.package.rollback` |
 | `mcp:plugin_package_search` | read | none | `plugin.package.search` |
@@ -335,8 +334,8 @@ Every registry operation also has a direct `mcp:<tool>` classification, so a dom
 
 ### Sources
 
-| Source | Kind | Reads or output | Method | Cost |
-|---|---|---|---|---|
+| Source | Kind | Reads or output | Method | Category | Private | Operations | Cost |
+|---|---|---|---|---|---|---|---|
 
 ### Actions
 

@@ -6,4 +6,4 @@
 - `/psychoengine-browser-install`: runs `pe browser install` for the configured browser cache and reports Node, Playwright Core and Chromium status.
 - `/psychoengine` (TUI): opens an interactive status dialogue (`r` to refresh, `Esc` to close).
 
-The plugin never runs `fab.accept`. Fab decisions are interactive and belong to the user's own terminal.
+The plugin never runs `fab.accept`. Fab decisions are interactive and belong to the user's own terminal. `fab.acquire` is class `share` with `effect: "ask"` and asks freshly every time through both the direct tool and `psychoengine_call`; the plugin does not accept licences or claim a Fab price.

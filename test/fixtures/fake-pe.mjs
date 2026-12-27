@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// A deterministic stand-in for the PsychoEngine 0.2.2 CLI and MCP server, used by unit and host tests.
-import { readFileSync, realpathSync } from "node:fs"
-import { dirname, join } from "node:path"
+// A deterministic, synthetic stand-in for the PsychoEngine 0.2.2 CLI and MCP server, used by unit and host tests.
+// It never contacts a provider, downloads a runtime or touches a path outside the configured synthetic root.
+import { appendFileSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs"
+import { dirname, join, relative, resolve, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -29,8 +30,8 @@ function browserReport(ready = true, componentsReady = ready) {
     cache: process.env.PSYCHOENGINE_BROWSER_CACHE ?? "/tmp/fake-psychoengine-browser",
     ready,
     components: { node: component("24.24.0"), playwright: component("1.62.1"), chromium: component("151.0.7922.34") },
-    offline: false,
-    autoInstall: true,
+    offline: true,
+    autoInstall: false,
     downloadBytes: 0,
   }
 }
@@ -83,6 +84,7 @@ if (args[0] === "mcp") {
   let session = null
   let directAll = false
   let output = true
+  let rootDir = null
   const requestedTools = []
   let grants = new Set(["read", "stage", "commit", "execute", "acquire", "native"])
   for (let index = 1; index < args.length; index += 1) {
@@ -92,15 +94,44 @@ if (args[0] === "mcp") {
     else if (arg === "--session") session = args[++index] ?? null
     else if (arg === "--tools") requestedTools.push(...(args[++index] ?? "").split(",").filter(Boolean))
     else if (arg === "--grants") grants = new Set((args[++index] ?? "").split(",").filter(Boolean))
-    else if (arg === "--root") index += 1
+    else if (arg === "--root") {
+      const value = args[++index] ?? null
+      rootDir = value === null || value === "" ? null : resolve(value)
+    }
   }
   const loaded = new Set(requestedTools.filter((domain) => domain !== "*"))
   if (requestedTools.includes("*")) directAll = true
   const fixed = new Set(["guide", "search", "describe", "session.open", "session.list", "session.attach", "script.run"])
   const byName = new Map(fixture.tools.map((tool) => [tool.name, tool]))
   const byOperation = new Map(fixture.tools.map((tool) => [tool.operation, tool]))
+  const stateDir = process.env.ENGINE_STATE ?? null
+  const effectsFile = stateDir === null ? null : join(stateDir, "fake-effects.jsonl")
+  const previewAsset = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1" fill="#3454bc"/></svg>\n'
   let listed = false
   let notify = false
+  let revision = 0
+  const applied = new Map()
+
+  const revisionId = () => `r_${revision}`
+
+  const recordEffect = (entry) => {
+    if (effectsFile === null) return
+    mkdirSync(dirname(effectsFile), { recursive: true })
+    appendFileSync(effectsFile, `${JSON.stringify({ ...entry, revision: revisionId() })}\n`)
+  }
+
+  const withinRoot = (candidate) => {
+    if (rootDir === null) return true
+    const inside = relative(rootDir, candidate)
+    return inside === "" || (inside !== ".." && !inside.startsWith(`..${sep}`) && !inside.startsWith(sep))
+  }
+
+  const scopedPath = (data) => {
+    if (rootDir === null) return null
+    if (typeof data.path === "string" && data.path !== "") return resolve(rootDir, data.path)
+    if (typeof data.output === "string" && data.output !== "") return resolve(rootDir, data.output)
+    return null
+  }
 
   const domainIsLoaded = (domain) => directAll || loaded.has(domain)
   const currentTools = () => {
@@ -127,6 +158,16 @@ if (args[0] === "mcp") {
       if (output) pkg.outputSchema = { type: "object", additionalProperties: true }
       tools.push(pkg)
     }
+    if (session === "s_unknown") {
+      const unknown = {
+        name: "mystery_tool",
+        description: "Synthetic unclassified tool that is not in the pinned expansion.",
+        inputSchema: { type: "object", properties: {} },
+        annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
+      }
+      if (output) unknown.outputSchema = { type: "object", additionalProperties: true }
+      tools.push(unknown)
+    }
     tools.push({
       name: "call",
       description: "Invoke one exact dotted registry operation from describe. Bind session at the top level for all project commands. Omit session for global operations such as project.create.",
@@ -146,12 +187,38 @@ if (args[0] === "mcp") {
     isError: false,
     structuredContent: value,
   })
-  const fail = (message, extra = {}) => ({
-    content: [{ type: "text", text: JSON.stringify({ ok: false, code: "capability_denied", message, ...extra }) }],
+  const fail = (message, code = "capability_denied", extra = {}) => ({
+    content: [{ type: "text", text: JSON.stringify({ ok: false, code, message, ...extra }) }],
     isError: true,
   })
 
-  const runToolset = (operation, data) => {
+  const canonical = (value) => {
+    if (Array.isArray(value)) return value.map(canonical)
+    if (value !== null && typeof value === "object") {
+      return Object.fromEntries(Object.keys(value).sort().map((key) => [key, canonical(value[key])]))
+    }
+    return value
+  }
+  const fingerprint = (operation, data) => JSON.stringify([operation, session, canonical(data)])
+  const replayLookup = (operation, data) => {
+    if (typeof data.requestKey !== "string" || data.requestKey === "") {
+      return { response: fail("requestKey is required for non-read operations", "request_key_required", { operation }) }
+    }
+    const existing = applied.get(data.requestKey)
+    if (existing !== undefined) {
+      const current = fingerprint(operation, data)
+      if (existing.fingerprint !== current) {
+        return { response: fail("requestKey was already used for a different operation, argument or session", "request_key_conflict", { operation }) }
+      }
+      return { response: existing.result, key: data.requestKey, fingerprint: current }
+    }
+    return { key: data.requestKey, fingerprint: fingerprint(operation, data) }
+  }
+  const replayStore = (lookup, result) => {
+    applied.set(lookup.key, { fingerprint: lookup.fingerprint, result })
+  }
+
+  const runToolset = (operation, data, tool) => {
     if (operation === "toolset.list") {
       return ok({
         session: session,
@@ -163,7 +230,8 @@ if (args[0] === "mcp") {
       })
     }
     if (operation === "toolset.load" || operation === "toolset.unload") {
-      if (typeof data.requestKey !== "string" || data.requestKey === "") return fail("requestKey is required")
+      const lookup = replayLookup(operation, data)
+      if (lookup.response !== undefined) return lookup.response
       const names = Array.isArray(data.domains) ? data.domains : []
       if (names.length === 0) return fail("supply 1 to 128 registry domains")
       for (const name of names) {
@@ -171,41 +239,103 @@ if (args[0] === "mcp") {
         else loaded.delete(name)
       }
       if (listed) notify = true
-      return ok({ session, loaded: [...loaded], added: operation === "toolset.load" ? names : [], removed: operation === "toolset.unload" ? names : [] })
+      recordEffect({ tool, operation, class: "write", requestKey: data.requestKey })
+      const result = ok({ session, loaded: [...loaded], requestKey: data.requestKey, added: operation === "toolset.load" ? names : [], removed: operation === "toolset.unload" ? names : [] })
+      replayStore(lookup, result)
+      return result
     }
     return null
   }
 
+  const perform = (tool, entry, data) => {
+    const operation = entry.operation
+    if (["toolset.list", "toolset.load", "toolset.unload"].includes(operation)) return runToolset(operation, data, tool)
+    if (entry.grant !== "" && !grants.has(entry.grant)) {
+      return fail("Session does not hold this grant", "capability_denied", { capability: entry.grant, operation })
+    }
+    if (operation === "scene.query") return ok({ rows: [{ id: "camera", name: "Opening" }], total: 1, revision: revisionId() })
+    if (operation === "scene.plan") {
+      return ok({ ok: true, operation, preview: true, revision: revisionId(), ops: Array.isArray(data.ops) ? data.ops : [], effects: 0 })
+    }
+    if (operation === "project.validate") return ok({ verdict: "pass", issues: [], revision: revisionId() })
+    if (entry.class === "read") {
+      return ok({ ok: true, operation, revision: revisionId(), ...(operation === "film.preflight" ? { ready: true, preview: false } : {}) })
+    }
+    const requestKey = typeof data.requestKey === "string" && data.requestKey !== "" ? data.requestKey : undefined
+    const lookup = replayLookup(operation, data)
+    if (lookup.response !== undefined) return lookup.response
+    const target = scopedPath(data)
+    if (target !== null && !withinRoot(target)) {
+      return fail(`the path is outside the configured project root`, "path_outside_root", { operation })
+    }
+    if ((operation === "scene.patch" || operation === "tx.commit") && typeof data.base === "string" && data.base !== revisionId()) {
+      return fail(`base revision ${data.base} does not match current revision ${revisionId()}`, "revision_conflict", { operation, expected: revisionId() })
+    }
+    let extra = {}
+    if (operation === "render.capture") {
+      const output = target ?? (rootDir === null ? null : resolve(rootDir, "previews", "fake-preview.svg"))
+      if (output !== null && rootDir !== null) {
+        mkdirSync(dirname(output), { recursive: true })
+        writeFileSync(output, previewAsset)
+      }
+      extra = { outputPath: output ?? "previews/fake-preview.svg", previewAsset: "synthetic-svg" }
+    } else if (operation === "project.create" && target !== null) {
+      mkdirSync(target, { recursive: true })
+      extra = { project: target }
+    } else if ((operation === "export.web" || operation === "render.export") && target !== null) {
+      mkdirSync(dirname(target), { recursive: true })
+      writeFileSync(target, previewAsset)
+      extra = { outputPath: target }
+    }
+    if (operation === "scene.patch" || operation === "tx.commit") revision += 1
+    const result = ok({
+      ok: true,
+      operation,
+      revision: revisionId(),
+      ...(requestKey === undefined ? {} : { requestKey }),
+      ...extra,
+    })
+    replayStore(lookup, result)
+    recordEffect({
+      tool,
+      operation,
+      class: entry.class,
+      ...(requestKey === undefined ? {} : { requestKey }),
+      ...(target === null ? {} : { path: target }),
+    })
+    return result
+  }
+
   const execute = (tool, params) => {
     const data = params.arguments ?? {}
-    if (tool === "pkg_score_step") {
+    if (tool === "pkg_score_step" || tool === "mystery_tool") {
       if (session === null || data.session !== session) return { error: "authoring tool belongs to a different session" }
-      return ok({ ok: true, tool, package: "score", method: "step" })
+      const lookup = replayLookup(tool, data)
+      if (lookup.response !== undefined) return { result: lookup.response }
+      recordEffect({ tool, operation: tool, class: "write", requestKey: data.requestKey })
+      const result = ok({ ok: true, tool, operation: tool, requestKey: data.requestKey, synthetic: true })
+      replayStore(lookup, result)
+      return { result }
     }
     if (tool === "call") {
       if (data === null || typeof data !== "object" || Array.isArray(data)) return { error: "unexpected call argument" }
       for (const key of Object.keys(data)) if (!["name", "args", "session"].includes(key)) return { error: "unexpected call argument" }
       if (typeof data.name !== "string") return { error: "missing name" }
       if (data.args === null || typeof data.args !== "object" || Array.isArray(data.args)) return { error: "pass args as an object" }
-      const toolset = ["toolset.list", "toolset.load", "toolset.unload"].includes(data.name) ? runToolset(data.name, data.args) : null
-      if (toolset !== null) {
+      if (["toolset.list", "toolset.load", "toolset.unload"].includes(data.name)) {
         if (data.name !== "toolset.list" && data.session !== session) return { error: "schema loaded for a different session" }
-        return toolset
+        const result = runToolset(data.name, data.args, "call")
+        return { result }
       }
       const entry = byOperation.get(data.name)
       if (entry === undefined) return { error: `unknown_operation: ${data.name}` }
-      if (entry.grant !== "" && !grants.has(entry.grant)) return fail("Session does not hold this grant", { capability: entry.grant, operation: entry.name })
-      if (data.name === "scene.query") return ok({ rows: [{ id: "camera", name: "Opening" }], total: 1, revision: "r_fake" })
-      if (data.name === "project.validate") return ok({ verdict: "pass", issues: [], revision: "r_fake" })
-      return ok({ ok: true, operation: data.name, revision: "r_fake" })
+      if (!fixed.has(entry.operation) && data.session !== session) return { error: "schema loaded for a different session. Attach or call by registry name" }
+      return { result: perform("call", entry, data.args) }
     }
     const entry = byName.get(tool)
     if (entry === undefined) return { error: "unknown tool" }
     if (!fixed.has(entry.operation) && data.session !== session) return { error: "schema loaded for a different session. Attach or call by registry name" }
-    if (["toolset.list", "toolset.load", "toolset.unload"].includes(entry.operation)) return runToolset(entry.operation, data)
-    if (entry.grant !== "" && !grants.has(entry.grant)) return fail("Session does not hold this grant", { capability: entry.grant, operation: entry.operation })
-    if (entry.operation === "scene.query") return ok({ rows: [{ id: "camera", name: "Opening" }], total: 1, revision: "r_fake" })
-    return ok({ ok: true, operation: entry.operation, revision: "r_fake" })
+    return { result: perform(tool, entry, data) }
   }
 
   const handle = (message) => {
@@ -221,7 +351,7 @@ if (args[0] === "mcp") {
           protocolVersion: version,
           capabilities: { tools: { listChanged: true } },
           serverInfo: { name: "psychoengine", version: fixture.version, title: "PsychoEngine" },
-          instructions: "Fake PsychoEngine MCP server for tests.",
+          instructions: "Fake PsychoEngine MCP server for synthetic tests.",
         },
       }
     }
@@ -236,7 +366,7 @@ if (args[0] === "mcp") {
       if (!knownNames.has(tool)) return { jsonrpc: "2.0", id: message.id, error: { code: -32602, message: "unknown tool" } }
       const result = execute(tool, params)
       if (result.error !== undefined) return { jsonrpc: "2.0", id: message.id, error: { code: -32602, message: result.error } }
-      return { jsonrpc: "2.0", id: message.id, result }
+      return { jsonrpc: "2.0", id: message.id, result: result.result }
     }
     return { jsonrpc: "2.0", id: message.id, error: { code: -32601, message: "Method not found" } }
   }
