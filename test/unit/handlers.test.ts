@@ -50,7 +50,7 @@ describe("handlers and report", () => {
     const report = sampleReport()
     const handlers = createHandlers({
       manifest,
-      version: "0.0.0-beta",
+      version: "0.0.0-beta.1",
       hostVersion: "2.6.7",
       report: async () => report,
     })
@@ -211,6 +211,7 @@ describe("handlers and report", () => {
     expect(failed.error).toBe("token [redacted]")
     expect(failed.problems.some((problem) => problem.startsWith("DOCTOR_FAILED:"))).toBe(true)
     expect(failed.problems.some((problem) => problem.startsWith("BROWSER_UNAVAILABLE:"))).toBe(true)
-    expect(failed.nextStep).toBe("Run /psychoengine-install.")
+    expect(failed.nextStep).toContain("token [redacted]")
+    expect(failed.problems.some((problem) => problem.includes("Run /psychoengine-install."))).toBe(true)
   })
 })

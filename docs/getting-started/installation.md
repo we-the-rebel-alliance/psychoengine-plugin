@@ -1,14 +1,14 @@
 # Installation
 
-`v0.0.0-beta` is a beta release for OpenCode 2.6.7.
+`v0.0.0-beta.1` is a beta release for OpenCode 2.6.7.
 
 Install the plugin from GitHub:
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/psychoengine-plugin#v0.0.0-beta
+opencode plugin add github:we-the-rebel-alliance/psychoengine-plugin#v0.0.0-beta.1
 ```
 
-PsychoEngine is local and account-free. Installation needs no provider sign-in, credentials or account connection.
+PsychoEngine is local and account-free. Installation needs no provider sign-in, credentials or account connection. Node is not needed: the plugin uses Node on `PATH` when available, and otherwise starts its MCP wrapper with OpenCode's own runtime.
 
 ## Supported platforms
 

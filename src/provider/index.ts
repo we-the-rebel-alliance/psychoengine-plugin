@@ -20,7 +20,7 @@ import {
   type DoctorFacts,
   type PsychoProbe,
 } from "./binary.js"
-import { engineEnvironment, registerServer, serverCommand, type ServerSource } from "./server.js"
+import { engineEnvironment, registerServer, resolveServerEntry, type ServerSource } from "./server.js"
 
 export interface LiveCheck {
   readonly doctor: DoctorFacts
@@ -89,14 +89,28 @@ export async function createProvider(ctx: Plugin.Context, manifest: Manifest, pa
     }
   }
 
-  const entry =
-    options !== undefined && binary !== undefined
-      ? { command: serverCommand(binary, options, level), environment: engineEnvironment(options, binary.root) }
-      : undefined
+  let entry: { readonly command: readonly string[]; readonly environment: Record<string, string> } | undefined
+  if (options !== undefined && binary !== undefined) {
+    entry = resolveServerEntry(binary, options, level, binary.root)
+  }
+  const runtimeMissing = options !== undefined && binary !== undefined && entry === undefined
 
   const serverRegistration = await registerServer(ctx.mcp, entry, (recorded, problem) => {
     source = recorded
     setProblem("server")(problem)
+    // A person's own entry starts without this runtime.
+    if (runtimeMissing && recorded === undefined) {
+      problems.set(
+        "runtime",
+        errorText(
+          "SERVER_NOT_REGISTERED",
+          "Node is missing and OpenCode's runtime is unavailable, so the psychoengine MCP server cannot start.",
+          "Install Node.js 20 or newer, or restart OpenCode.",
+        ),
+      )
+    } else {
+      problems.delete("runtime")
+    }
   })
 
   const live = cachedLive(binary?.path, engineEnvironment(options ?? {}, binary?.root))
