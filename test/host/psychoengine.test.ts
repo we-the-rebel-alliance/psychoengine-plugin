@@ -136,8 +136,8 @@ describe("psychoengine-plugin in the embedded OpenCode 2.6.7 host", () => {
         const agent = agents.data.find((entry) => entry.id === id)
         expect(agent, id).toBeDefined()
         expect(agentBlocked(agent!), id).toBe(true)
-        const pluginRule = agent!.permissions.findIndex((rule) => rule.action === "psychoengine_scene_query" && rule.resource === "*" && rule.effect === "allow")
-        expect(pluginRule, `${id} keeps the installed read rule`).toBeGreaterThanOrEqual(0)
+        const pluginRule = agent!.permissions.findIndex((rule) => rule.action === "psychoengine_scene_patch" && rule.resource === "*" && rule.effect === "deny")
+        expect(pluginRule, `${id} keeps the installed deny rule`).toBeGreaterThanOrEqual(0)
         const laterDeny = agent!.permissions.findIndex((rule, index) => index > pluginRule && rule.action === "*" && rule.resource === "*" && rule.effect === "deny")
         expect(laterDeny, `${id} has a later deny-all rule`).toBeGreaterThan(pluginRule)
         for (const action of ["psychoengine_scene_query", "psychoengine_scene_patch", "psychoengine_call"]) {

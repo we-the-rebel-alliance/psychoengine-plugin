@@ -50,7 +50,7 @@ describe("handlers and report", () => {
     const report = sampleReport()
     const handlers = createHandlers({
       manifest,
-      version: "0.0.0-beta.2",
+      version: "0.0.0-beta.3",
       hostVersion: "2.6.7",
       report: async () => report,
     })
