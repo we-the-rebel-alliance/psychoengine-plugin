@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.0.6] - 2026-12-30
+
+- **Unified documentation release:** moves the package version to plain `0.0.6`, aligns `README.md` to the canonical ten-section layout with top-level `Capabilities` and `Errors` sections, pins `reusable-plugin-ci.yml` to `b05dc2ef3d171ecce412b4bae157f82f879744ac`, updates release references to `v0.0.6`, rebuilds `dist/` and refreshes the conformance fixture.
+
 ## [0.0.5] - 2026-12-30
 
 - **Contract `v0.8.3` and plain `0.0.5` release:** moves the package version to plain `0.0.5`, pins

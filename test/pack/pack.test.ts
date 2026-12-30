@@ -57,7 +57,7 @@ describe("packed tarball", () => {
 
     const pkg = JSON.parse(execFileSync("tar", ["-xzOf", tarball, "package/package.json"], { encoding: "utf8" }))
     expect(pkg.private).toBe(true)
-    expect(pkg.version).toBe("0.0.5")
+    expect(pkg.version).toBe("0.0.6")
     expect(pkg.dependencies).toBeUndefined()
     expect(pkg.peerDependencies).toBeUndefined()
     expect(pkg.files).toContain("manifest")
@@ -110,7 +110,7 @@ describe("packed tarball", () => {
     execFileSync("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", "--no-package-lock", tarball], { cwd: clean, encoding: "utf8", timeout: 60_000 })
     const installed = join(clean, "node_modules", "@we-the-rebel-alliance", "psychoengine-plugin")
     expect(existsSync(installed)).toBe(true)
-    expect(JSON.parse(readFileSync(join(installed, "package.json"), "utf8")).version).toBe("0.0.5")
+    expect(JSON.parse(readFileSync(join(installed, "package.json"), "utf8")).version).toBe("0.0.6")
     const resolve = createRequire(join(installed, "package.json")).resolve
     for (const [subpath, relative] of [
       ["package.json", "package.json"],

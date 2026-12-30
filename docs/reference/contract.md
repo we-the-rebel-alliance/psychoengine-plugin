@@ -10,7 +10,7 @@ Blender .blend DCC, Cycles rendering, or offline physics/fluid bakes: use baku.
 
 ## Publishes
 
-On each `v<version>` tag, a GitHub Release containing the packed npm tarball `we-the-rebel-alliance-psychoengine-plugin-<version>.tgz`, `conformance.json`, and `SHA256SUMS`. `v0.0.5` is a release for OpenCode 2.6.7.
+On each `v<version>` tag, a GitHub Release containing the packed npm tarball `we-the-rebel-alliance-psychoengine-plugin-<version>.tgz`, `conformance.json`, and `SHA256SUMS`. `v0.0.6` is a release for OpenCode 2.6.7.
 
 ## Consumes
 
