@@ -57,7 +57,7 @@ describe("packed tarball", () => {
 
     const pkg = JSON.parse(execFileSync("tar", ["-xzOf", tarball, "package/package.json"], { encoding: "utf8" }))
     expect(pkg.private).toBe(true)
-    expect(pkg.version).toBe("0.0.0-beta.4")
+    expect(pkg.version).toBe("0.0.5")
     expect(pkg.dependencies).toBeUndefined()
     expect(pkg.peerDependencies).toBeUndefined()
     expect(pkg.files).toContain("manifest")
@@ -73,10 +73,9 @@ describe("packed tarball", () => {
     expect(presentation.connection).toBeUndefined()
     for (const [name, method] of Object.entries(pkg.capabilities.methods) as [string, { class: string; effect?: string }][]) {
       if (name === "status" || name === "report" || name === "mcp:*") continue
-      const expected = method.class === "read" ? undefined : "ask"
-      expect(method.effect, name).toBe(expected)
+      expect(method.effect, name).toBeUndefined()
     }
-    expect(pkg.capabilities.methods["mcp:fab_acquire"]).toMatchObject({ class: "share", effect: "ask" })
+    expect(pkg.capabilities.methods["mcp:fab_acquire"]).toMatchObject({ class: "share" })
     expect(pkg.capabilities.methods["mcp:fab_credits"]).toMatchObject({ class: "read" })
     expect(pkg.capabilities.methods["mcp:call"]?.operations).toContain("fab.acquire")
 
@@ -111,7 +110,7 @@ describe("packed tarball", () => {
     execFileSync("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", "--no-package-lock", tarball], { cwd: clean, encoding: "utf8", timeout: 60_000 })
     const installed = join(clean, "node_modules", "@we-the-rebel-alliance", "psychoengine-plugin")
     expect(existsSync(installed)).toBe(true)
-    expect(JSON.parse(readFileSync(join(installed, "package.json"), "utf8")).version).toBe("0.0.0-beta.4")
+    expect(JSON.parse(readFileSync(join(installed, "package.json"), "utf8")).version).toBe("0.0.5")
     const resolve = createRequire(join(installed, "package.json")).resolve
     for (const [subpath, relative] of [
       ["package.json", "package.json"],
@@ -131,7 +130,7 @@ describe("packed tarball", () => {
     expect(notice).toContain("Upstream PsychoEngine attributions")
     expect(notice).toContain("Copyright (c) 2026 John Osman-Short")
     expect(notice).toContain("Node.js, Playwright Core and Chromium are provisioned separately")
-    expect(notice).toContain("@we-the-rebel-alliance/plugin-contract 0.0.0-beta.7 (MIT)")
+    expect(notice).toContain("@we-the-rebel-alliance/plugin-contract 0.8.3 (MIT)")
     expect(notice).toContain("yaml 2.9.1 (ISC)")
     expect(notice).toContain("Public Suffix List (MPL-2.0)")
   })

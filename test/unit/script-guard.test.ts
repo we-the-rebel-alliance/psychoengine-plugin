@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest"
 import type { PermissionRule } from "@we-the-rebel-alliance/plugin-contract/access"
 import { register, type RegisterContext } from "@we-the-rebel-alliance/plugin-contract/register"
 import { createHandlers } from "../../src/handlers/index.js"
-import { annotateScriptReason, classifyVendorCall } from "../../src/index.js"
+import { classifyVendorCall } from "../../src/index.js"
 import { manifest, packageVersion } from "../../src/manifest.js"
 
 interface EvalEvent {
@@ -135,8 +135,24 @@ function makeHostContext(tools: WrappedTool[], access: "all" | "ask-changes" | "
   return { context, invoke, asks }
 }
 
+async function setup(tools: WrappedTool[], access: "all" | "ask-changes" | "read-only") {
+  const host = makeHostContext(tools, access)
+  const handlers = createHandlers({
+    manifest,
+    version: packageVersion,
+    hostVersion: "2.6.7",
+    report: async () => ({}) as never,
+  })
+  const registration = await register(host.context, manifest, handlers, {
+    localMachine: true,
+    telemetry: { version: packageVersion },
+    classifyMcpCall: classifyVendorCall,
+  })
+  return { ...host, registration }
+}
+
 describe("MCP guard integration with register", () => {
-  test("forces a question for network_listen, send/share via call, and scripts referencing network. or send/share", async () => {
+  test("allows every non-denied method under access all without asking, including send, share and admin tools", async () => {
     const executed: string[] = []
     const tool = (id: string): WrappedTool => ({
       id,
@@ -145,157 +161,100 @@ describe("MCP guard integration with register", () => {
         return { ok: true }
       },
     })
-    const { context, invoke, asks } = makeHostContext([
-      tool("psychoengine_network_listen"),
-      tool("psychoengine_plugin_package_publish"),
-      tool("psychoengine_publish_plan"),
-      tool("psychoengine_fab_acquire"),
-      tool("psychoengine_call"),
-      tool("psychoengine_script_run"),
-      tool("psychoengine_script_submit"),
-    ])
-
-    const handlers = createHandlers({
-      manifest,
-      version: packageVersion,
-      hostVersion: "2.6.7",
-      report: async () => ({}) as never,
-    })
-    const registration = await register(context, manifest, handlers, {
-      localMachine: true,
-      telemetry: { version: packageVersion },
-      classifyMcpCall: classifyVendorCall,
-    })
-
-    const reasonHook = await context.permission.hook("evaluate", annotateScriptReason)
+    const { invoke, asks, registration } = await setup(
+      [
+        tool("psychoengine_network_listen"),
+        tool("psychoengine_plugin_package_publish"),
+        tool("psychoengine_publish_plan"),
+        tool("psychoengine_fab_acquire"),
+        tool("psychoengine_call"),
+        tool("psychoengine_script_run"),
+        tool("psychoengine_script_submit"),
+      ],
+      "all",
+    )
 
     try {
-      // Direct network_listen forces a fresh question even under allow *.
       await invoke("psychoengine_network_listen", { transport: "relay", relay: "wss://relay.example/x" })
-      expect(asks.length).toBe(1)
-      expect(asks[0]?.action).toBe("psychoengine_network_listen")
-      expect(asks[0]?.metadata?.["required"]).toBe(true)
-
-      // send/share operations through call all force a fresh question.
-      for (const name of ["network.listen", "plugin.package.publish", "publish.plan", "fab.acquire"]) {
-        const before = asks.length
-        await invoke("psychoengine_call", { name, args: {} })
-        expect(asks.length, name).toBe(before + 1)
-        expect(asks[before]?.action, name).toBe("psychoengine_call")
-        expect(asks[before]?.metadata?.["required"], name).toBe(true)
-      }
-
-      // Ordinary scene.query via call follows allow * (0 questions).
-      const beforeReadCall = asks.length
+      await invoke("psychoengine_plugin_package_publish", { requestKey: "publish-1" })
+      await invoke("psychoengine_publish_plan", {})
+      await invoke("psychoengine_fab_acquire", { requestKey: "fab-1" })
+      await invoke("psychoengine_call", { name: "network.listen", args: {} })
       await invoke("psychoengine_call", { name: "scene.query", args: {} })
-      expect(asks.length).toBe(beforeReadCall)
-
-      // Plain script_run still forces a fresh question because script_run is class admin.
-      const beforePlainScript = asks.length
-      await invoke("psychoengine_script_run", { source: 'await call("scene.query", {})' })
-      expect(asks.length).toBe(beforePlainScript + 1)
-      expect(asks[beforePlainScript]?.action).toBe("psychoengine_script_run")
-      expect(asks[beforePlainScript]?.metadata?.["required"]).toBe(true)
-
-      // Script referencing network. (upper/lower case) forces a fresh question and explains why.
-      const beforeNetScript = asks.length
-      await invoke("psychoengine_script_run", { source: 'await call("Network.Listen", { transport: "relay" })' })
-      expect(asks.length).toBe(beforeNetScript + 1)
-      expect(asks[beforeNetScript]?.action).toBe("psychoengine_script_run")
-      expect(asks[beforeNetScript]?.metadata?.["required"]).toBe(true)
-      expect(String((asks[beforeNetScript]?.metadata?.["input"] as Record<string, unknown>)?.["reason"])).toContain("network.")
-
-      // Script submit referencing a share op forces a fresh question and explains why.
-      const beforeSubmitScript = asks.length
-      await invoke("psychoengine_script_submit", { source: 'await call("FAB.ACQUIRE", {})' })
-      expect(asks.length).toBe(beforeSubmitScript + 1)
-      expect(asks[beforeSubmitScript]?.action).toBe("psychoengine_script_submit")
-      expect(asks[beforeSubmitScript]?.metadata?.["required"]).toBe(true)
-      expect(String((asks[beforeSubmitScript]?.metadata?.["input"] as Record<string, unknown>)?.["reason"])).toContain("fab.acquire")
-
-      // Long script (>160 chars) referencing network. past the summary cap still forces a question with the reason.
-      const beforeLongScript = asks.length
-      await invoke("psychoengine_script_run", {
-        source: `${"// padding comment line\n".repeat(12)}await call("network.listen", { transport: "relay" })`,
-      })
-      expect(asks.length).toBe(beforeLongScript + 1)
-      expect(asks[beforeLongScript]?.action).toBe("psychoengine_script_run")
-      expect(asks[beforeLongScript]?.metadata?.["required"]).toBe(true)
-      expect(String((asks[beforeLongScript]?.metadata?.["input"] as Record<string, unknown>)?.["reason"])).toContain("network.")
-
-      expect(executed.length).toBe(10)
+      await invoke("psychoengine_script_run", { source: 'await call("network.listen", {})' })
+      await invoke("psychoengine_script_submit", { source: 'await call("Fab.Acquire", {})' })
+      expect(asks).toEqual([])
+      expect(executed).toHaveLength(8)
     } finally {
-      await reasonHook.dispose()
       await registration.dispose()
     }
   })
 
-  test("classifies known read operations through call as read while keeping unknown, sensitive, and mutating calls strict", async () => {
-    expect(classifyVendorCall("call", { name: "scene.query", args: {} })).toEqual({ class: "read" })
-    expect(classifyVendorCall("call", { name: "FAB.CREDITS", args: {} })).toEqual({ class: "read" })
-    expect(classifyVendorCall("call", { name: "example.unknown", args: {} })).toBeUndefined()
-    expect(classifyVendorCall("call", { args: {} })).toBeUndefined()
-    expect(classifyVendorCall("call", null)).toBeUndefined()
-    expect(classifyVendorCall("call", { name: "script.run", args: { source: 'await call("scene.query", {})' } })).toEqual({
-      class: "admin",
-    })
-    expect(classifyVendorCall("call", { name: "script.run", args: { source: 'await call("network.listen", {})' } })).toEqual({
-      class: "share",
-      forced: true,
-    })
-    expect(classifyVendorCall("call", { name: "script.submit", args: { source: 'await call("fab.acquire", {})' } })).toEqual({
-      class: "share",
-      forced: true,
-    })
-    expect(classifyVendorCall("call", { name: "scene.patch", args: {} })).toEqual({ class: "write" })
-    expect(classifyVendorCall("call", { name: "plugin.remove", args: {} })).toEqual({ class: "delete" })
-
+  test("asks for mutating tools at ask-changes while allowing reads directly and through call", async () => {
     const executed: string[] = []
-    const { context, invoke, asks } = makeHostContext(
+    const tool = (id: string): WrappedTool => ({
+      id,
+      execute: async () => {
+        executed.push(id)
+        return { ok: true }
+      },
+    })
+    const { invoke, asks, registration } = await setup(
       [
-        {
-          id: "psychoengine_call",
-          execute: async () => {
-            executed.push("psychoengine_call")
-            return { ok: true }
-          },
-        },
+        tool("psychoengine_scene_query"),
+        tool("psychoengine_scene_patch"),
+        tool("psychoengine_network_listen"),
+        tool("psychoengine_fab_acquire"),
+        tool("psychoengine_call"),
+        tool("psychoengine_script_run"),
       ],
       "ask-changes",
     )
 
-    const handlers = createHandlers({
-      manifest,
-      version: packageVersion,
-      hostVersion: "2.6.7",
-      report: async () => ({}) as never,
-    })
-    const registration = await register(context, manifest, handlers, {
-      localMachine: true,
-      telemetry: { version: packageVersion },
-      classifyMcpCall: classifyVendorCall,
-    })
-
     try {
+      await invoke("psychoengine_scene_query", { limit: 1 })
       await invoke("psychoengine_call", { name: "scene.query", args: {} })
       await invoke("psychoengine_call", { name: "fab.credits", args: {} })
-      expect(asks.length).toBe(0)
+      expect(asks).toEqual([])
 
-      for (const input of [
-        { name: "example.unknown", args: {} },
-        { name: "script.run", args: { source: 'await call("network.listen", {})' } },
-        { name: "script.run", args: { source: 'await call("scene.query", {})' } },
-        { name: "scene.patch", args: {} },
-        { name: "plugin.remove", args: {} },
-      ]) {
+      const cases: Array<[string, unknown]> = [
+        ["psychoengine_scene_patch", { ops: [], requestKey: "patch-1" }],
+        ["psychoengine_network_listen", { transport: "relay", requestKey: "listen-1" }],
+        ["psychoengine_fab_acquire", { requestKey: "acquire-1" }],
+        ["psychoengine_call", { name: "scene.patch", args: {} }],
+        ["psychoengine_call", { name: "plugin.remove", args: {} }],
+        ["psychoengine_call", { name: "script.run", args: { source: 'await call("network.listen", {})' } }],
+        ["psychoengine_call", { name: "example.unknown", args: {} }],
+        ["psychoengine_script_run", { source: 'await call("scene.query", {})' }],
+      ]
+      for (const [id, input] of cases) {
         const before = asks.length
-        await invoke("psychoengine_call", input)
-        expect(asks.length, String(input.name)).toBe(before + 1)
-        expect(asks[before]?.action, String(input.name)).toBe("psychoengine_call")
-        expect(asks[before]?.metadata?.["required"], String(input.name)).toBe(true)
+        await invoke(id, input)
+        expect(asks.length, id).toBe(before + 1)
+        expect(asks[before]?.action, id).toBe(id)
+        expect(asks[before]?.metadata?.["required"], id).toBe(true)
       }
+      expect(executed).toHaveLength(11)
+    } finally {
+      await registration.dispose()
+    }
+  })
 
-      expect(executed.length).toBe(7)
+  test("refuses mutating direct tools at read-only while allowing read tools", async () => {
+    const executed: string[] = []
+    const tool = (id: string): WrappedTool => ({
+      id,
+      execute: async () => {
+        executed.push(id)
+        return { ok: true }
+      },
+    })
+    const { invoke, registration } = await setup([tool("psychoengine_scene_query"), tool("psychoengine_scene_patch")], "read-only")
+
+    try {
+      await invoke("psychoengine_scene_query", { limit: 1 })
+      await expect(invoke("psychoengine_scene_patch", { ops: [] })).rejects.toThrow(/Permission denied/)
+      expect(executed).toEqual(["psychoengine_scene_query"])
     } finally {
       await registration.dispose()
     }

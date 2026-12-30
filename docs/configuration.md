@@ -5,8 +5,8 @@ Configure options under `psychoengine-plugin` in `opencode.json`.
 <!-- generated:configuration -->
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `access` | `all` \| `ask-changes` \| `read-only` | `"all"` | Read-class rules allow every level, subject to upstream grants. Under all, ordinary local work follows the person's own permission rules, while send and share operations (network_listen, fab_acquire, plugin_package_publish, publish_plan), call invoking them, and scripts referencing network. or a send/share operation force a fresh question. Non-read tools ask under ask-changes and are denied under read-only. |
-| `allowUntestedHost` | boolean | `false` | Ignored. The beta targets OpenCode 2.6.7; untested releases start and report untested status. |
+| `access` | `all` \| `ask-changes` \| `read-only` | `"all"` | How much the plugin's methods may do: "all" runs every non-denied method without asking, "ask-changes" prompts for mutating methods, and "read-only" denies mutating methods. User OpenCode rules and a method's effect "deny" always apply. |
+| `allowUntestedHost` | boolean | `false` | No effect: the plugin supports OpenCode 2.6.7 and starts on other releases as untested. |
 | `path` | string | none | A pe binary to run instead of the pinned release. Reported unverified unless its digest matches the pin. |
 | `verifyBinary` | boolean | `true` | Check the pinned pe binary, distribution.json and core player files before running them. |
 | `installDir` | string | none | Directory where the pinned PsychoEngine runtime is cached. Defaults to the user cache directory. |
@@ -24,7 +24,7 @@ Configure options under `psychoengine-plugin` in `opencode.json`.
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/psychoengine-plugin#v0.0.0-beta.4",
+      "package": "github:we-the-rebel-alliance/psychoengine-plugin#v0.0.5",
       "options": {
         "access": "all",
         "session": "s_0123456789abcdef0123456789abcdef",

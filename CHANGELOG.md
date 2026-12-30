@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.0.5] - 2026-12-30
+
+- **Contract `v0.8.3` and plain `0.0.5` release:** moves the package version to plain `0.0.5`, pins
+  `@we-the-rebel-alliance/plugin-contract` to `v0.8.3` (commit `cccf84a31421717b335bde9f7d06bf86e5a863ec`), and rebuilds
+  `dist/index.js`. Adopts v0.8.3 allow-by-default permissions: `access: "all"` allows every non-denied method by
+  default, `ask-changes` asks before mutating methods, `read-only` denies mutating methods, and user OpenCode rules and
+  a declared `effect: "deny"` always apply. Removes the stale `effect: "ask"` narrowing from every concrete method row
+  and drops the removed `methodRequiresAsk`/forced-script reason hook, keeping only manifest-derived class refinement
+  for the `call` dispatcher. Removes stale `#v0.0.0-beta*` pins from the README and docs, rewrites release references
+  to plain `v0.0.5`, and updates the conformance fixture, NOTICE and generated configuration docs.
+- **Sources and actions audit:** keeps `sources: []` and `actions: []`. This is intentionally a local-machine MCP
+  pass-through tools-only plugin: all scene, project, film, asset and Fab state reads and writes belong to the pinned
+  `pe mcp` server, which exposes 318 tools with its own request-key replay and preview operations, while the plugin
+  owns only binary verification, MCP registration, `status`/`report` diagnostics, commands and skills. No provider
+  snapshot API exists to back a `{ data, asOf }` source, and preview-then-commit actions would duplicate upstream
+  preview operations and require new provider calls rather than a clean wrapper. The audit is documented in
+  `docs/capabilities.md`.
+- **Host and release pins:** keeps `capabilities.plugin.host` at OpenCode `2.6.7` with `tested: []` and keeps the
+  reusable release workflow at `676c58ee37ae4d3661ffca68150f37bfe84adabc`.
+
 ## 0.0.0-beta.4 (2026-12-28)
 
 - **Contract:** updates `plugin-contract` to `v0.0.0-beta.7` (`3a916c63`) and rebuilds `dist/index.js`.

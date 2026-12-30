@@ -176,14 +176,14 @@ export function classifyOperation(command) {
 
 const methodNameFor = (operation) => operation.replaceAll(".", "_")
 
-/** Reviewed operations whose spend or licence consequences need a stricter class and a forced question. */
+/** Reviewed operations whose spend or licence consequences need a stricter class. */
 const REVIEWED_CLASSES = new Map([
   ["fab.acquire", "share"],
   ["network.listen", "share"],
 ])
 
 const REVIEWED_DESCRIPTIONS = new Map([
-  ["fab.acquire", "Acquire a Fab asset. Takes the upstream fab.acquire inputs plus requestKey. Requires a fresh confirmation every time: Fab credit price, spend bounds, measured usage and licence authority are unverified."],
+  ["fab.acquire", "Acquire a Fab asset. Takes the upstream fab.acquire inputs plus requestKey. Fab credit price, spend bounds, measured usage and licence authority are unverified."],
   ["fab.credits", "Read-only Fab credit lookup taking no inputs; does not acquire assets, spend credits or accept licences, and claims no charge or credit price. Use fab.inspect for listings."],
 ])
 
@@ -200,10 +200,9 @@ export function methodsFromOperations(operations) {
       accounts: "none",
       operations: [operation.name],
       ...(description === undefined ? {} : { description }),
-      ...(klass === "read" ? {} : { effect: "ask" }),
     }
   }
-  methods["mcp:call"] = { class: "admin", accounts: "none", operations: [...names].sort(), effect: "ask" }
+  methods["mcp:call"] = { class: "admin", accounts: "none", operations: [...names].sort() }
   return methods
 }
 

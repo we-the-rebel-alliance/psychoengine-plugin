@@ -153,7 +153,8 @@ describe("synthetic PsychoEngine MCP double through the plugin wrapper", () => {
       const row = pkg.capabilities.methods[`mcp:${tool.name}`]
       expect(row, tool.name).toBeDefined()
       if (tool.name === "call") {
-        expect(row).toMatchObject({ class: "admin", effect: "ask" })
+        expect(row).toMatchObject({ class: "admin" })
+        expect(row.effect).toBeUndefined()
         expect(row.operations).toHaveLength(fixture.tools.length)
         expect(row.operations).toContain("fab.acquire")
         expect([...(row.operations ?? [])].sort()).toEqual(fixture.tools.map((entry) => entry.operation).sort())
@@ -166,8 +167,7 @@ describe("synthetic PsychoEngine MCP double through the plugin wrapper", () => {
             ? "share"
             : expected.class
         expect(row).toMatchObject({ class: expectedClass, operations: [expected.operation] })
-        if (expected.class !== "read") expect(row.effect, tool.name).toBe("ask")
-        else expect(row.effect, tool.name).toBeUndefined()
+        expect(row.effect, tool.name).toBeUndefined()
       }
     }
     for (const toolsFlag of ["scene,project,schema", "fab,view"]) {

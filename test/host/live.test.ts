@@ -261,15 +261,14 @@ describe("live PsychoEngine 0.2.2 parity proof (verified pinned install, skipped
           : recorded!.class,
       )
       expect(method.operations).toEqual([command.name])
-      const expectedEffect = recorded!.class === "read" ? undefined : "ask"
-      expect(method.effect, command.name).toBe(expectedEffect)
+      expect(method.effect, command.name).toBeUndefined()
     }
     expect(pkg.capabilities.methods["mcp:call"]?.class).toBe("admin")
     expect(pkg.capabilities.methods["mcp:script_run"]?.class).toBe("admin")
     expect(pkg.capabilities.methods["mcp:call"]?.operations?.length).toBe(api.commands.length)
     expect(pkg.capabilities.methods["mcp:call"]?.operations).toContain("fab.acquire")
     expect(pkg.capabilities.methods["mcp:fab_acquire"]?.class).toBe("share")
-    expect(pkg.capabilities.methods["mcp:fab_acquire"]?.effect).toBe("ask")
+    expect(pkg.capabilities.methods["mcp:fab_acquire"]?.effect).toBeUndefined()
     expect(pkg.capabilities.methods["mcp:*"]).toBeUndefined()
 
     const defaultTools = staticMcp(pe, [])

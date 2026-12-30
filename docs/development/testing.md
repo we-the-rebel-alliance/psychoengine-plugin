@@ -21,7 +21,7 @@
 | `test/unit/notice.test.ts` | Vitest | NOTICE verbatim licences and upstream attributions |
 | `test/unit/options.test.ts` | Vitest | plugin option validation and defaults |
 | `test/unit/repository-style.test.ts` | Vitest | README sections, package privacy and export usage |
-| `test/unit/script-guard.test.ts` | Vitest | forced questions for `network_listen`, `send`/`share` via `call`, and scripts referencing `network.` or `send`/`share` operations |
+| `test/unit/script-guard.test.ts` | Vitest | allow-by-default at all, mutating asks at ask-changes, read-only denial and `call` dispatch classification |
 | `test/unit/runtime.test.ts` | Vitest | MCP starter runtime isolation (`BUN_BE_BUN`, `bunfig.toml`, `.env`), tampered-binary refusal, and honest `status` for failed and connecting servers |
 | `test/unit/server.test.ts` | Vitest | MCP command flags, environment, server registration, spawn verification and synthetic warm-cache re-verification |
 | `test/unit/skills.test.ts` | Vitest | skill parsing, budgets and registration |

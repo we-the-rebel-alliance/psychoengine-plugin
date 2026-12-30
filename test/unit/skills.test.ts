@@ -16,7 +16,7 @@ describe("skills", () => {
     expect(skills[0]!.content).toContain("psychoengine_call")
     expect(skills[0]!.content).toContain("psychoengine_script_run")
     expect(skills[0]!.content).toContain("account-free")
-    expect(skills[0]!.content).toContain("force a fresh question")
+    expect(skills[0]!.content).toContain("every mutating tool asks")
     expect(skills[0]!.content).toContain("not retried automatically")
     expect(skills[0]!.content).toContain("until reviewed")
     for (const reference of ["preview.md", "directing.md", "diagnostics.md"]) {
@@ -27,7 +27,7 @@ describe("skills", () => {
     expect(preview).toContain("ask for confirmation")
     expect(readFileSync(join(root, "skills", "psychoengine", "references", "diagnostics.md"), "utf8")).toContain("ask for confirmation")
     expect(skills[0]!.content).toContain("fab.acquire")
-    expect(skills[0]!.content).toContain("asks freshly every time")
+    expect(skills[0]!.content).toContain("follows the access level")
     expect(skills[0]!.content).toContain("`fab.credits` is a read-only credit lookup")
     expect(skills[0]!.content).toContain("never runs `fab.accept`")
     for (const text of [preview, directing]) {
