@@ -1,6 +1,6 @@
 # Preview and authoring jobs
 
-Use a fresh request key for each new observation. Identical retries can return the original evidence and timings. Run preview work in a session with read and execute grants, plus stage and commit for edits. The preview host needs Unix, Node, Playwright, Chromium with WebGPU and the built player. Read operations change no state; captures, renders, exports and film previews ask for confirmation before writing. Set the `projectRoot` option to confine project paths, and keep output paths inside the project. Not for Blender .blend DCC, Cycles rendering, or offline physics/fluid bakes: use baku.
+Use a fresh request key for each new observation. Identical retries can return the original evidence and timings. Run preview work in a session with read and execute grants, plus stage and commit for edits. The preview host needs Unix, Node, Playwright, Chromium with WebGPU and the built player. Read operations change no state; captures, renders, exports and film previews ask for confirmation under `ask-changes`, follow your OpenCode rules under `all`, and are denied under `read-only`. Set the `projectRoot` option to confine project paths, and keep output paths inside the project. Not for Blender .blend DCC, Cycles rendering, or offline physics/fluid bakes: use baku.
 
 ## Capture
 

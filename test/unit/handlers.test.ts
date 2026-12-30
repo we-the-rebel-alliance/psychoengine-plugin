@@ -50,7 +50,7 @@ describe("handlers and report", () => {
     const report = sampleReport()
     const handlers = createHandlers({
       manifest,
-      version: "0.0.0-beta.4",
+      version: "0.0.5",
       hostVersion: "2.6.7",
       report: async () => report,
     })
@@ -116,34 +116,33 @@ describe("handlers and report", () => {
   })
 
 
-  test("classifies send/share direct tools, call dispatch from the manifest, and sensitive scripts", () => {
-    expect(classifyVendorCall("fab_acquire", { requestKey: "k" })).toEqual({ class: "share", forced: true })
-    expect(classifyVendorCall("network_listen", { transport: "relay", requestKey: "k" })).toEqual({ class: "share", forced: true })
-    expect(classifyVendorCall("plugin_package_publish", { requestKey: "k" })).toEqual({ class: "share", forced: true })
-    expect(classifyVendorCall("publish_plan", {})).toEqual({ class: "send", forced: true })
+  test("classifies call dispatch from the manifest while direct tools keep their declared row class", () => {
+    expect(classifyVendorCall("fab_acquire", { requestKey: "k" })).toBeUndefined()
+    expect(classifyVendorCall("network_listen", { transport: "relay", requestKey: "k" })).toBeUndefined()
+    expect(classifyVendorCall("plugin_package_publish", { requestKey: "k" })).toBeUndefined()
+    expect(classifyVendorCall("publish_plan", {})).toBeUndefined()
 
-    expect(classifyVendorCall("call", { name: "fab.acquire", args: {}, session: "s" })).toEqual({ class: "share", forced: true })
-    expect(classifyVendorCall("call", { name: "network.listen", args: {}, session: "s" })).toEqual({ class: "share", forced: true })
-    expect(classifyVendorCall("call", { name: "NETWORK.LISTEN", args: {}, session: "s" })).toEqual({ class: "share", forced: true })
-    expect(classifyVendorCall("call", { name: "plugin.package.publish", args: {}, session: "s" })).toEqual({ class: "share", forced: true })
-    expect(classifyVendorCall("call", { name: "publish.plan", args: {}, session: "s" })).toEqual({ class: "send", forced: true })
+    expect(classifyVendorCall("call", { name: "fab.acquire", args: {}, session: "s" })).toEqual({ class: "share" })
+    expect(classifyVendorCall("call", { name: "network.listen", args: {}, session: "s" })).toEqual({ class: "share" })
+    expect(classifyVendorCall("call", { name: "NETWORK.LISTEN", args: {}, session: "s" })).toEqual({ class: "share" })
+    expect(classifyVendorCall("call", { name: "plugin.package.publish", args: {}, session: "s" })).toEqual({ class: "share" })
+    expect(classifyVendorCall("call", { name: "publish.plan", args: {}, session: "s" })).toEqual({ class: "send" })
     expect(classifyVendorCall("call", { name: "fab.import", args: {} })).toEqual({ class: "write" })
     expect(classifyVendorCall("call", { name: "scene.query", args: {} })).toEqual({ class: "read" })
     expect(classifyVendorCall("scene_patch", {})).toBeUndefined()
-    expect(classifyVendorCall("call", { name: "script.run", args: { source: 'await call("network.listen", {})' } })).toEqual({ class: "share", forced: true })
+    expect(classifyVendorCall("call", { name: "script.run", args: { source: 'await call("network.listen", {})' } })).toEqual({ class: "admin" })
     expect(classifyVendorCall("call", { name: "script.submit", args: { source: "return 1" } })).toEqual({ class: "admin" })
 
     expect(classifyVendorCall("script_run", { source: 'await call("scene.query", {})' })).toBeUndefined()
-    expect(classifyVendorCall("script_run", { source: 'await call("network.listen", { transport: "relay" })' })).toEqual({ class: "share", forced: true })
-    expect(classifyVendorCall("script_run", { source: 'await call("NETWORK.OPEN", {})' })).toEqual({ class: "share", forced: true })
-    expect(classifyVendorCall("script_submit", { source: 'await call("Fab.Acquire", {})' })).toEqual({ class: "share", forced: true })
-    expect(classifyVendorCall("script_run", { source: 'await call("plugin.package.publish", {})' })).toEqual({ class: "share", forced: true })
-    expect(classifyVendorCall("script_run", { source: 'await call("publish.plan", {})' })).toEqual({ class: "send", forced: true })
-    expect(classifyVendorCall("script_run", { source: `${"// ".repeat(80)}call("network.listen", {})` })).toEqual({ class: "share", forced: true })
+    expect(classifyVendorCall("script_run", { source: 'await call("network.listen", { transport: "relay" })' })).toBeUndefined()
+    expect(classifyVendorCall("script_submit", { source: 'await call("Fab.Acquire", {})' })).toBeUndefined()
+    expect(classifyVendorCall("call", { name: "example.unknown", args: {} })).toBeUndefined()
+    expect(classifyVendorCall("call", { args: {} })).toBeUndefined()
+    expect(classifyVendorCall("call", null)).toBeUndefined()
   })
 
   test("access counts are truthful for each level", () => {
-    expect(sampleReport({ level: "all" }).access).toEqual({ run: 176, ask: 142, off: 0 })
+    expect(sampleReport({ level: "all" }).access).toEqual({ run: 318, ask: 0, off: 0 })
     const ask = sampleReport({ level: "ask-changes" }).access
     expect(ask).toEqual({ run: 176, ask: 142, off: 0 })
     const readOnly = sampleReport({ level: "read-only" }).access

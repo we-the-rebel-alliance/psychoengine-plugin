@@ -49,7 +49,7 @@ describe("psychoengine-plugin in the embedded OpenCode 2.6.7 host", () => {
           tools: 10,
           unknownCount: 0,
           accessMode: "all",
-          access: { run: 176, ask: 142, off: 0 },
+          access: { run: 318, ask: 0, off: 0 },
           doctor: { ready: true, inventory: { verified: true }, player: { ready: true }, skillReady: true },
           browser: { available: true, ready: true, webgpu: { available: true } },
         })
@@ -60,15 +60,14 @@ describe("psychoengine-plugin in the embedded OpenCode 2.6.7 host", () => {
     }
   })
 
-  test("follows local rules for write and export, forces send, share, delete and admin at access all", async () => {
+  test("allows every non-denied method at access all, including sends, shares, deletes and admin tools", async () => {
     const host = await startHost({ options: { session: "s_pkg" } })
     try {
       const tools = (await host.probe().tool.list()).filter((t) => t.options?.namespace === "psychoengine")
       expect(tools.some((t) => t.id === "psychoengine_pkg_score_step")).toBe(true)
       const agents = (await host.probe().agent.list()) as unknown as Agents
       const expected: Record<string, "allow" | "ask" | "deny"> = {}
-      for (const action of ["psychoengine.status", "psychoengine.report", "psychoengine_guide", "psychoengine_search", "psychoengine_describe", "psychoengine_session_list", "psychoengine_session_attach", "psychoengine_scene_query", "psychoengine_scene_plan", "psychoengine_project_validate", "psychoengine_film_preflight", "psychoengine_view_compare", "psychoengine_fab_credits", "psychoengine_fab_inspect", "psychoengine_fab_search", "psychoengine_session_open", "psychoengine_scene_patch", "psychoengine_render_capture", "psychoengine_export_web", "psychoengine_toolset_load", "psychoengine_fab_import"]) expected[action] = "allow"
-      for (const action of ["psychoengine_plugin_package_publish", "psychoengine_publish_plan", "psychoengine_fab_acquire", "psychoengine_network_listen", "psychoengine_session_close", "psychoengine_plugin_remove", "psychoengine_script_run", "psychoengine_script_submit", "psychoengine_native_run", "psychoengine_call"]) expected[action] = "ask"
+      for (const action of ["psychoengine.status", "psychoengine.report", "psychoengine_guide", "psychoengine_search", "psychoengine_describe", "psychoengine_session_list", "psychoengine_session_attach", "psychoengine_scene_query", "psychoengine_scene_plan", "psychoengine_project_validate", "psychoengine_film_preflight", "psychoengine_view_compare", "psychoengine_fab_credits", "psychoengine_fab_inspect", "psychoengine_fab_search", "psychoengine_session_open", "psychoengine_scene_patch", "psychoengine_render_capture", "psychoengine_export_web", "psychoengine_toolset_load", "psychoengine_fab_import", "psychoengine_plugin_package_publish", "psychoengine_publish_plan", "psychoengine_fab_acquire", "psychoengine_network_listen", "psychoengine_session_close", "psychoengine_plugin_remove", "psychoengine_script_run", "psychoengine_script_submit", "psychoengine_native_run", "psychoengine_call"]) expected[action] = "allow"
       expectAgentRules(agents, expected)
       const report = await host.call("report", {})
       expect(report.ok).toBe(true)

@@ -199,10 +199,13 @@ describe("pin script helpers", () => {
       { name: "script.run", class: "admin", effect: "program", grant: "execute" },
       { name: "scene.query", class: "read", effect: "read", grant: "read" },
     ])
-    expect(methods["mcp:call"]).toMatchObject({ class: "admin", operations: ["fab.acquire", "fab.credits", "scene.query", "script.run"], effect: "ask" })
-    expect(methods["mcp:script_run"]).toMatchObject({ class: "admin", operations: ["script.run"], effect: "ask" })
+    expect(methods["mcp:call"]).toMatchObject({ class: "admin", operations: ["fab.acquire", "fab.credits", "scene.query", "script.run"] })
+    expect(methods["mcp:call"].effect).toBeUndefined()
+    expect(methods["mcp:script_run"]).toMatchObject({ class: "admin", operations: ["script.run"] })
+    expect(methods["mcp:script_run"].effect).toBeUndefined()
     expect(methods["mcp:scene_query"]).toEqual({ class: "read", accounts: "none", operations: ["scene.query"] })
-    expect(methods["mcp:fab_acquire"]).toMatchObject({ class: "share", operations: ["fab.acquire"], effect: "ask" })
+    expect(methods["mcp:fab_acquire"]).toMatchObject({ class: "share", operations: ["fab.acquire"] })
+    expect(methods["mcp:fab_acquire"].effect).toBeUndefined()
     expect(methods["mcp:fab_credits"]).toMatchObject({ class: "read", operations: ["fab.credits"] })
     const credits = methods["mcp:fab_credits"] as { description?: string; effect?: string }
     expect(credits.effect).toBeUndefined()

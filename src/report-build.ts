@@ -160,7 +160,7 @@ function nextStepOf(manifest: Manifest, status: Omit<Report, "nextStep">): strin
     return "WebGPU is unavailable in the provisioned Chromium. Run /psychoengine-doctor and check the GPU driver or browser flags."
   }
   if (status.unknownCount > 0) {
-    return `PsychoEngine lists ${status.unknownCount} tool(s) this plugin does not classify; they ask for confirmation under all and ask-changes and are refused under read-only until reviewed. Update ${PLUGIN_PACKAGE} to a matching release.`
+    return `PsychoEngine lists ${status.unknownCount} tool(s) this plugin does not classify; they run under all, ask for confirmation under ask-changes and are refused under read-only until reviewed. Update ${PLUGIN_PACKAGE} to a matching release.`
   }
   if (status.unguardedAgents.length) {
     return "Put the default rules shown by /psychoengine-status into each listed agent's permissions."

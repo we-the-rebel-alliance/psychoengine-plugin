@@ -36,7 +36,7 @@ describe("manifest", () => {
     expect(manifest.actions).toEqual([])
     expect(manifest.events).toEqual({})
     expect(manifest.toolList).toBeUndefined()
-    expect(pkg.version).toBe("0.0.0-beta.4")
+    expect(pkg.version).toBe("0.0.5")
   })
 
   test("declares every upstream egress host and the plugin options", () => {
@@ -58,8 +58,9 @@ describe("manifest", () => {
     ]) {
       expect(options.properties[name], name).toBeDefined()
     }
-    expect((options.properties.allowUntestedHost as { description: string }).description).toContain("Ignored")
-    expect((options.properties.access as { description: string }).description).toContain("send and share operations")
+    expect((options.properties.allowUntestedHost as { description: string }).description).toContain("No effect")
+    expect((options.properties.access as { description: string }).description).toContain("ask-changes")
+    expect((options.properties.access as { description: string }).description).toContain("mutating")
   })
 
   test("declares register methods with live metadata and one concrete MCP expansion", () => {
@@ -79,7 +80,8 @@ describe("manifest", () => {
     expect(manifest.methods.report?.effect).toBeUndefined()
 
     expect(manifest.methods["mcp:*"]).toBeUndefined()
-    expect(manifest.methods["mcp:call"]).toMatchObject({ class: "admin", effect: "ask" })
+    expect(manifest.methods["mcp:call"]).toMatchObject({ class: "admin" })
+    expect(manifest.methods["mcp:call"]?.effect).toBeUndefined()
     expect(manifest.methods["mcp:call"]?.operations).toHaveLength(pin.operations.length)
     expect(manifest.methods["mcp:call"]?.operations).toContain("script.run")
     expect(manifest.methods["mcp:call"]?.operations).toContain("scene.query")
@@ -88,9 +90,9 @@ describe("manifest", () => {
       class: "share",
       accounts: "none",
       operations: ["fab.acquire"],
-      effect: "ask",
       description: expect.stringMatching(/unverified/),
     })
+    expect(manifest.methods["mcp:fab_acquire"]?.effect).toBeUndefined()
     expect(manifest.methods["mcp:fab_credits"]).toMatchObject({
       class: "read",
       accounts: "none",
@@ -98,18 +100,22 @@ describe("manifest", () => {
       description: expect.stringMatching(/does not acquire assets/),
     })
     expect(manifest.methods["mcp:fab_credits"]?.effect).toBeUndefined()
-    expect(manifest.methods["mcp:fab_import"]).toMatchObject({ class: "write", operations: ["fab.import"], effect: "ask" })
+    expect(manifest.methods["mcp:fab_import"]).toMatchObject({ class: "write", operations: ["fab.import"] })
+    expect(manifest.methods["mcp:fab_import"]?.effect).toBeUndefined()
     for (const name of ["mcp:script_run", "mcp:script_submit", "mcp:native_run"]) {
       expect(manifest.methods[name]?.class, name).toBe("admin")
-      expect(manifest.methods[name]?.effect, name).toBe("ask")
+      expect(manifest.methods[name]?.effect, name).toBeUndefined()
     }
-    expect(manifest.methods["mcp:plugin_package_publish"]).toMatchObject({ class: "share", effect: "ask" })
-    expect(manifest.methods["mcp:network_listen"]).toMatchObject({ class: "share", effect: "ask" })
+    expect(manifest.methods["mcp:plugin_package_publish"]).toMatchObject({ class: "share" })
+    expect(manifest.methods["mcp:plugin_package_publish"]?.effect).toBeUndefined()
+    expect(manifest.methods["mcp:network_listen"]).toMatchObject({ class: "share" })
+    expect(manifest.methods["mcp:network_listen"]?.effect).toBeUndefined()
     for (const name of ["mcp:export_web", "mcp:render_capture", "mcp:view_diagnose", "mcp:session_close", "mcp:plugin_remove"]) {
       expect(["export", "delete"], name).toContain(manifest.methods[name]?.class)
-      expect(manifest.methods[name]?.effect, name).toBe("ask")
+      expect(manifest.methods[name]?.effect, name).toBeUndefined()
     }
-    expect(manifest.methods["mcp:publish_plan"]).toMatchObject({ class: "send", effect: "ask" })
+    expect(manifest.methods["mcp:publish_plan"]).toMatchObject({ class: "send" })
+    expect(manifest.methods["mcp:publish_plan"]?.effect).toBeUndefined()
     expect(manifest.methods["mcp:scene_query"]).toEqual({ class: "read", accounts: "none", operations: ["scene.query"] })
     expect(manifest.methods["mcp:scene_plan"]).toEqual({ class: "read", accounts: "none", operations: ["scene.plan"] })
 
@@ -126,8 +132,7 @@ describe("manifest", () => {
           : operation.class
       expect(method?.class, operation.name).toBe(expectedClass)
       expect(method?.operations, operation.name).toEqual([operation.name])
-      const expectedEffect = operation.class === "read" ? undefined : "ask"
-      expect(method?.effect, operation.name).toBe(expectedEffect)
+      expect(method?.effect, operation.name).toBeUndefined()
     }
     const mcpNames = Object.keys(manifest.methods)
       .filter((name) => name.startsWith("mcp:") && name !== "mcp:*")
@@ -137,23 +142,36 @@ describe("manifest", () => {
     expect(new Set(mcpNames).size).toBe(mcpNames.length)
   })
 
-  test("follows local rules for write and export, forces send, share, delete and admin, and declares no wildcard rule", () => {
+  test("follows allow-by-default rules at all, asks for mutating methods at ask-changes, denies them at read-only, and declares no wildcard rule", () => {
     expect(manifest.plugin.localMachine).toBe(true)
+    const reads = ["guide", "search", "describe", "scene_query", "scene_plan", "project_validate", "film_preflight", "view_compare", "fab_credits", "fab_inspect", "fab_search"]
+    const mutating = [
+      "scene_patch",
+      "render_capture",
+      "export_web",
+      "session_open",
+      "toolset_load",
+      "fab_import",
+      "publish_plan",
+      "plugin_package_publish",
+      "fab_acquire",
+      "network_listen",
+      "session_close",
+      "plugin_remove",
+      "script_run",
+      "script_submit",
+      "native_run",
+      "call",
+    ]
     for (const level of ["all", "ask-changes"] as const) {
       const rules = rulesFor(manifest, level)
       expect(evaluate(rules as never, "psychoengine.status", "*"), level).toBe("allow")
       expect(evaluate(rules as never, "psychoengine.report", "*"), level).toBe("allow")
-      for (const tool of ["guide", "search", "describe", "scene_query", "scene_plan", "project_validate", "film_preflight", "view_compare"]) {
+      for (const tool of reads) {
         expect(evaluate(rules as never, `psychoengine_${tool}`, "*"), `${level} ${tool}`).toBe("allow")
       }
-      for (const tool of ["scene_patch", "render_capture", "export_web", "session_open", "toolset_load", "fab_import"]) {
+      for (const tool of mutating) {
         expect(evaluate(rules as never, `psychoengine_${tool}`, "*"), `${level} ${tool}`).toBe(level === "all" ? "allow" : "ask")
-      }
-      for (const tool of ["publish_plan", "plugin_package_publish", "fab_acquire", "network_listen", "session_close", "plugin_remove", "script_run", "script_submit", "native_run", "call"]) {
-        expect(evaluate(rules as never, `psychoengine_${tool}`, "*"), `${level} ${tool}`).toBe("ask")
-      }
-      for (const tool of ["fab_credits", "fab_inspect", "fab_search"]) {
-        expect(evaluate(rules as never, `psychoengine_${tool}`, "*"), `${level} ${tool}`).toBe("allow")
       }
       expect(rules.some((rule) => rule.action === "psychoengine_*" || rule.action === "psychoengine_mystery_tool" || rule.action === "psychoengine_pkg_score_step"), level).toBe(false)
     }
@@ -163,7 +181,7 @@ describe("manifest", () => {
     expect(evaluate(readOnly as never, "psychoengine_scene_plan", "*")).toBe("allow")
     expect(evaluate(readOnly as never, "psychoengine_fab_credits", "*")).toBe("allow")
     expect(readOnly.some((rule) => rule.action === "psychoengine_*")).toBe(false)
-    for (const tool of ["scene_patch", "render_capture", "export_web", "session_close", "plugin_remove", "script_run", "native_run", "call", "fab_acquire", "fab_import"]) {
+    for (const tool of mutating) {
       expect(evaluate(readOnly as never, `psychoengine_${tool}`, "*"), tool).toBe("deny")
     }
     for (const [name, item] of Object.entries(manifest.methods)) {
