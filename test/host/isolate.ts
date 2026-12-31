@@ -25,6 +25,7 @@ const KEEP = [
   "HEADLESS",
   "DEFAULT_GPU",
   "PSYCHOENGINE_BROWSER_OFFLINE",
+  "PSYCHOENGINE_OFFLINE",
   "PSYCHOENGINE_BROWSER_AUTO_INSTALL",
 ]
 for (const key of Object.keys(process.env)) if (!KEEP.includes(key) && !key.startsWith("BUN_")) delete process.env[key]

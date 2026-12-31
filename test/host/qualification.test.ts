@@ -441,6 +441,9 @@ describe("packed candidate qualification", () => {
       expect(revision).not.toBe(before)
       const afterPatch = success(await operation(call, "scene.query", scene.session, { limit: 2 }), "query after patch")
       expect(afterPatch.revision).toBe(revision)
+      const patchedState = success(await operation(call, "project.inspect", scene.session, {}), "inspect after patch")
+      expect((patchedState.game as { environment?: { sunStrength?: unknown }; tickLimit?: unknown } | undefined)?.environment?.sunStrength).toBe(2.25)
+      expect((patchedState.game as { tickLimit?: unknown } | undefined)?.tickLimit).toBe(30)
       const patchedSnapshot = hashTree(scene.project, [".engine/journal.sqlite"])
 
       const replay = success(
@@ -532,6 +535,11 @@ describe("packed candidate qualification", () => {
       const call = await runner(restarted)
       const afterRestart = success(await operation(call, "scene.query", scene.session, { limit: 2 }), "query after restart")
       expect(afterRestart.revision).toBe(revision)
+      const restartedState = success(await operation(call, "project.inspect", scene.session, {}), "inspect after restart")
+      expect(
+        (restartedState.game as { environment?: { sunStrength?: unknown }; tickLimit?: unknown } | undefined)?.environment?.sunStrength,
+      ).toBe(2.25)
+      expect((restartedState.game as { tickLimit?: unknown } | undefined)?.tickLimit).toBe(30)
     } finally {
       await restarted.close()
     }
@@ -613,13 +621,18 @@ describe("packed candidate qualification", () => {
         ).revision as string
         expect(revision).not.toBe(before.revision)
         const second = success(
-          await operation(call, "render.capture", scene.session, { requestKey: "qual-shot-2", tick: 0, resolution: [160, 90] }),
+          await operation(call, "render.capture", scene.session, { requestKey: "qual-shot-2", tick: 0, resolution: [192, 108] }),
           "render.capture after",
         )
         expect(second.revision).toBe(revision)
         const secondCapture = captureEvidence(second, "second capture")
         expect(typeof second.build, "second capture build").toBe("string")
         expect(second.build).not.toBe(capture.build)
+        const markerQuery = success(
+          await operation(call, "scene.query", scene.session, { id: "synthetic-marker" }),
+          "marker readback after patch",
+        )
+        expect((markerQuery.rows as unknown[] | undefined)?.length).toBeGreaterThan(0)
         const secondFiles = previewProof(previewDir, scene.project)
         const secondPaths = secondCapture.previews.map((entry) => realpathSync(entry)).sort()
         const firstSet = new Set(firstPaths)
@@ -628,6 +641,12 @@ describe("packed candidate qualification", () => {
         expect(secondCapture.imageId).not.toBe(firstCapture.imageId)
         for (const entry of newPaths) expect(secondFiles.has(entry)).toBe(true)
         for (const [entry, digest] of firstFiles) expect(secondFiles.get(entry), entry).toBe(digest)
+        const firstDigests = new Set(firstFiles.values())
+        for (const entry of newPaths) {
+          const digest = secondFiles.get(entry)
+          expect(typeof digest, entry).toBe("string")
+          expect(firstDigests.has(digest!), entry).toBe(false)
+        }
         expect(
           success(await operation(call, "scene.query", scene.session, { limit: 2 }), "scene after second capture").revision,
         ).toBe(revision)
