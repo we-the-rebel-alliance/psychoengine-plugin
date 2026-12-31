@@ -5,6 +5,7 @@ import { createHash } from "node:crypto"
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { isAbsolute, join, relative, sep } from "node:path"
 import { fileURLToPath } from "node:url"
+import { inflateSync } from "node:zlib"
 import { Plugin, Skill } from "@opencode/plugin"
 import { startHost } from "./harness.js"
 import { liveInstallOrThrow, liveReady, localBrowserFixture } from "./live-install.js"
@@ -108,38 +109,136 @@ function success(answer: ToolAnswer, label: string): Record<string, unknown> {
   return output
 }
 
-function captureEvidence(capture: Record<string, unknown>, label: string): { readonly imageId: string; readonly imageDigest: string; readonly previews: readonly string[] } {
-  expect(typeof capture.revision, `${label} revision`).toBe("string")
-  const image = capture.image as { id?: unknown; digest?: unknown } | undefined
-  const imageId = image?.id
-  const imageDigest = image?.digest
-  expect(typeof imageId, `${label} image id`).toBe("string")
-  expect((imageId as string).length, `${label} image id`).toBeGreaterThan(0)
-  expect(typeof imageDigest, `${label} image digest`).toBe("string")
-  const previews = capture.previews
-  expect(Array.isArray(previews), `${label} previews`).toBe(true)
-  expect((previews as unknown[]).length, `${label} previews`).toBeGreaterThan(0)
-  expect((previews as unknown[]).every((entry) => typeof entry === "string"), `${label} preview paths`).toBe(true)
-  return { imageId: imageId as string, imageDigest: imageDigest as string, previews: previews as string[] }
+interface PngImage {
+  readonly width: number
+  readonly height: number
+  readonly channels: number
+  readonly pixels: Uint8Array
 }
 
-function previewProof(directory: string, projectRoot: string): Map<string, string> {
-  const root = realpathSync(projectRoot)
-  const actualDirectory = realpathSync(directory)
-  const files = new Map<string, string>()
-  for (const name of readdirSync(directory).filter((entry) => entry.endsWith(".png")).sort()) {
-    const file = join(directory, name)
-    const actual = realpathSync(file)
-    const inside = relative(root, actual)
-    expect(inside !== "" && !inside.startsWith("..") && !isAbsolute(inside), `${name} confined to project`).toBe(true)
-    expect(actual.startsWith(`${actualDirectory}${sep}`), `${name} in preview directory`).toBe(true)
-    expect(statSync(actual).isFile(), `${name} regular file`).toBe(true)
-    const bytes = readFileSync(actual)
-    expect(bytes.subarray(0, 8).toString("hex"), `${name} PNG signature`).toBe("89504e470d0a1a0a")
-    expect(bytes.length, `${name} nonempty`).toBeGreaterThan(0)
-    files.set(actual, createHash("sha256").update(bytes).digest("hex"))
+function decodePng(bytes: Buffer): PngImage {
+  expect(bytes.subarray(0, 8).toString("hex"), "PNG signature").toBe("89504e470d0a1a0a")
+  let position = 8
+  let width = 0
+  let height = 0
+  let bitDepth = 0
+  let colorType = 0
+  const chunks: Buffer[] = []
+  while (position < bytes.length) {
+    const length = bytes.readUInt32BE(position)
+    const type = bytes.subarray(position + 4, position + 8).toString("ascii")
+    const data = bytes.subarray(position + 8, position + 8 + length)
+    position += 12 + length
+    if (type === "IHDR") {
+      width = data.readUInt32BE(0)
+      height = data.readUInt32BE(4)
+      bitDepth = data[8]!
+      colorType = data[9]!
+    } else if (type === "IDAT") {
+      chunks.push(data)
+    }
   }
-  return files
+  expect(bitDepth, "PNG bit depth").toBe(8)
+  const channels = colorType === 2 ? 3 : colorType === 6 ? 4 : 0
+  expect(channels, "PNG colour type").toBeGreaterThan(0)
+  const raw = inflateSync(Buffer.concat(chunks))
+  const stride = width * channels
+  const pixels = new Uint8Array(stride * height)
+  let previous = new Uint8Array(stride)
+  let cursor = 0
+  for (let y = 0; y < height; y += 1) {
+    const filter = raw[cursor]!
+    cursor += 1
+    const line = new Uint8Array(stride)
+    line.set(raw.subarray(cursor, cursor + stride))
+    cursor += stride
+    for (let i = 0; i < stride; i += 1) {
+      const left = i >= channels ? line[i - channels]! : 0
+      const up = previous[i]!
+      const corner = i >= channels ? previous[i - channels]! : 0
+      let add = 0
+      if (filter === 1) add = left
+      else if (filter === 2) add = up
+      else if (filter === 3) add = Math.floor((left + up) / 2)
+      else if (filter === 4) {
+        const estimate = left + up - corner
+        const da = Math.abs(estimate - left)
+        const db = Math.abs(estimate - up)
+        const dc = Math.abs(estimate - corner)
+        add = da <= db && da <= dc ? left : db <= dc ? up : corner
+      }
+      line[i] = (line[i]! + add) & 255
+    }
+    pixels.set(line, y * stride)
+    previous = line
+  }
+  return { width, height, channels, pixels }
+}
+
+function confinedPng(filePath: string, projectRoot: string, label: string) {
+  const root = realpathSync(projectRoot)
+  const actual = realpathSync(filePath)
+  const inside = relative(root, actual)
+  expect(inside !== "" && !inside.startsWith("..") && !isAbsolute(inside), `${label} confined to project`).toBe(true)
+  expect(inside.startsWith(`${".engine"}${sep}${"films"}${sep}`), `${label} under films`).toBe(true)
+  expect(inside.endsWith(`${sep}${"png"}${sep}000000.png`), `${label} still in film directory`).toBe(true)
+  expect(statSync(actual).isFile(), `${label} regular file`).toBe(true)
+  const bytes = readFileSync(actual)
+  const digest = createHash("sha256").update(bytes).digest("hex")
+  return { actual, digest, image: decodePng(bytes) }
+}
+
+function pixelAt(image: PngImage, x: number, y: number): [number, number, number] {
+  const offset = (y * image.width + x) * image.channels
+  return [image.pixels[offset]!, image.pixels[offset + 1]!, image.pixels[offset + 2]!]
+}
+
+function pixelDifference(first: PngImage, second: PngImage) {
+  expect([second.width, second.height]).toEqual([first.width, first.height])
+  let changed = 0
+  let strong = 0
+  for (let y = 0; y < first.height; y += 1) {
+    for (let x = 0; x < first.width; x += 1) {
+      const a = pixelAt(first, x, y)
+      const b = pixelAt(second, x, y)
+      if (a[0] !== b[0] || a[1] !== b[1] || a[2] !== b[2]) changed += 1
+      if (Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2])) > 20) strong += 1
+    }
+  }
+  return { changed, strong }
+}
+
+async function currentBuild(call: Awaited<ReturnType<typeof runner>>, session: string, requestKey: string): Promise<string> {
+  const started = success(await operation(call, "build.create", session, { requestKey }), "build.create")
+  const job = (started.job ?? started.id) as string
+  expect(typeof job, "build job id").toBe("string")
+  const waited = success(await operation(call, "job.wait", session, { job, timeoutMs: 120_000 }), "job.wait")
+  expect(waited.state, "build job state").toBe("succeeded")
+  const result = waited.result as { build?: unknown } | undefined
+  const build = waited.build ?? result?.build
+  expect(typeof build, "build id").toBe("string")
+  return build as string
+}
+
+function filmStill(
+  call: Awaited<ReturnType<typeof runner>>,
+  session: string,
+  build: string,
+  requestKey: string,
+): Promise<ToolAnswer> {
+  return operation(call, "film.preview", session, {
+    build,
+    sequence: {
+      version: 1,
+      fps: [24, 1],
+      aspect: [16, 9],
+      shots: [{ id: "shot", range: [0, 1], camera: "camera" }],
+    },
+    frame: 0,
+    width: 192,
+    height: 108,
+    requestKey,
+  })
 }
 
 async function waitFor(check: () => Promise<boolean> | boolean, timeoutMs = 30_000) {
@@ -418,6 +517,15 @@ describe("packed candidate qualification", () => {
       const ops = [
         { op: "game.set", field: "environment.sunStrength", value: 2.25 },
         { op: "game.set", field: "tickLimit", value: 30 },
+        {
+          op: "create",
+          id: "restart-marker",
+          at: [0, 3, 5],
+          components: {
+            Driver: {},
+            Visual: { kind: "sphere", size: [3, 3, 3], color: "#F7AD48" },
+          },
+        },
       ]
       success(await operation(call, "scene.plan", scene.session, { base: before, ops }), "scene.plan")
       expect(
@@ -444,6 +552,11 @@ describe("packed candidate qualification", () => {
       const patchedState = success(await operation(call, "project.inspect", scene.session, {}), "inspect after patch")
       expect((patchedState.game as { environment?: { sunStrength?: unknown }; tickLimit?: unknown } | undefined)?.environment?.sunStrength).toBe(2.25)
       expect((patchedState.game as { tickLimit?: unknown } | undefined)?.tickLimit).toBe(30)
+      const patchedMarker = success(
+        await operation(call, "scene.query", scene.session, { id: "restart-marker" }),
+        "marker after patch",
+      )
+      expect((patchedMarker.rows as unknown[] | undefined)?.length).toBeGreaterThan(0)
       const patchedSnapshot = hashTree(scene.project, [".engine/journal.sqlite"])
 
       const replay = success(
@@ -540,6 +653,11 @@ describe("packed candidate qualification", () => {
         (restartedState.game as { environment?: { sunStrength?: unknown }; tickLimit?: unknown } | undefined)?.environment?.sunStrength,
       ).toBe(2.25)
       expect((restartedState.game as { tickLimit?: unknown } | undefined)?.tickLimit).toBe(30)
+      const restartedMarker = success(
+        await operation(call, "scene.query", scene.session, { id: "restart-marker" }),
+        "marker after restart",
+      )
+      expect((restartedMarker.rows as unknown[] | undefined)?.length).toBeGreaterThan(0)
     } finally {
       await restarted.close()
     }
@@ -584,22 +702,18 @@ describe("packed candidate qualification", () => {
         if (report.ok) expect(report.output).toMatchObject({ state: "connected", browser: { available: true, ready: true } })
         const before = success(await operation(call, "scene.query", scene.session, { limit: 2 }), "scene before capture")
         expect(typeof before.revision).toBe("string")
-        const previewDir = join(scene.project, ".engine", "previews")
-        expect(existsSync(previewDir) ? readdirSync(previewDir).filter((name) => name.endsWith(".png")) : []).toEqual([])
-
-        const capture = success(
-          await operation(call, "render.capture", scene.session, { requestKey: "qual-shot-1", tick: 0, resolution: [160, 90] }),
-          "render.capture before",
-        )
-        expect(capture.revision).toBe(before.revision)
-        const firstCapture = captureEvidence(capture, "first capture")
-        const firstFiles = previewProof(previewDir, scene.project)
-        expect(firstFiles.size).toBeGreaterThan(0)
-        const firstPaths = firstCapture.previews.map((entry) => realpathSync(entry)).sort()
-        expect(firstPaths).toEqual([...firstFiles.keys()].sort())
+        const filmRoot = join(scene.project, ".engine", "films")
         expect(
-          success(await operation(call, "scene.query", scene.session, { limit: 2 }), "scene after capture").revision,
-        ).toBe(before.revision)
+          existsSync(filmRoot) ? readdirSync(filmRoot, { recursive: true }).filter((entry) => String(entry).endsWith(".png")) : [],
+        ).toEqual([])
+
+        const firstBuild = await currentBuild(call, scene.session, "qual-browser-build-1")
+        const first = success(await filmStill(call, scene.session, firstBuild, "qual-film-1"), "film.preview before")
+        expect(first).toMatchObject({ width: 192, height: 108, range: [0, 1], fps: [24, 1], build: firstBuild, revision: before.revision })
+        const firstPath = first.imagePath as string
+        expect(typeof firstPath, "first image path").toBe("string")
+        const firstPng = confinedPng(firstPath, scene.project, "first film preview")
+        expect([firstPng.image.width, firstPng.image.height]).toEqual([192, 108])
 
         const revision = success(
           await operation(call, "scene.patch", scene.session, {
@@ -620,39 +734,49 @@ describe("packed candidate qualification", () => {
           "scene.patch in browser scene",
         ).revision as string
         expect(revision).not.toBe(before.revision)
-        const second = success(
-          await operation(call, "render.capture", scene.session, { requestKey: "qual-shot-2", tick: 0, resolution: [192, 108] }),
-          "render.capture after",
-        )
-        expect(second.revision).toBe(revision)
-        const secondCapture = captureEvidence(second, "second capture")
-        expect(typeof second.build, "second capture build").toBe("string")
-        expect(second.build).not.toBe(capture.build)
         const markerQuery = success(
           await operation(call, "scene.query", scene.session, { id: "synthetic-marker" }),
           "marker readback after patch",
         )
-        expect((markerQuery.rows as unknown[] | undefined)?.length).toBeGreaterThan(0)
-        const secondFiles = previewProof(previewDir, scene.project)
-        const secondPaths = secondCapture.previews.map((entry) => realpathSync(entry)).sort()
-        const firstSet = new Set(firstPaths)
-        const newPaths = secondPaths.filter((entry) => !firstSet.has(entry))
-        expect(newPaths.length).toBeGreaterThan(0)
-        expect(secondCapture.imageId).not.toBe(firstCapture.imageId)
-        for (const entry of newPaths) expect(secondFiles.has(entry)).toBe(true)
-        for (const [entry, digest] of firstFiles) expect(secondFiles.get(entry), entry).toBe(digest)
-        const firstDigests = new Set(firstFiles.values())
-        for (const entry of newPaths) {
-          const digest = secondFiles.get(entry)
-          expect(typeof digest, entry).toBe("string")
-          expect(firstDigests.has(digest!), entry).toBe(false)
-        }
+        const markerRows = markerQuery.rows as { id?: string }[] | undefined
+        expect(markerRows?.some((row) => row.id === "synthetic-marker"), "marker row id").toBe(true)
+        expect(
+          success(await operation(call, "scene.query", scene.session, { limit: 2 }), "scene after patch").revision,
+        ).toBe(revision)
+
+        const secondBuild = await currentBuild(call, scene.session, "qual-browser-build-2")
+        expect(secondBuild).not.toBe(firstBuild)
+        const second = success(await filmStill(call, scene.session, secondBuild, "qual-film-2"), "film.preview after")
+        expect(second).toMatchObject({ width: 192, height: 108, range: [0, 1], fps: [24, 1], build: secondBuild, revision })
+        const secondPath = second.imagePath as string
+        expect(typeof secondPath, "second image path").toBe("string")
+        expect(secondPath).not.toBe(firstPath)
+        const secondPng = confinedPng(secondPath, scene.project, "second film preview")
+        expect([secondPng.image.width, secondPng.image.height]).toEqual([192, 108])
+        expect(secondPng.digest, "second PNG digest").not.toBe(firstPng.digest)
+        expect(confinedPng(firstPath, scene.project, "first film preview after second").digest, "first PNG retained").toBe(firstPng.digest)
+        expect(confinedPng(secondPath, scene.project, "second film preview stable").digest, "second PNG stable").toBe(secondPng.digest)
+
+        const difference = pixelDifference(firstPng.image, secondPng.image)
+        expect(difference.changed, "changed pixels when marker renders").toBeGreaterThan(1000)
+        expect(difference.strong, "strong pixel changes when marker renders").toBeGreaterThan(200)
+        const firstCenter = pixelAt(firstPng.image, 96, 54)
+        const secondCenter = pixelAt(secondPng.image, 96, 54)
+        expect(secondCenter, "marker centre pixel").not.toEqual(firstCenter)
+        expect(secondCenter[0], "marker centre warm red").toBeGreaterThan(secondCenter[1])
+        expect(secondCenter[0], "marker centre warm over blue").toBeGreaterThan(secondCenter[2] + 20)
+
         expect(
           success(await operation(call, "scene.query", scene.session, { limit: 2 }), "scene after second capture").revision,
         ).toBe(revision)
-        success(await operation(call, "render.close", scene.session, {}), "render.close")
+        const markerAfter = success(
+          await operation(call, "scene.query", scene.session, { id: "synthetic-marker" }),
+          "marker readback after captures",
+        )
+        expect((markerAfter.rows as { id?: string }[] | undefined)?.some((row) => row.id === "synthetic-marker")).toBe(true)
+        expect(confinedPng(firstPath, scene.project, "first PNG final").digest).toBe(firstPng.digest)
+        expect(confinedPng(secondPath, scene.project, "second PNG final").digest).toBe(secondPng.digest)
       } finally {
-        if (call !== undefined) await operation(call, "render.close", scene.session, {}).catch(() => undefined)
         await host.close()
       }
       rmSync(directory, { recursive: true, force: true })
