@@ -117,6 +117,9 @@ export interface LocalBrowserFixture {
 }
 
 export function localBrowserFixture(): LocalBrowserFixture | undefined {
+  const enabled = (value: string | undefined) => /^(1|true|yes|on)$/i.test(value ?? "")
+  const offline = enabled(process.env.PSYCHOENGINE_BROWSER_OFFLINE) || enabled(process.env.PSYCHOENGINE_OFFLINE)
+  if (!offline || !enabled(process.env.HEADLESS) || process.env.PSYCHOENGINE_BROWSER_AUTO_INSTALL !== "0") return undefined
   const node = process.env.PSYCHOENGINE_NODE ?? ""
   const playwright = process.env.PSYCHOENGINE_PLAYWRIGHT ?? ""
   const chromium = process.env.CHROMIUM ?? ""

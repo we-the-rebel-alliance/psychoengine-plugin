@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "
 import { execFileSync, spawnSync } from "node:child_process"
 import { createHash } from "node:crypto"
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs"
-import { join, relative, sep } from "node:path"
+import { isAbsolute, join, relative, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 import { Plugin, Skill } from "@opencode/plugin"
 import { startHost } from "./harness.js"
@@ -101,11 +101,45 @@ function operation(call: Awaited<ReturnType<typeof runner>>, name: string, sessi
 type ToolAnswer = { readonly ok: true; readonly output: unknown } | { readonly ok: false; readonly message: string }
 
 function success(answer: ToolAnswer, label: string): Record<string, unknown> {
-  expect(answer.ok, label).toBe(true)
+  expect(answer.ok, answer.ok ? label : `${label}: ${answer.message}`).toBe(true)
   if (!answer.ok) throw new Error(`${label}: ${answer.message}`)
   const output = answer.output as Record<string, unknown>
   expect(output?.isError, label).not.toBe(true)
   return output
+}
+
+function captureEvidence(capture: Record<string, unknown>, label: string): { readonly imageId: string; readonly imageDigest: string; readonly previews: readonly string[] } {
+  expect(typeof capture.revision, `${label} revision`).toBe("string")
+  const image = capture.image as { id?: unknown; digest?: unknown } | undefined
+  const imageId = image?.id
+  const imageDigest = image?.digest
+  expect(typeof imageId, `${label} image id`).toBe("string")
+  expect((imageId as string).length, `${label} image id`).toBeGreaterThan(0)
+  expect(typeof imageDigest, `${label} image digest`).toBe("string")
+  const previews = capture.previews
+  expect(Array.isArray(previews), `${label} previews`).toBe(true)
+  expect((previews as unknown[]).length, `${label} previews`).toBeGreaterThan(0)
+  expect((previews as unknown[]).every((entry) => typeof entry === "string"), `${label} preview paths`).toBe(true)
+  return { imageId: imageId as string, imageDigest: imageDigest as string, previews: previews as string[] }
+}
+
+function previewProof(directory: string, projectRoot: string): Map<string, string> {
+  const root = realpathSync(projectRoot)
+  const actualDirectory = realpathSync(directory)
+  const files = new Map<string, string>()
+  for (const name of readdirSync(directory).filter((entry) => entry.endsWith(".png")).sort()) {
+    const file = join(directory, name)
+    const actual = realpathSync(file)
+    const inside = relative(root, actual)
+    expect(inside !== "" && !inside.startsWith("..") && !isAbsolute(inside), `${name} confined to project`).toBe(true)
+    expect(actual.startsWith(`${actualDirectory}${sep}`), `${name} in preview directory`).toBe(true)
+    expect(statSync(actual).isFile(), `${name} regular file`).toBe(true)
+    const bytes = readFileSync(actual)
+    expect(bytes.subarray(0, 8).toString("hex"), `${name} PNG signature`).toBe("89504e470d0a1a0a")
+    expect(bytes.length, `${name} nonempty`).toBeGreaterThan(0)
+    files.set(actual, createHash("sha256").update(bytes).digest("hex"))
+  }
+  return files
 }
 
 async function waitFor(check: () => Promise<boolean> | boolean, timeoutMs = 30_000) {
@@ -152,6 +186,63 @@ function rawMcpUnknownTool(pe: string, env: Record<string, string>, session: str
   const answer = lines.find((line) => line.id === 2)
   expect(answer, result.stderr).toBeDefined()
   return answer!
+}
+
+interface RawMcpAnswer {
+  readonly id?: number
+  readonly result?: { readonly isError?: boolean; readonly structuredContent?: Record<string, unknown>; readonly content?: { readonly text?: string }[]; readonly tools?: { readonly name: string }[] }
+}
+
+function rawMcpReadOnly(pe: string, env: Record<string, string>, session: string, base: string) {
+  const wrapper = join(packageDir, "bin", "mcp.mjs")
+  const requests = [
+    { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "qualification", version: "0.1" } } },
+    { jsonrpc: "2.0", id: 2, method: "tools/list", params: {} },
+    { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "scene_query", arguments: { session, limit: 2 } } },
+    {
+      jsonrpc: "2.0",
+      id: 4,
+      method: "tools/call",
+      params: {
+        name: "call",
+        arguments: {
+          name: "scene.patch",
+          args: { base, ops: [{ op: "game.set", field: "environment.sunStrength", value: 1.5 }], requestKey: "denied-readonly-patch-1" },
+          session,
+        },
+      },
+    },
+    {
+      jsonrpc: "2.0",
+      id: 5,
+      method: "tools/call",
+      params: {
+        name: "call",
+        arguments: { name: "render.capture", args: { requestKey: "denied-readonly-shot-1", tick: 0, resolution: [160, 90] }, session },
+      },
+    },
+  ]
+  const result = spawnSync(process.execPath, [wrapper, pe, "mcp", "--grants", "read", "--tools", "scene,project,schema", "--session", session], {
+    input: `${requests.map((entry) => JSON.stringify(entry)).join("\n")}\n`,
+    encoding: "utf8",
+    env,
+    timeout: 30_000,
+  })
+  const lines = result.stdout
+    .split(/\r?\n/)
+    .filter((line) => line.trim() !== "")
+    .map((line) => JSON.parse(line) as RawMcpAnswer)
+  const byId = (id: number) => {
+    const answer = lines.find((line) => line.id === id)
+    expect(answer, `${result.stderr} id ${id}`).toBeDefined()
+    return answer!
+  }
+  return { listed: byId(2), read: byId(3), patch: byId(4), capture: byId(5) }
+}
+
+function refusalText(answer: RawMcpAnswer): string {
+  const content = answer.result?.content?.map((part) => part.text ?? "").join("\n") ?? ""
+  return `${content} ${JSON.stringify(answer)}`
 }
 
 beforeAll(() => {
@@ -298,6 +389,27 @@ describe("packed candidate qualification", () => {
       const skills = (await host.probe().skill.list()) as unknown as { data: { id: string }[] }
       expect(skills.data.map((skill) => skill.id)).toEqual(expect.arrayContaining(["psychoengine", "baku"]))
 
+      for (const [tool, input, label] of [
+        ["psychoengine_guide", {}, "default guide"],
+        ["psychoengine_search", { query: "scene" }, "default search"],
+        ["psychoengine_describe", { name: "scene.query" }, "default describe"],
+        ["psychoengine_session_list", {}, "default session.list"],
+        ["psychoengine_session_attach", { session: scene.session }, "default session.attach"],
+      ] as const) {
+        success(await call(tool, input as Record<string, unknown>), label)
+      }
+      for (const [name, args, label] of [
+        ["capabilities", {}, "safe capabilities"],
+        ["schema.list", {}, "safe schema.list"],
+        ["toolset.list", {}, "safe toolset.list"],
+        ["project.inspect", {}, "safe project.inspect"],
+        ["project.validate", {}, "safe project.validate"],
+        ["project.files", {}, "safe project.files"],
+        ["job.list", {}, "safe job.list"],
+      ] as const) {
+        success(await operation(call, name, scene.session, args as Record<string, unknown>), label)
+      }
+
       const initial = success(await operation(call, "scene.query", scene.session, { limit: 2 }), "initial query")
       expect(typeof initial.revision).toBe("string")
       const before = initial.revision as string
@@ -355,6 +467,21 @@ describe("packed candidate qualification", () => {
         success(await operation(call, "scene.query", scene.session, { limit: 2 }), "query after conflicts").revision,
       ).toBe(revision)
       expect(hashTree(scene.project, [".engine/journal.sqlite"])).toEqual(patchedSnapshot)
+
+      const readonly = rawMcpReadOnly(install.pe, scene.env, scene.session, revision)
+      expect((readonly.listed.result?.tools ?? []).map((tool) => tool.name)).toContain("scene_query")
+      expect(readonly.read.result?.isError).not.toBe(true)
+      expect(readonly.read.result?.structuredContent?.revision).toBe(revision)
+      for (const [label, answer] of [
+        ["read-only scene.patch", readonly.patch],
+        ["read-only render.capture", readonly.capture],
+      ] as const) {
+        expect(answer.result?.isError, label).toBe(true)
+        expect(refusalText(answer), label).toContain("capability_denied")
+      }
+      expect(hashTree(scene.project, [".engine/journal.sqlite"])).toEqual(patchedSnapshot)
+      const deniedPreviews = join(scene.project, ".engine", "previews")
+      expect(existsSync(deniedPreviews) ? readdirSync(deniedPreviews).filter((entry) => entry.endsWith(".png")) : []).toEqual([])
 
       const other = await call("baku_guide", {})
       expect(other.ok).toBe(true)
@@ -441,8 +568,9 @@ describe("packed candidate qualification", () => {
         browserCacheDir: scene.browserCache,
       }
       const host = await startHost({ packageDir, options, toolCount: 10 })
+      let call: Awaited<ReturnType<typeof runner>> | undefined
       try {
-        const call = await runner(host)
+        call = await runner(host)
         const report = await host.call("report", {})
         expect(report.ok).toBe(true)
         if (report.ok) expect(report.output).toMatchObject({ state: "connected", browser: { available: true, ready: true } })
@@ -456,17 +584,11 @@ describe("packed candidate qualification", () => {
           "render.capture before",
         )
         expect(capture.revision).toBe(before.revision)
-        const previews = (capture.previews ?? []) as string[]
-        const image = (capture.image ?? {}) as { id?: string }
-        expect(Array.isArray(previews) || typeof image.id === "string").toBe(true)
-        const firstFiles = readdirSync(previewDir).filter((name) => name.endsWith(".png"))
-        expect(firstFiles.length).toBeGreaterThan(0)
-        for (const name of firstFiles) {
-          const file = join(previewDir, name)
-          const bytes = readFileSync(file)
-          expect(statSync(file).size).toBeGreaterThan(0)
-          expect(bytes.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a")
-        }
+        const firstCapture = captureEvidence(capture, "first capture")
+        const firstFiles = previewProof(previewDir, scene.project)
+        expect(firstFiles.size).toBeGreaterThan(0)
+        const firstPaths = firstCapture.previews.map((entry) => realpathSync(entry)).sort()
+        expect(firstPaths).toEqual([...firstFiles.keys()].sort())
         expect(
           success(await operation(call, "scene.query", scene.session, { limit: 2 }), "scene after capture").revision,
         ).toBe(before.revision)
@@ -475,8 +597,15 @@ describe("packed candidate qualification", () => {
           await operation(call, "scene.patch", scene.session, {
             base: before.revision,
             ops: [
-              { op: "game.set", field: "environment.sunStrength", value: 2.25 },
-              { op: "game.set", field: "tickLimit", value: 30 },
+              {
+                op: "create",
+                id: "synthetic-marker",
+                at: [0, 3, 5],
+                components: {
+                  Driver: {},
+                  Visual: { kind: "sphere", size: [3, 3, 3], color: "#F7AD48" },
+                },
+              },
             ],
             requestKey: "qual-browser-patch-1",
           }),
@@ -488,18 +617,23 @@ describe("packed candidate qualification", () => {
           "render.capture after",
         )
         expect(second.revision).toBe(revision)
-        const secondFiles = readdirSync(previewDir).filter((name) => name.endsWith(".png"))
-        expect(secondFiles.length).toBeGreaterThanOrEqual(firstFiles.length)
-        for (const name of secondFiles) {
-          const file = join(previewDir, name)
-          expect(file.startsWith(`${scene.project}${sep}`)).toBe(true)
-          expect(readFileSync(file).subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a")
-        }
+        const secondCapture = captureEvidence(second, "second capture")
+        expect(typeof second.build, "second capture build").toBe("string")
+        expect(second.build).not.toBe(capture.build)
+        const secondFiles = previewProof(previewDir, scene.project)
+        const secondPaths = secondCapture.previews.map((entry) => realpathSync(entry)).sort()
+        const firstSet = new Set(firstPaths)
+        const newPaths = secondPaths.filter((entry) => !firstSet.has(entry))
+        expect(newPaths.length).toBeGreaterThan(0)
+        expect(secondCapture.imageId).not.toBe(firstCapture.imageId)
+        for (const entry of newPaths) expect(secondFiles.has(entry)).toBe(true)
+        for (const [entry, digest] of firstFiles) expect(secondFiles.get(entry), entry).toBe(digest)
         expect(
           success(await operation(call, "scene.query", scene.session, { limit: 2 }), "scene after second capture").revision,
         ).toBe(revision)
         success(await operation(call, "render.close", scene.session, {}), "render.close")
       } finally {
+        if (call !== undefined) await operation(call, "render.close", scene.session, {}).catch(() => undefined)
         await host.close()
       }
       rmSync(directory, { recursive: true, force: true })
