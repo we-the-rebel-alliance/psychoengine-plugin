@@ -21,20 +21,37 @@ chmodSync(join(repo, "bin", "mcp.mjs"), 0o755)
 
 let hosts = 0
 
-export async function startHost(input: { readonly options?: Record<string, unknown>; readonly config?: Record<string, unknown>; readonly expectTools?: boolean } = {}) {
+export async function startHost(
+  input: {
+    readonly options?: Record<string, unknown>
+    readonly config?: Record<string, unknown>
+    readonly expectTools?: boolean
+    readonly packageDir?: string
+    readonly extraPlugins?: readonly unknown[]
+    readonly toolCount?: number
+  } = {},
+) {
   const base = join(root, `host-${++hosts}`)
   const work = join(base, "work")
   mkdirSync(work, { recursive: true })
+  const loaded =
+    input.packageDir === undefined
+      ? plugin
+      : ((await import(pathToFileURL(join(input.packageDir, "dist", "index.js")).href)) as { default: typeof plugin }).default
   const withOptions = Plugin.define({
-    id: plugin.id,
-    setup: (ctx) => plugin.setup({ ...ctx, options: { path: fakePath, verifyBinary: false, ...(input.options ?? {}) } } as never),
+    id: loaded.id,
+    setup: (ctx) =>
+      loaded.setup({
+        ...ctx,
+        options: { path: fakePath, verifyBinary: false, ...(input.options ?? {}) },
+      } as never),
   })
   const probes = new Map<string, Plugin.Context>()
   const probe = Plugin.define({ id: "psychoengine.host-test.probe", setup: (ctx) => void probes.set(ctx.location.directory, ctx) })
 
   const { OpenCode } = (await import(pathToFileURL(join(SDK, "dist", "index.js")).href)) as typeof import("@opencode/sdk")
   const client: Client = await OpenCode.create({
-    plugins: [withOptions, probe],
+    plugins: [withOptions, probe, ...((input.extraPlugins ?? []) as never[])],
     app: { version: HOST_VERSION },
     config: { content: JSON.stringify(input.config ?? {}), directory: join(base, "config"), project: false, claude: false },
     database: { path: join(base, "opencode.db") },
@@ -75,7 +92,16 @@ export async function startHost(input: { readonly options?: Record<string, unkno
         if (input.expectTools === false) break
         const { data: servers } = await client.mcp.list({ location })
         const connected = servers.some((s) => s.name === "psychoengine" && s.status.status === "connected")
-        if (connected && (await probes.get(work)!.tool.list()).some((t) => t.id === "psychoengine_guide")) break
+        if (connected) {
+          const listed = await probes.get(work)!.tool.list()
+          const namespace = listed.filter((t) => t.options?.namespace === "psychoengine")
+          if (
+            listed.some((t) => t.id === "psychoengine_guide") &&
+            (input.toolCount === undefined || namespace.length >= input.toolCount)
+          ) {
+            break
+          }
+        }
       }
       await Bun.sleep(50)
     }

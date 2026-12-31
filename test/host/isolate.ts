@@ -14,7 +14,19 @@ export const ROOT = realpathSync(mkdtempSync(join(realpathSync("/tmp"), "pe-host
 const init = spawnSync("git", ["init", "--quiet", ROOT], { encoding: "utf8" })
 if (init.status !== 0) throw new Error(`git init ${ROOT} failed: ${init.stderr}`)
 const home = join(ROOT, "home")
-const KEEP = ["PATH", "LANG", "TZ", "TERM"]
+const KEEP = [
+  "PATH",
+  "LANG",
+  "TZ",
+  "TERM",
+  "PSYCHOENGINE_NODE",
+  "PSYCHOENGINE_PLAYWRIGHT",
+  "CHROMIUM",
+  "HEADLESS",
+  "DEFAULT_GPU",
+  "PSYCHOENGINE_BROWSER_OFFLINE",
+  "PSYCHOENGINE_BROWSER_AUTO_INSTALL",
+]
 for (const key of Object.keys(process.env)) if (!KEEP.includes(key) && !key.startsWith("BUN_")) delete process.env[key]
 Object.assign(process.env, {
   HOME: home,
