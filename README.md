@@ -59,7 +59,7 @@ An unofficial plugin. It is not affiliated with OpenCode or the PsychoEngine aut
 
 - **For:** driving PsychoEngine WebGPU game projects from OpenCode through `pe mcp`: scenes, Psychoscript, previews, film, diagnostics, browser authoring and background jobs.
 - **Not for:** Blender .blend DCC, Cycles rendering, or offline physics/fluid bakes: use baku.
-- **Publishes:** on each `v<version>` tag, a GitHub Release containing the packed npm tarball `we-the-rebel-alliance-psychoengine-plugin-<version>.tgz`, `conformance.json`, and `SHA256SUMS`. `v0.0.5` is a release for OpenCode 2.6.7.
+- **Publishes:** on each `v<version>` tag, a GitHub Release containing the packed npm tarball `we-the-rebel-alliance-psychoengine-plugin-<version>.tgz`, `conformance.json`, and `SHA256SUMS`. `v0.0.6` is a release for OpenCode 2.6.7.
 - **Consumes:** `@we-the-rebel-alliance/plugin-contract` `v0.8.3`, `@opencode/plugin` `2.6.7`, and upstream `JackShort/PsychoEngine` `0.2.2` (`MIT`, pinned by signature and SHA-256 in `manifest/psychoengine.json`).
 - **Run by:** OpenCode `2.6.7`, installed from a GitHub Release tag. Another version starts, and `status` reports it as untested.
 
@@ -81,7 +81,7 @@ This plugin declares no separate account flow. Check service and local prerequis
 ## 30-second start
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/psychoengine-plugin#v0.0.5
+opencode plugin add github:we-the-rebel-alliance/psychoengine-plugin#v0.0.6
 opencode
 ```
 
@@ -94,42 +94,7 @@ Run `/psychoengine-status` to inspect your setup. Node is not needed: the plugin
 - **Reference:** [contract](docs/reference/contract.md), [capabilities](docs/capabilities.md), [configuration](docs/configuration.md), [access](docs/reference/access.md), [commands](docs/reference/commands.md), [errors](docs/reference/errors.md), [security](docs/security.md), [accounts](docs/accounts.md), and [automations](docs/automations.md)
 - **Development:** [architecture](docs/architecture.md), [testing](docs/development/testing.md), [CI](docs/development/ci.md), and [release](docs/development/release.md)
 
-## Development
-
-Node 24 and Bun `1.4.5+` for host and pack tests:
-
-```sh
-npm ci --ignore-scripts
-npm run check
-```
-
-Regenerate the upstream pin and method classifications from a verified release:
-
-```sh
-node scripts/pin.mjs
-```
-
-Build the documentation site strictly with self-hosted fonts:
-
-```sh
-python3 -m venv .venv
-.venv/bin/pip install -r docs/requirements.txt
-.venv/bin/mkdocs build --strict
-```
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
-
-## Release
-
-An annotated tag `v<version>` on a green commit of `master` starts the release workflow. It builds the conformance report from committed `dist/`, packs the tarball, computes `SHA256SUMS`, and creates the GitHub Release. Offline tests use synthetic doubles and make no live compatibility claim. The separate live `pe` `0.2.2` parity proof runs only against a verified pinned installation with matching `distribution.json` and is marked skipped otherwise; set `PSYCHOENGINE_REQUIRE_LIVE_PROOF=1` to make a missing verified installation fail. Neither path establishes host, provider or release qualification, and `tested` stays empty until a real stock engine proof is recorded.
-
-## Licence
-
-MIT for this plugin package; see [LICENSE](LICENSE) and [NOTICE](NOTICE). Upstream PsychoEngine is MIT by John Osman-Short and is not bundled. Node.js, Playwright Core and Chromium are provisioned separately by `pe browser install` and keep their own terms.
-
-## Reference
-
-### Capabilities
+## Capabilities
 
 <!-- generated:capabilities -->
 ### Methods
@@ -471,7 +436,7 @@ None.
 None.
 <!-- /generated:capabilities -->
 
-### Errors
+## Errors
 
 <!-- generated:errors -->
 | Code | Meaning |
@@ -507,3 +472,36 @@ None.
 | `BROWSER_UNAVAILABLE` | pe browser install or the WebGPU probe did not answer; run /psychoengine-doctor, shown in status |
 | `INSTALL_FAILED` | downloading or unpacking the pinned PsychoEngine runtime failed, shown in status |
 <!-- /generated:errors -->
+
+## Development
+
+Node 24 and Bun `1.4.5+` for host and pack tests:
+
+```sh
+npm ci --ignore-scripts
+npm run check
+```
+
+Regenerate the upstream pin and method classifications from a verified release:
+
+```sh
+node scripts/pin.mjs
+```
+
+Build the documentation site strictly with self-hosted fonts:
+
+```sh
+python3 -m venv .venv
+.venv/bin/pip install -r docs/requirements.txt
+.venv/bin/mkdocs build --strict
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
+
+## Release
+
+An annotated tag `v<version>` on a green commit of `master` starts the release workflow. It builds the conformance report from committed `dist/`, packs the tarball, computes `SHA256SUMS`, and creates the GitHub Release. Offline tests use synthetic doubles and make no live compatibility claim. The separate live `pe` `0.2.2` parity proof runs only against a verified pinned installation with matching `distribution.json` and is marked skipped otherwise; set `PSYCHOENGINE_REQUIRE_LIVE_PROOF=1` to make a missing verified installation fail. Neither path establishes host, provider or release qualification, and `tested` stays empty until a real stock engine proof is recorded.
+
+## Licence
+
+MIT for this plugin package; see [LICENSE](LICENSE) and [NOTICE](NOTICE). Upstream PsychoEngine is MIT by John Osman-Short and is not bundled. Node.js, Playwright Core and Chromium are provisioned separately by `pe browser install` and keep their own terms.

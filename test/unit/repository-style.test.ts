@@ -8,7 +8,7 @@ const root = fileURLToPath(new URL("../../", import.meta.url))
 const read = (path: string) => readFileSync(`${root}${path}`, "utf8")
 const exists = (path: string) => existsSync(`${root}${path}`)
 
-const SECTIONS = ["What it does", "Contract", "Highlights", "30-second start", "Documentation", "Development", "Release", "Licence"]
+const SECTIONS = ["What it does", "Contract", "Highlights", "30-second start", "Documentation", "Capabilities", "Errors", "Development", "Release", "Licence"]
 const CONTRACT = ["For", "Not for", "Publishes", "Consumes", "Run by"]
 
 function treeFiles(directory: string): string[] {
