@@ -106,18 +106,49 @@ if (args[0] === "mcp") {
   const byOperation = new Map(fixture.tools.map((tool) => [tool.operation, tool]))
   const stateDir = process.env.ENGINE_STATE ?? null
   const effectsFile = stateDir === null ? null : join(stateDir, "fake-effects.jsonl")
+  const callsFile = stateDir === null ? null : join(stateDir, "fake-calls.jsonl")
+  const syntheticStateFile = stateDir === null ? null : join(stateDir, "fake-state.json")
   const previewAsset = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1" fill="#3454bc"/></svg>\n'
   let listed = false
   let notify = false
   let revision = 0
   const applied = new Map()
+  const syntheticState = (() => {
+    const initial = { revision: "r_0", operations: {}, toolset: { loaded: [], grants: [...grants].sort() } }
+    if (syntheticStateFile === null) return initial
+    try {
+      const parsed = JSON.parse(readFileSync(syntheticStateFile, "utf8"))
+      return {
+        revision: typeof parsed.revision === "string" ? parsed.revision : "r_0",
+        operations: parsed.operations !== null && typeof parsed.operations === "object" && !Array.isArray(parsed.operations) ? parsed.operations : {},
+        toolset: parsed.toolset !== null && typeof parsed.toolset === "object" ? parsed.toolset : initial.toolset,
+      }
+    } catch {
+      return initial
+    }
+  })()
 
   const revisionId = () => `r_${revision}`
+
+  const recordSyntheticState = (operation) => {
+    if (syntheticStateFile === null) return
+    syntheticState.operations[operation] = (Number.isInteger(syntheticState.operations[operation]) ? syntheticState.operations[operation] : 0) + 1
+    syntheticState.revision = revisionId()
+    syntheticState.toolset = { loaded: [...loaded].sort(), grants: [...grants].sort() }
+    mkdirSync(dirname(syntheticStateFile), { recursive: true })
+    writeFileSync(syntheticStateFile, `${JSON.stringify(syntheticState, null, 2)}\n`)
+  }
 
   const recordEffect = (entry) => {
     if (effectsFile === null) return
     mkdirSync(dirname(effectsFile), { recursive: true })
     appendFileSync(effectsFile, `${JSON.stringify({ ...entry, revision: revisionId() })}\n`)
+  }
+
+  const recordCall = (entry) => {
+    if (callsFile === null) return
+    mkdirSync(dirname(callsFile), { recursive: true })
+    appendFileSync(callsFile, `${JSON.stringify({ ...entry, revision: revisionId() })}\n`)
   }
 
   const withinRoot = (candidate) => {
@@ -239,6 +270,7 @@ if (args[0] === "mcp") {
         else loaded.delete(name)
       }
       if (listed) notify = true
+      recordSyntheticState(operation)
       recordEffect({ tool, operation, class: "write", requestKey: data.requestKey })
       const result = ok({ session, loaded: [...loaded], requestKey: data.requestKey, added: operation === "toolset.load" ? names : [], removed: operation === "toolset.unload" ? names : [] })
       replayStore(lookup, result)
@@ -296,6 +328,7 @@ if (args[0] === "mcp") {
       ...extra,
     })
     replayStore(lookup, result)
+    recordSyntheticState(operation)
     recordEffect({
       tool,
       operation,
@@ -362,11 +395,30 @@ if (args[0] === "mcp") {
     }
     if (message.method === "tools/call") {
       const tool = typeof params.name === "string" ? params.name : ""
+      const callArguments = params.arguments !== null && typeof params.arguments === "object" && !Array.isArray(params.arguments) ? params.arguments : {}
+      const requestedOperation = tool === "call" && typeof callArguments.name === "string" ? callArguments.name : (byName.get(tool)?.operation ?? null)
       const knownNames = new Set(currentTools().map((entry) => entry.name))
-      if (!knownNames.has(tool)) return { jsonrpc: "2.0", id: message.id, error: { code: -32602, message: "unknown tool" } }
+      if (!knownNames.has(tool)) {
+        recordCall({ tool, operation: requestedOperation, session, error: "unknown tool", isError: true })
+        return { jsonrpc: "2.0", id: message.id, error: { code: -32602, message: "unknown tool" } }
+      }
       const result = execute(tool, params)
-      if (result.error !== undefined) return { jsonrpc: "2.0", id: message.id, error: { code: -32602, message: result.error } }
-      return { jsonrpc: "2.0", id: message.id, result: result.result }
+      if (result.error !== undefined) {
+        recordCall({ tool, operation: requestedOperation, session, error: result.error, isError: true })
+        return { jsonrpc: "2.0", id: message.id, error: { code: -32602, message: result.error } }
+      }
+      const answer = result.result
+      let code = null
+      if (answer?.isError) {
+        try {
+          const parsed = JSON.parse(answer?.content?.[0]?.text ?? "{}")
+          code = typeof parsed.code === "string" ? parsed.code : null
+        } catch {
+          code = null
+        }
+      }
+      recordCall({ tool, operation: requestedOperation, session, isError: answer?.isError === true, ...(code === null ? {} : { code }) })
+      return { jsonrpc: "2.0", id: message.id, result: answer }
     }
     return { jsonrpc: "2.0", id: message.id, error: { code: -32601, message: "Method not found" } }
   }
