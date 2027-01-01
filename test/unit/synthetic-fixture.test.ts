@@ -3,6 +3,8 @@
 // undeclared requests, no-account and session routing, replay attempt accounting, restricted-route refusal without fake
 // provider success, and negative controls for missing, double, wrong and tampered results. The pinned v0.8.3 generic
 // worker is not run here.
+import { join } from "node:path"
+import { pathToFileURL } from "node:url"
 import { describe, expect, test } from "vitest"
 import {
   isTrustedSyntheticFixture,
@@ -21,6 +23,7 @@ import {
   methods,
   pathOperations,
   positiveArgs,
+  repo,
   restrictedOperations,
   toolsetOperations,
   type FixtureState,
@@ -86,10 +89,12 @@ async function attemptAdapter(
     state: state as unknown as Record<string, unknown>,
     ...(options.contextAccount === undefined ? {} : { account: options.contextAccount }),
     credentials: {},
-    recordEffect: options.recordEffect ?? ((effect) => void effects.push(effect)),
+    recordEffect: (effect: Parameters<SyntheticProviderContext["recordEffect"]>[0]) => {
+      effects.push(effect)
+      options.recordEffect?.(effect)
+    },
   } as SyntheticProviderContext
   try {
-    attempts += 1
     const result = await callPsychoengineMcp(
       {
         server: options.server ?? "psychoengine",
@@ -99,13 +104,16 @@ async function attemptAdapter(
       },
       context,
       (observation) => {
+        attempts += 1
         observations.push(observation)
       },
     )
     expect(args, `${tool} caller arguments preserved`).toEqual(original)
+    expect(attempts, `${tool} counted attempts equal observations`).toBe(observations.length)
     return { ok: true, result, effects, attempts, observations, state }
   } catch (error) {
-    expect(args, `${tool} caller arguments preserved`) .toEqual(original)
+    expect(args, `${tool} caller arguments preserved`).toEqual(original)
+    expect(attempts, `${tool} counted attempts equal observations`).toBe(observations.length)
     return { ok: false, error: error instanceof Error ? error.message : String(error), effects, attempts, observations, state }
   }
 }
@@ -113,7 +121,7 @@ async function attemptAdapter(
 const operationOf = (method: string): string => expectations.methods[method]!.operation!
 
 describe("the programmatic PsychoEngine syntheticProviderFixture", () => {
-  test("is trusted, account-free, complete for every simulated mutation and exposes injectable factory identity", () => {
+  test("is trusted, account-free, complete for every simulated mutation and exposes injectable factory identity", async () => {
     expect(isTrustedSyntheticFixture(psychoengineSyntheticFixture)).toBe(true)
     expect(isTrustedSyntheticFixture({ ...psychoengineSyntheticFixture })).toBe(false)
     expect(psychoengineSyntheticFixture.plugin).toBe(manifest.plugin.name)
@@ -174,8 +182,38 @@ describe("the programmatic PsychoEngine syntheticProviderFixture", () => {
     }
 
     const captured: SyntheticProviderFixtureSpec[] = []
+    const independent = {
+      state: structuredClone(createFixtureState()),
+      inputs: structuredClone(PSYCHOENGINE_FIXTURE_INPUTS),
+      expectedEffects: structuredClone(PSYCHOENGINE_EXPECTED_EFFECTS),
+      tools: structuredClone(PSYCHOENGINE_MCP_TOOLS),
+      call: callPsychoengineMcp,
+      answerAsk: psychoengineAnswerAsk,
+    }
+    const immutable = {
+      state: structuredClone(independent.state),
+      inputs: structuredClone(independent.inputs),
+      expectedEffects: structuredClone(independent.expectedEffects),
+      tools: structuredClone(independent.tools),
+      call: independent.call,
+      answerAsk: independent.answerAsk,
+    }
+    const immutableJson = JSON.stringify({
+      state: immutable.state,
+      inputs: immutable.inputs,
+      expectedEffects: immutable.expectedEffects,
+      tools: immutable.tools,
+    })
     const factory = (spec: SyntheticProviderFixtureSpec): SyntheticProviderFixture => {
       captured.push(spec)
+      expect(Object.isFrozen(spec)).toBe(true)
+      expect(Object.isFrozen(spec.mcp?.tools)).toBe(true)
+      expect(spec.mcp?.tools).toEqual(immutable.tools)
+      expect(spec.mcp?.call).toBe(immutable.call)
+      expect(spec.answerAsk).toBe(immutable.answerAsk)
+      expect(spec.inputs).toEqual(immutable.inputs)
+      expect(spec.state).toEqual(immutable.state)
+      expect(spec.expectedEffects).toEqual(immutable.expectedEffects)
       return syntheticProviderFixture(spec)
     }
     const options = { session: SESSION, verifyBinary: false }
@@ -189,8 +227,14 @@ describe("the programmatic PsychoEngine syntheticProviderFixture", () => {
     }
     expect(extended.options).toEqual(options)
     expect(extended.mcpStatus).toEqual(mcpStatus)
-    expect(extended.expectedEffects).toEqual(PSYCHOENGINE_EXPECTED_EFFECTS)
-    expect(extended.state).toEqual(createFixtureState())
+    expect(extended.expectedEffects).toEqual(immutable.expectedEffects)
+    expect(extended.state).toEqual(immutable.state)
+    expect(extended.inputs).toEqual(immutable.inputs)
+    expect(extended.mcp?.tools).toEqual(immutable.tools)
+    expect(extended.mcp?.call).toBe(callPsychoengineMcp)
+    expect(extended.answerAsk).toBe(psychoengineAnswerAsk)
+    expect(captured[0]?.mcp?.tools).toHaveLength(318)
+    expect(JSON.stringify({ state: independent.state, inputs: independent.inputs, expectedEffects: independent.expectedEffects, tools: independent.tools })).toBe(immutableJson)
     const plain = createFixture(factory)
     expect(isTrustedSyntheticFixture(plain)).toBe(true)
     const plainSpec = captured[1] as SyntheticProviderFixtureSpec & { readonly options?: unknown; readonly mcpStatus?: unknown }
@@ -202,6 +246,51 @@ describe("the programmatic PsychoEngine syntheticProviderFixture", () => {
     expect(overloadSpec.options).toEqual({ verifyBinary: false })
     const controlsOverload = createFixture({ options: { verifyBinary: false } })
     expect(isTrustedSyntheticFixture(controlsOverload)).toBe(true)
+
+    const crossInstanceUrl = `${pathToFileURL(join(repo, "node_modules", "@we-the-rebel-alliance", "plugin-contract", "dist", "chunks", "chunk-QVJLQOP7.js")).href}?cross-instance-factory`
+    const crossInstance = (await import(/* @vite-ignore */ crossInstanceUrl)) as {
+      readonly syntheticProviderFixture: (spec: SyntheticProviderFixtureSpec) => SyntheticProviderFixture
+      readonly isTrustedSyntheticFixture: (value: unknown) => boolean
+    }
+    expect(crossInstance.syntheticProviderFixture).not.toBe(syntheticProviderFixture)
+    let crossSpec: SyntheticProviderFixtureSpec | undefined
+    const crossFixture = createFixture((spec) => {
+      crossSpec = spec
+      expect(Object.isFrozen(spec)).toBe(true)
+      expect(spec.mcp?.tools).toEqual(immutable.tools)
+      expect(spec.mcp?.call).toBe(callPsychoengineMcp)
+      expect(spec.answerAsk).toBe(psychoengineAnswerAsk)
+      return crossInstance.syntheticProviderFixture(spec)
+    })
+    expect(crossSpec).toBeDefined()
+    expect(isTrustedSyntheticFixture(crossFixture)).toBe(false)
+    expect(crossInstance.isTrustedSyntheticFixture(crossFixture)).toBe(true)
+    expect(crossFixture.plugin).toBe(manifest.plugin.name)
+    expect(crossFixture.state).toEqual(immutable.state)
+    expect(crossFixture.inputs).toEqual(immutable.inputs)
+    expect(crossFixture.expectedEffects).toEqual(immutable.expectedEffects)
+
+    const noInputs = syntheticProviderFixture({
+      plugin: manifest.plugin.name,
+      state: structuredClone(createFixtureState()) as unknown as Readonly<Record<string, unknown>>,
+      expectedEffects: structuredClone(PSYCHOENGINE_EXPECTED_EFFECTS),
+    })
+    expect(() => createFixture(() => syntheticProviderFixture({ ...captured[1]!, plugin: "other" }))).toThrow(/fixture for other/)
+    expect(() => createFixture(() => syntheticProviderFixture({ ...captured[1]!, state: {} }))).toThrow(/different state/)
+    expect(() => createFixture(() => syntheticProviderFixture({ ...captured[1]!, inputs: {} }))).toThrow(/different inputs/)
+    expect(() => createFixture(() => syntheticProviderFixture({ ...captured[1]!, expectedEffects: {} }))).toThrow(/different expected effects/)
+    expect(() => createFixture(() => syntheticProviderFixture({ plugin: manifest.plugin.name, inputs: structuredClone(PSYCHOENGINE_FIXTURE_INPUTS), expectedEffects: {}, mcp: { tools: [], call: callPsychoengineMcp } }))).toThrow(/different state|different expected effects/)
+    expect(() => createFixture(() => noInputs)).toThrow(/different inputs/)
+    expect(() => createFixture(() => syntheticProviderFixture({ plugin: manifest.plugin.name }))).toThrow(/different state/)
+    expect(() =>
+      createFixture(() => ({ ...captured[1]!, kind: "synthetic-provider-fixture", plugin: manifest.plugin.name }) as unknown as SyntheticProviderFixture),
+    ).toThrow(/plain value|unfrozen/)
+    expect(() =>
+      createFixture((spec) => {
+        ;(spec.mcp as { tools: unknown }).tools = []
+        return syntheticProviderFixture(spec)
+      }),
+    ).toThrow(/different|read only|frozen|Cannot assign/i)
   })
 
   test("rejects fixture controls that would widen authority or repeat newer-kit invalid status", () => {
@@ -467,7 +556,8 @@ describe("the programmatic PsychoEngine syntheticProviderFixture", () => {
 
     const uncertainState = createFixtureState()
     const beforeUncertain = structuredClone(uncertainState)
-    const uncertain = await attemptAdapter("scene_patch", PSYCHOENGINE_RAW_TOOL_ARGUMENTS["scene_patch"]!, {
+    const uncertainArgs = PSYCHOENGINE_RAW_TOOL_ARGUMENTS["scene_patch"]!
+    const uncertain = await attemptAdapter("scene_patch", uncertainArgs, {
       state: uncertainState,
       recordEffect: () => {
         throw new Error("UNAVAILABLE: synthetic uncertain after effect")
@@ -475,10 +565,25 @@ describe("the programmatic PsychoEngine syntheticProviderFixture", () => {
     })
     expect(uncertain.ok).toBe(false)
     expect(uncertain.error).toMatch(/uncertain after effect/)
-    expect(uncertain.effects).toEqual([])
-    expect(uncertainState, "the effect was applied before the uncertain failure").not.toEqual(beforeUncertain)
-    expect(uncertainState.revision).toBe("r_1")
+    expect(uncertain.effects, "the effect was applied and observed before the uncertain failure").toHaveLength(1)
+    expect(uncertain.effects[0]).toMatchObject({ operation: "scene.patch", account: "default", target: "revision" })
+    const expectedUncertainState = expectedFixtureStateAfter(createFixtureState(), "scene.patch", uncertainArgs)
+    expect(uncertainState, "the complete applied state matches the independent expectation").toEqual(expectedUncertainState)
+    expect(uncertainState, "the applied state really changed").not.toEqual(beforeUncertain)
+    expect(uncertainState.applied[String(uncertainArgs["requestKey"])]).toEqual(
+      expectedUncertainState.applied[String(uncertainArgs["requestKey"])],
+    )
     expect(uncertain.attempts).toBe(1)
+    const afterUncertain = structuredClone(uncertainState)
+    const retry = await attemptAdapter("scene_patch", uncertainArgs, { state: uncertainState })
+    expect(retry.ok, "retry returns the stored provider response without reapplying").toBe(true)
+    if (retry.ok) {
+      expect(retry.result).toEqual(expectedUncertainState.applied[String(uncertainArgs["requestKey"])]?.response)
+    }
+    expect(retry.effects).toEqual([])
+    expect(retry.attempts).toBe(1)
+    expect(retry.observations[0]?.replayed).toBe(true)
+    expect(uncertainState).toEqual(afterUncertain)
   })
 
   test("validates toolset transitions, caller values, sibling isolation and malformed missing or wrong payloads", async () => {
@@ -569,6 +674,121 @@ describe("the programmatic PsychoEngine syntheticProviderFixture", () => {
     expect(stateProblems(createFixtureState(), pathWrong, pathExpected).join(" ")).toContain("after state differs")
   })
 
+  test("isolates stored replay responses, fingerprints original payloads and rejects path-type conflicts with no effects", async () => {
+    const state = createFixtureState()
+    const args = structuredClone(CALL_TOOL_ARGUMENTS) as { readonly name: string; readonly session: string; readonly args: Record<string, unknown> }
+    const first = await attemptAdapter("call", args, { state })
+    expect(first.ok, first.ok ? "" : first.error).toBe(true)
+    if (!first.ok) return
+    const originalResponse = structuredClone(first.result)
+    const storedBefore = structuredClone(state)
+    expect(first.result, "first reply is an isolated copy").not.toBe(storedBefore.applied[String(args.args["requestKey"])]?.response)
+    ;(first.result as Record<string, unknown>)["revision"] = "r_99"
+    ;(first.result as Record<string, unknown>)["operation"] = "mutated"
+    expect(state, "mutating the first reply does not mutate stored state").toEqual(storedBefore)
+    const replay = await attemptAdapter("call", structuredClone(args), { state })
+    expect(replay.ok).toBe(true)
+    if (replay.ok) expect(replay.result).toEqual(originalResponse)
+    expect(replay.effects).toEqual([])
+    expect(state).toEqual(storedBefore)
+
+    const pathState = createFixtureState()
+    const created = await attemptAdapter("project_create", { session: SESSION, requestKey: "folder-key", path: "folder" }, { state: pathState })
+    expect(created.ok).toBe(true)
+    const afterCreated = structuredClone(pathState)
+    const exact = await attemptAdapter("project_create", { session: SESSION, requestKey: "folder-key", path: "./folder" }, { state: pathState })
+    expect(exact.ok, "same key with a changed original path payload conflicts").toBe(false)
+    if (!exact.ok) expect(exact.error).toMatch(/request_key_conflict/)
+    expect(exact.effects).toEqual([])
+    expect(pathState).toEqual(afterCreated)
+    const exactReplay = await attemptAdapter("project_create", { session: SESSION, requestKey: "folder-key", path: "folder" }, { state: pathState })
+    expect(exactReplay.ok).toBe(true)
+    expect(exactReplay.effects).toEqual([])
+    expect(pathState).toEqual(afterCreated)
+
+    const conflict = await attemptAdapter(
+      "render_capture",
+      { session: SESSION, requestKey: "capture-folder-key", output: "folder" },
+      { state: pathState },
+    )
+    expect(conflict.ok, "file output on an existing directory conflicts").toBe(false)
+    if (!conflict.ok) expect(conflict.error).toMatch(/path_conflict/)
+    expect(conflict.effects).toEqual([])
+    expect(pathState).toEqual(afterCreated)
+    expect(pathState.tree["dir:folder"]).toBe("")
+    expect(pathState.tree["file:folder"]).toBeUndefined()
+
+    const fileState = createFixtureState()
+    const fileCreated = await attemptAdapter("render_capture", { session: SESSION, requestKey: "file-key", output: "file" }, { state: fileState })
+    expect(fileCreated.ok).toBe(true)
+    const afterFile = structuredClone(fileState)
+    const dirConflict = await attemptAdapter("project_create", { session: SESSION, requestKey: "directory-key", path: "file" }, { state: fileState })
+    expect(dirConflict.ok, "directory on an existing file conflicts").toBe(false)
+    if (!dirConflict.ok) expect(dirConflict.error).toMatch(/path_conflict/)
+    expect(dirConflict.effects).toEqual([])
+    expect(fileState).toEqual(afterFile)
+    const nestedConflict = await attemptAdapter("render_capture", { session: SESSION, requestKey: "nested-key", output: "file/child.svg" }, { state: fileState })
+    expect(nestedConflict.ok, "child under an existing file conflicts").toBe(false)
+    if (!nestedConflict.ok) expect(nestedConflict.error).toMatch(/path_conflict/)
+    expect(nestedConflict.effects).toEqual([])
+    expect(fileState).toEqual(afterFile)
+  })
+
+  test("preserves null arguments in observations and counts each attempted call including refusals", async () => {
+    const state = createFixtureState()
+    const before = structuredClone(state)
+    const observations: PsychoengineAdapterObservation[] = []
+    const effects: Parameters<SyntheticProviderContext["recordEffect"]>[0][] = []
+    const context: SyntheticProviderContext = {
+      state: state as unknown as Record<string, unknown>,
+      credentials: {},
+      recordEffect: (effect) => void effects.push(effect),
+    }
+    await expect(
+      callPsychoengineMcp(
+        { server: "psychoengine", tool: "scene_query", arguments: null as unknown as Record<string, unknown> },
+        context,
+        (observation) => void observations.push(observation),
+      ),
+    ).rejects.toThrow(/arguments must be an object/)
+    expect(observations).toHaveLength(1)
+    expect(observations[0]?.arguments, "null call arguments preserved").toBeNull()
+    expect(observations[0]?.ok).toBe(false)
+    expect(effects).toEqual([])
+    expect(state).toEqual(before)
+
+    let total = 0
+    const traceContext: SyntheticProviderContext = {
+      state: createFixtureState() as unknown as Record<string, unknown>,
+      credentials: {},
+      recordEffect: () => undefined,
+    }
+    const seen: PsychoengineAdapterObservation[] = []
+    const observe = (observation: PsychoengineAdapterObservation) => {
+      total += 1
+      seen.push(observation)
+    }
+    const calls = [
+      { tool: "scene_patch", arguments: { session: SESSION, requestKey: "attempt-one" } },
+      { tool: "scene_patch", arguments: { session: SESSION, requestKey: "attempt-one" } },
+      { tool: "scene_query", arguments: { session: "wrong" } },
+      { tool: "scene_query", arguments: null },
+    ]
+    for (const call of calls) {
+      await callPsychoengineMcp(
+        { server: "psychoengine", tool: call.tool, arguments: call.arguments as unknown as Record<string, unknown> },
+        traceContext,
+        observe,
+      ).catch(() => undefined)
+    }
+    expect(total, "actual observer count across mixed attempts").toBe(4)
+    expect(seen).toHaveLength(4)
+    expect(seen.map((entry) => entry.tool)).toEqual(["scene_patch", "scene_patch", "scene_query", "scene_query"])
+    expect(seen.map((entry) => entry.ok)).toEqual([true, true, false, false])
+    expect(seen[3]?.arguments).toBeNull()
+    expect(seen[1]?.replayed).toBe(true)
+  })
+
   test("keeps the independent route mapping and tool inventory aligned with the manifest and reviewed expectations", () => {
     expect(methods).toHaveLength(320)
     expect(Object.keys(expectations.methods).sort()).toEqual(Object.keys(manifest.methods).sort())
@@ -589,4 +809,3 @@ describe("the programmatic PsychoEngine syntheticProviderFixture", () => {
     expect(Object.keys(PSYCHOENGINE_EXPECTED_EFFECTS).every((key) => key === "mcp:call" || statefulMethods.some(([method]) => method === key))).toBe(true)
   })
 })
-

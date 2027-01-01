@@ -243,6 +243,7 @@ function resolvePathArgument(operation: string, args: Readonly<Record<string, un
 interface ValidatedOperation {
   readonly operation: string
   readonly expectation: RouteExpectation
+  readonly originalPayload: Readonly<Record<string, unknown>>
   readonly requestKey?: string | undefined
   readonly pathTarget?: string | undefined
   readonly domains?: readonly string[] | undefined
@@ -258,6 +259,8 @@ function validateOperationArguments(
 ): ValidatedOperation {
   const fixed = expectation.class === "read" && pendingFixed(operation)
   const args = rawArgs
+  const originalPayload = structuredClone(args) as Record<string, unknown>
+  delete originalPayload["session"]
   if (mode === "direct") {
     rejectUnknownArguments(args, allowedKeysFor(expectation, operation), operation)
   } else {
@@ -272,6 +275,7 @@ function validateOperationArguments(
     return {
       operation,
       expectation,
+      originalPayload,
       ...(operation === "scene.plan" && Array.isArray(args["ops"]) ? { ops: structuredClone(args["ops"]) } : {}),
     }
   }
@@ -281,7 +285,7 @@ function validateOperationArguments(
   checkRequestKey(requestKey, operation)
   if (pathOperations.has(operation)) {
     const target = resolvePathArgument(operation, args)
-    return { operation, expectation, requestKey, pathTarget: target }
+    return { operation, expectation, originalPayload, requestKey, pathTarget: target }
   }
   if (toolsetOperations.has(operation)) {
     const domains = args["domains"]
@@ -291,14 +295,14 @@ function validateOperationArguments(
     for (const domain of domains) {
       if (typeof domain !== "string" || !/^[a-z][a-z0-9_-]*$/.test(domain)) inputInvalid(`invalid domain for ${operation}`)
     }
-    return { operation, expectation, requestKey, domains: [...(domains as string[])] }
+    return { operation, expectation, originalPayload, requestKey, domains: [...(domains as string[])] }
   }
   if (operation === "scene.patch" || operation === "tx.commit") {
     const ops = args["ops"]
     if (ops !== undefined && !Array.isArray(ops)) inputInvalid(`ops must be an array for ${operation}`)
-    return { operation, expectation, requestKey, ...(Array.isArray(ops) ? { ops: structuredClone(ops) } : {}) }
+    return { operation, expectation, originalPayload, requestKey, ...(Array.isArray(ops) ? { ops: structuredClone(ops) } : {}) }
   }
-  return { operation, expectation, requestKey }
+  return { operation, expectation, originalPayload, requestKey }
 }
 
 function pendingFixed(operation: string): boolean {
@@ -363,6 +367,38 @@ function nextTree(before: Record<string, string>, operation: string, target: str
   return expected
 }
 
+function pathConflict(tree: Record<string, string>, operation: string, target: string): string | undefined {
+  const relativeTarget = relative(SYNTHETIC_PROJECT_ROOT, target).split(sep).join("/")
+  const parts = relativeTarget.split("/")
+  const ancestors: string[] = []
+  for (let position = 0; position < parts.length - 1; position += 1) {
+    ancestors.push(parts.slice(0, position + 1).join("/"))
+  }
+  const keys = Object.keys(tree)
+  for (const ancestor of ancestors) {
+    if (Object.hasOwn(tree, `file:${ancestor}`)) {
+      return `the path ${relativeTarget} crosses the existing file ${ancestor} for ${operation}`
+    }
+  }
+  if (operation === "project.create") {
+    if (
+      Object.hasOwn(tree, `file:${relativeTarget}`) ||
+      Object.hasOwn(tree, `dir:${relativeTarget}`) ||
+      keys.some((key) => key.startsWith(`dir:${relativeTarget}/`) || key.startsWith(`file:${relativeTarget}/`))
+    ) {
+      return `the project directory ${relativeTarget} conflicts with an existing file or directory for ${operation}`
+    }
+    return undefined
+  }
+  if (
+    Object.hasOwn(tree, `dir:${relativeTarget}`) ||
+    keys.some((key) => key.startsWith(`dir:${relativeTarget}/`) || key.startsWith(`file:${relativeTarget}/`))
+  ) {
+    return `the output path ${relativeTarget} conflicts with an existing directory for ${operation}`
+  }
+  return undefined
+}
+
 function mutateState(
   state: FixtureState,
   validated: ValidatedOperation,
@@ -370,11 +406,7 @@ function mutateState(
 ): { readonly state: FixtureState; readonly response: Record<string, unknown>; readonly effect: SyntheticEffectInput } {
   const { operation, expectation, requestKey, pathTarget, domains } = validated
   if (requestKey === undefined) inputInvalid(`requestKey is required for ${operation}`, "request_key_required")
-  const fingerprintParts: Record<string, unknown> = { requestKey }
-  if (domains !== undefined) fingerprintParts["domains"] = domains
-  if (validated.ops !== undefined) fingerprintParts["ops"] = validated.ops
-  if (pathTarget !== undefined) fingerprintParts[pathArgumentKey(operation)] = relative(SYNTHETIC_PROJECT_ROOT, pathTarget).split(sep).join("/")
-  const fingerprint = canonicalJson([operation, SESSION, fingerprintParts])
+  const fingerprint = canonicalJson([operation, SESSION, validated.originalPayload])
   const existing = state.applied[requestKey]
   if (existing !== undefined) {
     if (existing.fingerprint !== fingerprint) {
@@ -390,6 +422,10 @@ function mutateState(
         detail: { tool, operation, class: expectation.class, requestKey, replayed: true },
       },
     }
+  }
+  if (pathTarget !== undefined) {
+    const conflict = pathConflict(state.tree, operation, pathTarget)
+    if (conflict !== undefined) unavailable(conflict, "path_conflict")
   }
   const operations = { ...state.operations, [operation]: (state.operations[operation] ?? 0) + 1 }
   let revision = state.revision
@@ -433,12 +469,12 @@ function mutateState(
         }
   const nextState: FixtureState = {
     ...partial,
-    applied: { ...state.applied, [requestKey]: { fingerprint, response } },
+    applied: { ...state.applied, [requestKey]: { fingerprint, response: structuredClone(response) } },
   }
   const target = pathTarget ?? (domains !== undefined ? domains.join(",") : operation === "scene.patch" || operation === "tx.commit" ? "revision" : operation)
   return {
     state: nextState,
-    response,
+    response: structuredClone(response),
     effect: {
       operation,
       account: "default",
@@ -460,10 +496,19 @@ export interface PsychoengineAdapterObservation {
   readonly contextAccount?: string | undefined
   readonly tool: string
   operation?: string | undefined
-  readonly arguments: Readonly<Record<string, unknown>>
+  readonly arguments: unknown
   ok: boolean
   error?: string | undefined
   replayed?: boolean | undefined
+}
+
+function cloneObserved(value: unknown): unknown {
+  if (typeof value !== "object" || value === null) return value
+  try {
+    return structuredClone(value)
+  } catch {
+    return value
+  }
 }
 
 async function dispatchPsychoengineMcp(
@@ -540,7 +585,7 @@ export async function callPsychoengineMcp(
     ...(call?.account === undefined ? {} : { account: call.account }),
     ...(context?.account === undefined ? {} : { contextAccount: context.account }),
     tool: typeof call?.tool === "string" ? call.tool : String(call?.tool),
-    arguments: plain(call?.arguments) ? structuredClone(call.arguments) : {},
+    arguments: cloneObserved(call?.arguments),
     ok: false,
   }
   observe?.(observation)
@@ -609,10 +654,57 @@ function controlsOf(controls: PsychoengineFixtureControls): PsychoengineFixtureC
   return controls
 }
 
+function deepFreeze<T>(value: T): T {
+  if (typeof value !== "object" || value === null) return value
+  if (!Object.isFrozen(value)) Object.freeze(value)
+  for (const child of Object.values(value as Record<string, unknown>)) deepFreeze(child)
+  return value
+}
+
+interface PreCallExpectation {
+  readonly plugin: string
+  readonly state: string
+  readonly inputs: string
+  readonly expectedEffects: string
+  readonly tools: string
+  readonly call: unknown
+  readonly answerAsk: unknown
+  readonly options: string
+  readonly mcpStatus: string
+}
+
+function validateFactoryResult(
+  result: unknown,
+  spec: ExtendedFixtureSpec,
+  before: PreCallExpectation,
+): SyntheticProviderFixture {
+  const invalid = (what: string): never =>
+    inputInvalid(`the injected syntheticProviderFixture factory returned ${what}`, "SYNTHETIC_FIXTURE_INVALID")
+  if (!plain(result)) return invalid("a plain value instead of a trusted fixture")
+  const held = result as Record<string, unknown>
+  if (!Object.isFrozen(held)) invalid("an unfrozen fixture value")
+  if (held["kind"] !== "synthetic-provider-fixture") invalid("a value without the synthetic-provider-fixture kind")
+  if (held["plugin"] !== manifest.plugin.name) invalid(`a fixture for ${String(held["plugin"])} instead of ${manifest.plugin.name}`)
+  if (!Array.isArray(held["accounts"]) || held["accounts"].length !== 0) invalid("a fixture with synthetic accounts for the account-free plugin")
+  if (canonicalJson(held["state"]) !== before.state) invalid("a fixture with a different state")
+  if (canonicalJson(held["inputs"]) !== before.inputs) invalid("a fixture with different inputs")
+  if (canonicalJson(held["expectedEffects"]) !== before.expectedEffects) invalid("a fixture with different expected effects")
+  if (held["uncertain"] !== undefined) invalid("a fixture with an unexpected uncertain method")
+  if (Object.hasOwn(held, "options") && canonicalJson(held["options"]) !== before.options) invalid("a fixture with different options")
+  if (Object.hasOwn(held, "mcpStatus") && canonicalJson(held["mcpStatus"]) !== before.mcpStatus) {
+    invalid("a fixture with different mcpStatus controls")
+  }
+  if (canonicalJson(spec.mcp?.tools) !== before.tools) invalid("a factory that changed the tool inventory")
+  if (spec.mcp?.call !== before.call) invalid("a factory that changed the MCP callback")
+  if (spec.answerAsk !== before.answerAsk) invalid("a factory that changed the ask callback")
+  return held as unknown as SyntheticProviderFixture
+}
+
 /**
  * Build this exact fixture with any matching public syntheticProviderFixture factory. Passing a newer contract's
  * factory gives the caller the trusted fixture identity its runConformance consumes; the pinned v0.8.3 factory ignores
- * the optional newer-kit controls. Controls are opt-in and never add authority fields.
+ * the optional newer-kit controls. Controls are opt-in and never add authority fields. The spec is deeply frozen and
+ * the returned fixture is checked against an independent pre-call snapshot so a mismatched factory result is rejected.
  */
 export function createFixture(factory?: PsychoengineFixtureFactory, controls?: PsychoengineFixtureControls): SyntheticProviderFixture
 export function createFixture(controls: PsychoengineFixtureControls): SyntheticProviderFixture
@@ -622,7 +714,7 @@ export function createFixture(
 ): SyntheticProviderFixture {
   const factory = typeof factoryOrControls === "function" ? factoryOrControls : syntheticProviderFixture
   const controls = controlsOf(typeof factoryOrControls === "function" ? maybeControls : factoryOrControls)
-  const spec: ExtendedFixtureSpec = {
+  const spec: ExtendedFixtureSpec = deepFreeze({
     plugin: manifest.plugin.name,
     state: structuredClone(INITIAL_STATE) as unknown as Readonly<Record<string, unknown>>,
     inputs: structuredClone(PSYCHOENGINE_FIXTURE_INPUTS),
@@ -634,8 +726,20 @@ export function createFixture(
     },
     ...(controls.options === undefined ? {} : { options: structuredClone(controls.options) }),
     ...(controls.mcpStatus === undefined ? {} : { mcpStatus: structuredClone(controls.mcpStatus) }),
+  })
+  const before: PreCallExpectation = {
+    plugin: spec.plugin,
+    state: canonicalJson(spec.state),
+    inputs: canonicalJson(spec.inputs),
+    expectedEffects: canonicalJson(spec.expectedEffects),
+    tools: canonicalJson(spec.mcp?.tools),
+    call: spec.mcp?.call,
+    answerAsk: spec.answerAsk,
+    options: canonicalJson(controls.options === undefined ? {} : structuredClone(controls.options)),
+    mcpStatus: canonicalJson(controls.mcpStatus === undefined ? {} : structuredClone(controls.mcpStatus)),
   }
-  return factory(spec)
+  const result = factory(spec)
+  return validateFactoryResult(result, spec, before)
 }
 
 /** The trusted programmatic fixture consumable by the pinned public conformance surface. */

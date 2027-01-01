@@ -4,10 +4,11 @@
  * The candidate tarball's dist/index.js is compared byte for byte and by SHA-256 with the checkout and installed
  * package before the embedded OpenCode 2.6.7 host loads it. The real plugin callbacks, host MCP doors and permission
  * gate are exercised against the deterministic fake-pe synthetic transport and the shared independent route model:
- * positive stateful and path effects, complete state and tree deltas, replay with a recorded attempt and no second
- * effect, permission decline and approved once, restricted-route refusal, and negative controls for wrong session,
- * keyless, unknown, conflict and escaped calls. The pinned v0.8.3 conformance worker is not run and no live provider,
- * native binary or model is used.
+ * exact complete answers, full ordered call/effect traces including refused calls, complete state and path tree deltas,
+ * replay with one recorded transport attempt and no second effect, explicit scoped permission decline and approved
+ * once with no dispatch before approval, restricted-route refusal, and negative controls for wrong session, keyless,
+ * unknown, conflict and escaped calls. The pinned v0.8.3 conformance worker is not run and no live provider, native
+ * binary, install outside the disposable pack or model is used.
  */
 import "./isolate.js"
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test"
@@ -34,16 +35,18 @@ let packageDir = ""
 let packedEntry: Buffer
 let sourceEntry: Buffer
 
-const OPEN = [
-  { action: "*", resource: "*", effect: "allow" as const },
-]
+const OPEN = [{ action: "*", resource: "*", effect: "allow" as const }]
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 function sha256(bytes: Buffer): string {
   return createHash("sha256").update(bytes).digest("hex")
 }
 
-function rpc(host: Awaited<ReturnType<typeof startHost>>, sessionID: string, method: string, args: Record<string, unknown>) {
+type Host = Awaited<ReturnType<typeof startHost>>
+type RpcAnswer = { readonly ok: true; readonly output: unknown } | { readonly ok: false; readonly code: string; readonly message: string }
+type ToolAnswer = { readonly ok: true; readonly output: unknown } | { readonly ok: false; readonly code?: string | undefined; readonly message: string }
+
+function rpc(host: Host, sessionID: string, method: string, args: Record<string, unknown>): Promise<RpcAnswer> {
   return (async () => {
     try {
       const answer = (await host.client.rpc.call({
@@ -57,17 +60,13 @@ function rpc(host: Awaited<ReturnType<typeof startHost>>, sessionID: string, met
       const error = cause as { type?: string; code?: string; message?: string; data?: { code?: string; message?: string } }
       const message = [error.message, error.data?.message].filter((part): part is string => typeof part === "string").join(" ")
       const code =
-        error.data?.code ??
-        error.code ??
-        /(?:^|\s)([A-Z][A-Z0-9_]+):/.exec(message)?.[1] ??
-        error.type ??
-        "UNAVAILABLE"
+        error.data?.code ?? error.code ?? /(?:^|\s)([A-Z][A-Z0-9_]+):/.exec(message)?.[1] ?? error.type ?? "UNAVAILABLE"
       return { ok: false as const, code, message }
     }
   })()
 }
 
-async function toolInvoker(host: Awaited<ReturnType<typeof startHost>>, sessionID: string) {
+async function toolInvoker(host: Host, sessionID: string) {
   const listed = new Map((await host.probe().tool.list()).map((tool) => [tool.id, tool]))
   const context = {
     sessionID,
@@ -82,11 +81,11 @@ async function toolInvoker(host: Awaited<ReturnType<typeof startHost>>, sessionI
       },
     },
   }
-  return async (id: string, input: Record<string, unknown>) => {
+  return async (id: string, input: Record<string, unknown>): Promise<ToolAnswer> => {
     const tool = listed.get(id)
     expect(tool, id).toBeDefined()
     try {
-      const result = (await tool!.execute(input, context as never)) as { output?: unknown; content?: { text?: string }[] }
+      const result = (await tool!.execute(input, context as never)) as { output?: unknown }
       return { ok: true as const, output: result?.output }
     } catch (error) {
       const strings: string[] = []
@@ -97,8 +96,7 @@ async function toolInvoker(host: Awaited<ReturnType<typeof startHost>>, sessionI
           if (value !== "") strings.push(value)
           return
         }
-        if (typeof value !== "object") return
-        if (seen.has(value)) return
+        if (typeof value !== "object" || seen.has(value)) return
         seen.add(value)
         if (value instanceof Error) {
           if (value.name !== "" && value.name !== "Error") strings.push(value.name)
@@ -109,8 +107,7 @@ async function toolInvoker(host: Awaited<ReturnType<typeof startHost>>, sessionI
           }
           return
         }
-        const record = value as Record<string, unknown>
-        for (const [key, held] of Object.entries(record)) {
+        for (const [key, held] of Object.entries(value as Record<string, unknown>)) {
           if (typeof held === "string") {
             if (["message", "code", "type", "name", "_tag", "reason", "error"].includes(key) || strings.length === 0) {
               if (held !== "") strings.push(held)
@@ -134,49 +131,85 @@ async function toolInvoker(host: Awaited<ReturnType<typeof startHost>>, sessionI
   }
 }
 
+interface PermissionRequest {
+  readonly id: string
+  readonly action: string
+  readonly resources: readonly string[]
+}
+
+interface PermissionResponder {
+  readonly replied: () => number
+  readonly requests: () => readonly PermissionRequest[]
+  readonly decisions: () => readonly string[]
+  readonly stop: () => Promise<void>
+}
+
 function answerPermissions(
-  host: Awaited<ReturnType<typeof startHost>>,
+  host: Host,
   sessionID: string,
+  expectedAction: string,
   decision: "once" | "reject",
-): { readonly replied: () => number; readonly stop: () => Promise<void> } {
-  let replied = 0
-  let done = false
-  const seen = new Set<string>()
+  beforeReply?: (request: PermissionRequest) => void | Promise<void>,
+): PermissionResponder {
   const permissions = (host.client as unknown as {
     readonly permission?: {
       list(input: { readonly sessionID: string }): Promise<unknown>
-      reply(input: { readonly sessionID: string; readonly requestID: string; readonly decision: string }): Promise<unknown>
+      reply(input: { readonly sessionID: string; readonly requestID: string; readonly decision: "once" | "always" | "reject" }): Promise<unknown>
     }
   }).permission
+  if (permissions === undefined) throw new Error("the host has no permission API")
+  let replied = 0
+  let done = false
+  let loopError: unknown
+  const seen = new Set<string>()
+  const requests: PermissionRequest[] = []
+  const decisions: string[] = []
   const loop = (async () => {
-    while (!done && permissions !== undefined) {
-      let listed: unknown
-      try {
-        listed = await permissions.list({ sessionID })
-      } catch {
-        await sleep(5)
-        continue
+    try {
+      while (!done && replied < 1) {
+        const listed = await permissions.list({ sessionID })
+        const rows = (Array.isArray(listed) ? listed : ((listed as { readonly data?: unknown[] } | undefined)?.data ?? [])) as readonly Record<string, unknown>[]
+        for (const row of rows) {
+          const id = row["id"]
+          const action = row["action"]
+          const resources = row["resources"]
+          if (typeof id !== "string" || typeof action !== "string" || !Array.isArray(resources) || resources.some((entry) => typeof entry !== "string")) {
+            throw new Error("the host returned a malformed permission request")
+          }
+          if (action !== expectedAction) throw new Error(`the host asked ${action}, not the scoped ${expectedAction}`)
+          if (seen.has(id)) continue
+          seen.add(id)
+          const request: PermissionRequest = { id, action, resources: [...(resources as string[])] }
+          requests.push(request)
+          if (beforeReply !== undefined) await beforeReply(request)
+          await permissions.reply({ sessionID, requestID: id, decision })
+          decisions.push(decision)
+          replied += 1
+          break
+        }
+        if (!done && replied < 1) await sleep(5)
       }
-      const rows = (Array.isArray(listed) ? listed : ((listed as { readonly data?: unknown[] } | undefined)?.data ?? [])) as readonly Record<string, unknown>[]
-      for (const row of rows) {
-        if (typeof row["id"] !== "string" || seen.has(row.id)) continue
-        seen.add(row.id)
-        replied += 1
-        await permissions.reply({ sessionID, requestID: row.id, decision }).catch(() => undefined)
+    } catch (error) {
+      loopError = error
+      const pending = requests.at(-1)
+      if (pending !== undefined) {
+        await permissions.reply({ sessionID, requestID: pending.id, decision: "reject" }).catch(() => undefined)
       }
-      if (!done) await sleep(5)
     }
   })()
   return {
     replied: () => replied,
+    requests: () => requests,
+    decisions: () => decisions,
     stop: async () => {
       done = true
-      await loop.catch(() => undefined)
+      await loop
+      if (loopError !== undefined) throw loopError
     },
   }
 }
 
-async function assertNoModelStarted(host: Awaited<ReturnType<typeof startHost>>, sessionID: string): Promise<void> {
+async function assertNoModelStarted(host: Host, sessionID: string): Promise<void> {
   const messages = await host.client.session.context({ sessionID })
   expect(messages.filter((message) => message.type === "assistant"), "no assistant/model turn started").toEqual([])
   const inbox = await host.client.session.inbox.list({ sessionID })
@@ -189,6 +222,75 @@ async function startPackedFixtureHost(stateDir: string, projectRoot: string, opt
     options: { tools: "*", session: "s_fake", stateDir, projectRoot, ...options },
     toolCount: 320,
   })
+}
+
+function expectedReport(projectRoot: string) {
+  const wrapper = join(packageDir, "bin", "mcp.mjs")
+  const command = `${wrapper} ${fakePe} mcp --session s_fake --direct --root ${projectRoot}`
+  return {
+    version: sourceVersion,
+    state: "connected",
+    source: { type: "plugin", command },
+    host: { version: "2.6.7", range: "2.6.7", tested: false },
+    binary: { path: fakePe, version: "0.2.2", source: "option", verified: false, tested: true, supported: true },
+    doctor: {
+      ready: true,
+      version: "0.2.2",
+      mode: "distribution",
+      inventory: { verified: true, files: 766 },
+      player: { ready: true },
+      skillReady: true,
+      reason: null,
+    },
+    browser: {
+      available: true,
+      ready: true,
+      host: "macos-aarch64",
+      components: {
+        node: { ready: true, version: "24.24.0" },
+        playwright: { ready: true, version: "1.62.1" },
+        chromium: { ready: true, version: "151.0.7922.34" },
+      },
+      webgpu: { available: true, adapter: "fake metal-3", reason: null },
+      downloadBytes: 0,
+      reason: null,
+    },
+    tools: 320,
+    unknownCount: 0,
+    unknownTools: [],
+    unguardedAgents: [],
+    access: { run: 318, ask: 0, off: 0 },
+    accessMode: "all",
+    problems: [],
+    nextStep: "Nothing to do.",
+  }
+}
+
+function expectedStatus() {
+  return {
+    name: "psychoengine",
+    version: sourceVersion,
+    host: {
+      version: "2.6.7",
+      range: "2.6.7",
+      tested: [],
+      note: "OpenCode 2.6.7 is the supported target for psychoengine, and has not been recorded as tested yet.",
+    },
+    state: "ready",
+    accounts: [],
+    unguardedAgents: [],
+    nextStep: null,
+  }
+}
+
+function trace(callsFile: string, effectsFile: string, stateDir: string, projectRoot: string) {
+  return {
+    calls: jsonLines(callsFile),
+    effects: jsonLines(effectsFile),
+    rawState: rawState(stateDir),
+    state: syntheticState(stateDir),
+    tree: treeState(projectRoot),
+  }
 }
 
 beforeAll(() => {
@@ -215,7 +317,7 @@ afterAll(() => rmSync(work, { recursive: true, force: true }))
 setDefaultTimeout(300_000)
 
 describe("the packed PsychoEngine fixture boundary in OpenCode 2.6.7", () => {
-  test("byte-checks the packed entry and proves packed plugin callbacks, effects, state deltas, replay and refusals", async () => {
+  test("byte-checks the packed entry and proves packed plugin callbacks, exact answers, ordered traces, state deltas, replay and refusals", async () => {
     expect(Buffer.compare(packedEntry, sourceEntry), "packed dist/index.js equals checkout bytes").toBe(0)
     expect(sha256(packedEntry), "packed entry SHA-256").toBe(sha256(sourceEntry))
     const installedEntry = readFileSync(join(packageDir, "dist", "index.js"))
@@ -230,65 +332,65 @@ describe("the packed PsychoEngine fixture boundary in OpenCode 2.6.7", () => {
     const callsFile = join(stateDir, "fake-calls.jsonl")
     const effectsFile = join(stateDir, "fake-effects.jsonl")
     const host = await startPackedFixtureHost(stateDir, projectRoot)
+    const expectedCalls: Record<string, unknown>[] = []
+    const expectedEffects: Record<string, unknown>[] = []
+    const expectTrace = (label: string) => {
+      expect(jsonLines(callsFile), `${label} ordered call trace`).toEqual(expectedCalls)
+      expect(jsonLines(effectsFile), `${label} ordered effect trace`).toEqual(expectedEffects)
+    }
     try {
       const allowSession = await host.client.sessions.create({ agent: "build", location: host.location, permissions: OPEN })
       await assertNoModelStarted(host, allowSession.id)
       const status = await rpc(host, allowSession.id, "status", {})
       expect(status.ok, status.ok ? "" : status.message).toBe(true)
-      if (status.ok) expect(status.output).toMatchObject({ name: "psychoengine", version: sourceVersion, accounts: [] })
+      if (status.ok) expect(status.output).toEqual(expectedStatus())
       const report = await rpc(host, allowSession.id, "report", {})
       expect(report.ok, report.ok ? "" : report.message).toBe(true)
-      if (report.ok) expect(report.output).toMatchObject({ version: sourceVersion, state: "connected", tools: 320 })
-      expect(jsonLines(callsFile)).toEqual([])
-      expect(jsonLines(effectsFile)).toEqual([])
-      expect(rawState(stateDir)).toBeNull()
+      if (report.ok) expect(report.output).toEqual(expectedReport(projectRoot))
+      expectTrace("status and report")
+      expect(trace(callsFile, effectsFile, stateDir, projectRoot)).toEqual({
+        calls: [],
+        effects: [],
+        rawState: null,
+        state: { revision: "r_0", operations: {}, toolset: { loaded: [], grants: ["acquire", "commit", "execute", "native", "read", "stage"] } },
+        tree: {},
+      })
 
       const invalidStatus = await rpc(host, allowSession.id, "status", { unexpected: true })
       expect(invalidStatus.ok).toBe(false)
-      expect(jsonLines(callsFile)).toEqual([])
-      expect(jsonLines(effectsFile)).toEqual([])
-      expect(rawState(stateDir)).toBeNull()
-      expect(treeState(projectRoot)).toEqual({})
+      if (!invalidStatus.ok) expect(invalidStatus.code).toBe("rpc.invalid_input")
+      expectTrace("invalid status")
 
       const invoke = await toolInvoker(host, allowSession.id)
 
-      const beforeReadCalls = jsonLines(callsFile).length
       const read = await invoke("psychoengine_call", { name: "scene.query", session: "s_fake", args: {} })
       expect(read.ok, read.ok ? "" : read.message).toBe(true)
-      if (read.ok) expect((read.output as Record<string, unknown>).structuredContent ?? read.output).toMatchObject({ total: 1, revision: "r_0" })
-      const readCalls = jsonLines(callsFile).slice(beforeReadCalls)
-      expect(readCalls).toHaveLength(1)
-      expect(readCalls[0]).toMatchObject({ tool: "call", operation: "scene.query", isError: false })
-      expect(jsonLines(effectsFile)).toHaveLength(0)
+      if (read.ok) expect(read.output).toEqual({ rows: [{ id: "camera", name: "Opening" }], total: 1, revision: "r_0" })
+      expectedCalls.push({ tool: "call", operation: "scene.query", session: "s_fake", isError: false, revision: "r_0" })
+      expectTrace("call read")
       expect(rawState(stateDir)).toBeNull()
+      expect(treeState(projectRoot)).toEqual({})
 
-      const beforeWriteState = syntheticState(stateDir)
-      const beforeWriteCalls = jsonLines(callsFile).length
+      const beforeWriteState = structuredClone(syntheticState(stateDir))
       const writeArgs = { name: "scene.patch", session: "s_fake", args: { ops: [], requestKey: "host-call-patch" } }
       const write = await invoke("psychoengine_call", writeArgs)
       expect(write.ok, write.ok ? "" : write.message).toBe(true)
-      const writeOutput = write.ok ? ((write.output as Record<string, unknown>).structuredContent ?? write.output) : undefined
+      if (write.ok) expect(write.output).toEqual({ ok: true, operation: "scene.patch", revision: "r_1", requestKey: "host-call-patch" })
+      expectedCalls.push({ tool: "call", operation: "scene.patch", session: "s_fake", isError: false, revision: "r_1" })
+      expectedEffects.push({ tool: "call", operation: "scene.patch", class: "write", requestKey: "host-call-patch", revision: "r_1" })
+      expectTrace("call write")
       const expectedAfterWrite = expectedStateAfter(beforeWriteState, "scene.patch")
-      if (write.ok) {
-        expect(writeOutput).toMatchObject({ ok: true, operation: "scene.patch", requestKey: "host-call-patch", revision: "r_1" })
-      }
-      expect(jsonLines(callsFile).length, "one dispatcher transport attempt").toBe(beforeWriteCalls + 1)
-      expect(jsonLines(effectsFile)).toHaveLength(1)
-      expect(jsonLines(effectsFile)[0]).toMatchObject({ tool: "call", operation: "scene.patch", requestKey: "host-call-patch" })
-      expect(syntheticState(stateDir), "complete state delta").toEqual(expectedAfterWrite)
+      expect(syntheticState(stateDir), "complete state delta after dispatcher write").toEqual(expectedAfterWrite)
       expect(treeState(projectRoot)).toEqual({})
+      const rawAfterWrite = rawState(stateDir)
 
-      const replayCalls = jsonLines(callsFile).length
-      const replayEffects = jsonLines(effectsFile).length
-      const replayState = rawState(stateDir)
       const replay = await invoke("psychoengine_call", writeArgs)
       expect(replay.ok, "replay responded").toBe(true)
       if (replay.ok && write.ok) expect(replay.output).toEqual(write.output)
-      expect(jsonLines(callsFile).length, "replay records one provider transport attempt").toBe(replayCalls + 1)
-      expect(jsonLines(effectsFile).length, "replay applies no second effect").toBe(replayEffects)
-      expect(rawState(stateDir), "replay leaves state unchanged").toBe(replayState)
+      expectedCalls.push({ tool: "call", operation: "scene.patch", session: "s_fake", isError: false, revision: "r_1" })
+      expectTrace("call replay")
+      expect(rawState(stateDir), "replay leaves raw state unchanged").toBe(rawAfterWrite)
 
-      const conflictCalls = jsonLines(callsFile).length
       const conflict = await invoke("psychoengine_call", {
         name: "scene.patch",
         session: "s_fake",
@@ -296,75 +398,107 @@ describe("the packed PsychoEngine fixture boundary in OpenCode 2.6.7", () => {
       })
       expect(conflict.ok, "conflicting key refused").toBe(false)
       if (!conflict.ok) expect(conflict.message).toMatch(/request_key_conflict/)
-      expect(jsonLines(callsFile).length).toBe(conflictCalls + 1)
-      expect(jsonLines(effectsFile).length).toBe(replayEffects)
-      expect(rawState(stateDir)).toBe(replayState)
+      expectedCalls.push({ tool: "call", operation: "scene.patch", session: "s_fake", isError: true, code: "request_key_conflict", revision: "r_1" })
+      expectTrace("call key conflict")
+      expect(rawState(stateDir)).toBe(rawAfterWrite)
+      expect(treeState(projectRoot)).toEqual({})
 
-      const unknownCalls = jsonLines(callsFile).length
       const unknown = await invoke("psychoengine_call", { name: "unknown.operation", session: "s_fake", args: {} })
       expect(unknown.ok, "unknown operation refused").toBe(false)
       if (!unknown.ok) expect(unknown.message).toMatch(/unknown_operation/)
-      expect(jsonLines(callsFile).length).toBe(unknownCalls + 1)
-      expect(jsonLines(effectsFile).length).toBe(replayEffects)
-      expect(rawState(stateDir)).toBe(replayState)
+      expectedCalls.push({ tool: "call", operation: "unknown.operation", session: "s_fake", error: "unknown_operation: unknown.operation", isError: true, revision: "r_1" })
+      expectTrace("call unknown operation")
+      expect(rawState(stateDir)).toBe(rawAfterWrite)
+      expect(treeState(projectRoot)).toEqual({})
 
       const keyless = await invoke("psychoengine_call", { name: "scene.patch", session: "s_fake", args: { ops: [] } })
       expect(keyless.ok, "keyless write refused").toBe(false)
       if (!keyless.ok) expect(keyless.message).toMatch(/request_key_required/)
-      expect(jsonLines(effectsFile).length).toBe(replayEffects)
-      expect(rawState(stateDir)).toBe(replayState)
+      expectedCalls.push({ tool: "call", operation: "scene.patch", session: "s_fake", isError: true, code: "request_key_required", revision: "r_1" })
+      expectTrace("call keyless write")
+      expect(rawState(stateDir)).toBe(rawAfterWrite)
+      expect(treeState(projectRoot)).toEqual({})
 
       const wrongSession = await invoke("psychoengine_scene_query", {})
       expect(wrongSession.ok, "wrong session refused").toBe(false)
       if (!wrongSession.ok) expect(wrongSession.message).toMatch(/different session/i)
-      expect(jsonLines(effectsFile).length).toBe(replayEffects)
-      expect(rawState(stateDir)).toBe(replayState)
+      expectedCalls.push({
+        tool: "scene_query",
+        operation: "scene.query",
+        session: "s_fake",
+        error: "schema loaded for a different session. Attach or call by registry name",
+        isError: true,
+        revision: "r_1",
+      })
+      expectTrace("direct wrong session")
+      expect(rawState(stateDir)).toBe(rawAfterWrite)
+      expect(treeState(projectRoot)).toEqual({})
 
-      const beforeTree = treeState(projectRoot)
-      const projectArgs = { session: "s_fake", requestKey: "host-project-create", path: "host-created" }
-      const project = await invoke("psychoengine_project_create", projectArgs)
-      expect(project.ok, project.ok ? "" : project.message).toBe(true)
-      const projectOutput = project.ok ? ((project.output as Record<string, unknown>).structuredContent ?? project.output) : undefined
+      const beforeProjectState = structuredClone(syntheticState(stateDir))
+      const beforeProjectTree = treeState(projectRoot)
       const expectedProjectTarget = join(projectRoot, "host-created")
-      if (project.ok) expect(projectOutput).toMatchObject({ ok: true, operation: "project.create", project: expectedProjectTarget })
-      expect(jsonLines(effectsFile).at(-1)).toMatchObject({ tool: "project_create", operation: "project.create", path: expectedProjectTarget })
-      expect(treeState(projectRoot), "complete path tree delta").toEqual(
-        expectedPathTree(beforeTree, "project.create", projectRoot, expectedProjectTarget),
-      )
+      const project = await invoke("psychoengine_project_create", { session: "s_fake", requestKey: "host-project-create", path: "host-created" })
+      expect(project.ok, project.ok ? "" : project.message).toBe(true)
+      if (project.ok) {
+        expect(project.output).toEqual({
+          ok: true,
+          operation: "project.create",
+          revision: "r_1",
+          requestKey: "host-project-create",
+          project: expectedProjectTarget,
+        })
+      }
+      expectedCalls.push({ tool: "project_create", operation: "project.create", session: "s_fake", isError: false, revision: "r_1" })
+      expectedEffects.push({
+        tool: "project_create",
+        operation: "project.create",
+        class: "write",
+        requestKey: "host-project-create",
+        path: expectedProjectTarget,
+        revision: "r_1",
+      })
+      expectTrace("direct project create")
+      expect(syntheticState(stateDir)).toEqual(expectedStateAfter(beforeProjectState, "project.create"))
+      expect(treeState(projectRoot)).toEqual(expectedPathTree(beforeProjectTree, "project.create", projectRoot, expectedProjectTarget))
+      const rawAfterProject = rawState(stateDir)
 
-      const beforeEscapeTree = treeState(projectRoot)
-      const beforeEscapeEffects = jsonLines(effectsFile).length
-      const beforeEscapeState = rawState(stateDir)
       const escaped = await invoke("psychoengine_project_create", { session: "s_fake", requestKey: "host-project-escape", path: "../escape" })
       expect(escaped.ok, "escaped path refused").toBe(false)
       if (!escaped.ok) expect(escaped.message).toMatch(/path_outside_root/)
-      expect(treeState(projectRoot)).toEqual(beforeEscapeTree)
-      expect(jsonLines(effectsFile).length).toBe(beforeEscapeEffects)
-      expect(rawState(stateDir)).toBe(beforeEscapeState)
+      expectedCalls.push({ tool: "project_create", operation: "project.create", session: "s_fake", isError: true, code: "path_outside_root", revision: "r_1" })
+      expectTrace("direct escaped project create")
+      expect(rawState(stateDir)).toBe(rawAfterProject)
+      expect(treeState(projectRoot)).toEqual(expectedPathTree(beforeProjectTree, "project.create", projectRoot, expectedProjectTarget))
       expect(existsSync(join(directory, "escape"))).toBe(false)
 
-      const beforeToolsetState = syntheticState(stateDir)
+      const beforeLoadState = structuredClone(syntheticState(stateDir))
+      const beforeLoadTree = treeState(projectRoot)
       const load = await invoke("psychoengine_toolset_load", { session: "s_fake", domains: ["scene"], requestKey: "host-toolset-load" })
       expect(load.ok, load.ok ? "" : load.message).toBe(true)
-      const loadOutput = load.ok ? ((load.output as Record<string, unknown>).structuredContent ?? load.output) : undefined
-      if (load.ok) expect(loadOutput).toMatchObject({ session: "s_fake", loaded: ["scene"], requestKey: "host-toolset-load", added: ["scene"] })
-      const expectedAfterLoad = expectedStateAfter(beforeToolsetState, "toolset.load")
+      if (load.ok) expect(load.output).toEqual({ session: "s_fake", loaded: ["scene"], requestKey: "host-toolset-load", added: ["scene"], removed: [] })
+      expectedCalls.push({ tool: "toolset_load", operation: "toolset.load", session: "s_fake", isError: false, revision: "r_1" })
+      expectedEffects.push({ tool: "toolset_load", operation: "toolset.load", class: "write", requestKey: "host-toolset-load", revision: "r_1" })
+      expectTrace("direct toolset load")
+      const expectedAfterLoad = expectedStateAfter(beforeLoadState, "toolset.load")
       expect(syntheticState(stateDir)).toEqual(expectedAfterLoad)
-      expect(syntheticState(stateDir).toolset.grants).toEqual(["acquire", "commit", "execute", "native", "read", "stage"])
-      expect(treeState(projectRoot)).toEqual({
-        ...beforeEscapeTree,
-        "dir:host-created": "",
-      })
+      expect(treeState(projectRoot)).toEqual(beforeLoadTree)
+
+      const beforeUnloadState = structuredClone(syntheticState(stateDir))
       const unload = await invoke("psychoengine_toolset_unload", { session: "s_fake", domains: ["scene"], requestKey: "host-toolset-unload" })
       expect(unload.ok, unload.ok ? "" : unload.message).toBe(true)
-      expect(syntheticState(stateDir).toolset.loaded).toEqual([])
+      if (unload.ok) expect(unload.output).toEqual({ session: "s_fake", loaded: [], requestKey: "host-toolset-unload", added: [], removed: ["scene"] })
+      expectedCalls.push({ tool: "toolset_unload", operation: "toolset.unload", session: "s_fake", isError: false, revision: "r_1" })
+      expectedEffects.push({ tool: "toolset_unload", operation: "toolset.unload", class: "write", requestKey: "host-toolset-unload", revision: "r_1" })
+      expectTrace("direct toolset unload")
+      expect(syntheticState(stateDir)).toEqual(expectedStateAfter(beforeUnloadState, "toolset.unload"))
+      expect(treeState(projectRoot)).toEqual(beforeLoadTree)
       expect(syntheticState(stateDir).toolset.grants).toEqual(["acquire", "commit", "execute", "native", "read", "stage"])
     } finally {
       await host.close()
     }
   })
 
-  test("proves explicit permission decline, actual approval, replay and restricted refusal through the real host gate", async () => {
+  test("proves explicit scoped permission decline, approved once with no prior dispatch, replay and restricted refusal through the real host gate", async () => {
     const directory = join(work, "asks")
     const stateDir = join(directory, "state")
     const projectRoot = join(directory, "project")
@@ -373,14 +507,29 @@ describe("the packed PsychoEngine fixture boundary in OpenCode 2.6.7", () => {
     const callsFile = join(stateDir, "fake-calls.jsonl")
     const effectsFile = join(stateDir, "fake-effects.jsonl")
     const host = await startPackedFixtureHost(stateDir, projectRoot)
+    const expectedCalls: Record<string, unknown>[] = []
+    const expectedEffects: Record<string, unknown>[] = []
+    const expectTrace = (label: string) => {
+      expect(jsonLines(callsFile), `${label} ordered call trace`).toEqual(expectedCalls)
+      expect(jsonLines(effectsFile), `${label} ordered effect trace`).toEqual(expectedEffects)
+    }
+    const expectUntouched = (label: string) => {
+      expectTrace(label)
+      expect(rawState(stateDir), `${label} raw state`).toBeNull()
+      expect(treeState(projectRoot), `${label} tree`).toEqual({})
+    }
     try {
       const reportAsk = await host.client.sessions.create({
         agent: "build",
         location: host.location,
         permissions: [...OPEN, { action: "psychoengine.report", resource: "*", effect: "ask" }],
       })
-      const rejectReport = answerPermissions(host, reportAsk.id, "reject")
-      let deniedReport: Awaited<ReturnType<typeof rpc>>
+      let reportChecks = 0
+      const rejectReport = answerPermissions(host, reportAsk.id, "psychoengine.report", "reject", () => {
+        reportChecks += 1
+        expectUntouched("declined report pending")
+      })
+      let deniedReport: RpcAnswer
       try {
         deniedReport = await rpc(host, reportAsk.id, "report", {})
       } finally {
@@ -389,15 +538,29 @@ describe("the packed PsychoEngine fixture boundary in OpenCode 2.6.7", () => {
       expect(deniedReport.ok, "declined report ask").toBe(false)
       if (!deniedReport.ok) expect(deniedReport.code).toBe("PERMISSION_DENIED")
       expect(rejectReport.replied(), "declined report prompt count").toBe(1)
-      const approveReport = answerPermissions(host, reportAsk.id, "once")
-      let approvedReport: Awaited<ReturnType<typeof rpc>>
+      expect(reportChecks).toBe(1)
+      expect(rejectReport.requests()).toHaveLength(1)
+      expect(rejectReport.requests()[0]).toMatchObject({ action: "psychoengine.report" })
+      expect(rejectReport.decisions()).toEqual(["reject"])
+      expectUntouched("declined report after")
+
+      const approveReport = answerPermissions(host, reportAsk.id, "psychoengine.report", "once", () => {
+        reportChecks += 1
+        expectUntouched("approved report pending")
+      })
+      let approvedReport: RpcAnswer
       try {
         approvedReport = await rpc(host, reportAsk.id, "report", {})
       } finally {
         await approveReport.stop()
       }
       expect(approvedReport.ok, "approved report ask").toBe(true)
+      if (approvedReport.ok) expect(approvedReport.output).toEqual(expectedReport(projectRoot))
       expect(approveReport.replied(), "approved report prompt count").toBe(1)
+      expect(reportChecks).toBe(2)
+      expect(approveReport.requests()[0]).toMatchObject({ action: "psychoengine.report" })
+      expect(approveReport.decisions()).toEqual(["once"])
+      expectUntouched("approved report")
       await assertNoModelStarted(host, reportAsk.id)
 
       const askRules = [
@@ -410,8 +573,12 @@ describe("the packed PsychoEngine fixture boundary in OpenCode 2.6.7", () => {
       const invoke = await toolInvoker(host, askSession.id)
       const args = { session: "s_fake", requestKey: "host-ask-patch" }
 
-      const rejectPatch = answerPermissions(host, askSession.id, "reject")
-      let deniedPatch: Awaited<ReturnType<typeof invoke>>
+      let checks = 0
+      const rejectPatch = answerPermissions(host, askSession.id, "psychoengine_scene_patch", "reject", () => {
+        checks += 1
+        expectUntouched("declined mutation pending")
+      })
+      let deniedPatch: ToolAnswer
       try {
         deniedPatch = await invoke("psychoengine_scene_patch", args)
       } finally {
@@ -420,30 +587,43 @@ describe("the packed PsychoEngine fixture boundary in OpenCode 2.6.7", () => {
       expect(deniedPatch.ok, "declined mutation ask").toBe(false)
       if (!deniedPatch.ok) expect(deniedPatch.message).toMatch(/PERMISSION_DENIED|denied|permission/i)
       expect(rejectPatch.replied(), "declined mutation prompt count").toBe(1)
-      expect(jsonLines(callsFile)).toEqual([])
-      expect(jsonLines(effectsFile)).toEqual([])
-      expect(rawState(stateDir)).toBeNull()
-      expect(treeState(projectRoot)).toEqual({})
+      expect(checks).toBe(1)
+      expect(rejectPatch.requests()[0]).toMatchObject({ action: "psychoengine_scene_patch" })
+      expect(rejectPatch.decisions()).toEqual(["reject"])
+      expectUntouched("declined mutation after")
 
       const beforeApprovedPatch = structuredClone(syntheticState(stateDir))
-      const approvePatch = answerPermissions(host, askSession.id, "once")
-      let approvedPatch: Awaited<ReturnType<typeof invoke>>
+      const approvePatch = answerPermissions(host, askSession.id, "psychoengine_scene_patch", "once", () => {
+        checks += 1
+        expectUntouched("approved mutation pending")
+      })
+      let approvedPatch: ToolAnswer
       try {
         approvedPatch = await invoke("psychoengine_scene_patch", args)
       } finally {
         await approvePatch.stop()
       }
       expect(approvedPatch.ok, approvedPatch.ok ? "" : approvedPatch.message).toBe(true)
+      if (approvedPatch.ok) expect(approvedPatch.output).toEqual({ ok: true, operation: "scene.patch", revision: "r_1", requestKey: "host-ask-patch" })
       expect(approvePatch.replied(), "approved mutation prompt count").toBe(1)
-      expect(jsonLines(callsFile)).toHaveLength(1)
-      expect(jsonLines(effectsFile)).toHaveLength(1)
-      expect(syntheticState(stateDir)).toEqual(expectedStateAfter(beforeApprovedPatch, "scene.patch"))
-      const afterFirst = structuredClone(syntheticState(stateDir))
-      const firstCalls = jsonLines(callsFile).length
-      const firstEffects = jsonLines(effectsFile).length
+      expect(checks).toBe(2)
+      expect(approvePatch.requests()[0]).toMatchObject({ action: "psychoengine_scene_patch" })
+      expect(approvePatch.decisions()).toEqual(["once"])
+      expectedCalls.push({ tool: "scene_patch", operation: "scene.patch", session: "s_fake", isError: false, revision: "r_1" })
+      expectedEffects.push({ tool: "scene_patch", operation: "scene.patch", class: "write", requestKey: "host-ask-patch", revision: "r_1" })
+      expectTrace("approved mutation after")
+      const expectedAfterPatch = expectedStateAfter(beforeApprovedPatch, "scene.patch")
+      expect(syntheticState(stateDir)).toEqual(expectedAfterPatch)
+      const rawAfterPatch = rawState(stateDir)
+      expect(treeState(projectRoot)).toEqual({})
 
-      const rejectReplay = answerPermissions(host, askSession.id, "reject")
-      let deniedReplay: Awaited<ReturnType<typeof invoke>>
+      const rejectReplay = answerPermissions(host, askSession.id, "psychoengine_scene_patch", "reject", () => {
+        checks += 1
+        expectTrace("rejected replay pending")
+        expect(rawState(stateDir)).toBe(rawAfterPatch)
+        expect(treeState(projectRoot)).toEqual({})
+      })
+      let deniedReplay: ToolAnswer
       try {
         deniedReplay = await invoke("psychoengine_scene_patch", args)
       } finally {
@@ -451,12 +631,18 @@ describe("the packed PsychoEngine fixture boundary in OpenCode 2.6.7", () => {
       }
       expect(deniedReplay.ok, "rejected replay").toBe(false)
       expect(rejectReplay.replied()).toBe(1)
-      expect(jsonLines(callsFile).length).toBe(firstCalls)
-      expect(jsonLines(effectsFile).length).toBe(firstEffects)
-      expect(syntheticState(stateDir)).toEqual(afterFirst)
+      expect(checks).toBe(3)
+      expect(rejectReplay.requests()[0]).toMatchObject({ action: "psychoengine_scene_patch" })
+      expect(rejectReplay.decisions()).toEqual(["reject"])
+      expectTrace("rejected replay after")
+      expect(rawState(stateDir)).toBe(rawAfterPatch)
 
-      const approveReplay = answerPermissions(host, askSession.id, "once")
-      let replay: Awaited<ReturnType<typeof invoke>>
+      const approveReplay = answerPermissions(host, askSession.id, "psychoengine_scene_patch", "once", () => {
+        checks += 1
+        expectTrace("approved replay pending")
+        expect(rawState(stateDir)).toBe(rawAfterPatch)
+      })
+      let replay: ToolAnswer
       try {
         replay = await invoke("psychoengine_scene_patch", args)
       } finally {
@@ -465,16 +651,21 @@ describe("the packed PsychoEngine fixture boundary in OpenCode 2.6.7", () => {
       expect(replay.ok, "approved replay").toBe(true)
       if (replay.ok && approvedPatch.ok) expect(replay.output).toEqual(approvedPatch.output)
       expect(approveReplay.replied()).toBe(1)
-      expect(jsonLines(callsFile).length, "replay records one provider attempt").toBe(firstCalls + 1)
-      expect(jsonLines(effectsFile).length, "replay applies no second effect").toBe(firstEffects)
-      expect(syntheticState(stateDir)).toEqual(afterFirst)
+      expect(checks).toBe(4)
+      expect(approveReplay.requests()[0]).toMatchObject({ action: "psychoengine_scene_patch" })
+      expect(approveReplay.decisions()).toEqual(["once"])
+      expectedCalls.push({ tool: "scene_patch", operation: "scene.patch", session: "s_fake", isError: false, revision: "r_1" })
+      expectTrace("approved replay after")
+      expect(rawState(stateDir), "replay leaves raw state unchanged").toBe(rawAfterPatch)
+      expect(syntheticState(stateDir)).toEqual(expectedAfterPatch)
 
-      const beforeDeniedState = rawState(stateDir)
       const deniedRestricted = await invoke("psychoengine_fab_import", { session: "s_fake", requestKey: "host-fab-import" })
       expect(deniedRestricted.ok, "denied restricted route").toBe(false)
       if (!deniedRestricted.ok) expect(deniedRestricted.message).toMatch(/PERMISSION_DENIED|denied|permission/i)
-      expect(jsonLines(effectsFile).length).toBe(firstEffects)
-      expect(rawState(stateDir)).toBe(beforeDeniedState)
+      expectTrace("denied restricted route")
+      expect(rawState(stateDir)).toBe(rawAfterPatch)
+      expect(treeState(projectRoot)).toEqual({})
+      expect(await host.client.permission.list({ sessionID: askSession.id })).toEqual([])
       await assertNoModelStarted(host, askSession.id)
 
       const agents = (await host.probe().agent.list()) as unknown as { readonly data: readonly { readonly permissions: unknown }[] }
