@@ -10,4 +10,4 @@ Every pull request runs `.github/workflows/ci.yml`:
 
 A push to `master` also runs `.github/workflows/docs.yml`, which calls `reusable-docs-publish.yml` to build the site and publish it to GitHub Pages.
 
-CI runs the offline unit, pack and synthetic host suites only. Live proof tests are marked skipped when no verified pinned `pe` installation exists and are not invoked by the default workflow, so CI makes no real engine or host qualification claim and `tested` stays empty.
+CI runs the offline unit, pack and synthetic host suites only. `test/unit/synthetic-fixture.test.ts` and `test/host/synthetic-fixture.test.ts` exercise the programmatic synthetic fixture and packed entry locally without running `plugin-kit check`, the pinned conformance worker, a real engine, a provider or a model; restricted native, network, marketplace, package, registry, script and runtime-provisioning routes remain refused residual evidence. Live proof tests are marked skipped when no verified pinned `pe` installation exists and are not invoked by the default workflow, so CI makes no real engine or host qualification claim and `tested` stays empty.
