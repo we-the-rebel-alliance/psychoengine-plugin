@@ -107,13 +107,37 @@ if (args[0] === "mcp") {
   const stateDir = process.env.ENGINE_STATE ?? null
   const effectsFile = stateDir === null ? null : join(stateDir, "fake-effects.jsonl")
   const callsFile = stateDir === null ? null : join(stateDir, "fake-calls.jsonl")
+  const syntheticStateFile = stateDir === null ? null : join(stateDir, "fake-state.json")
   const previewAsset = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1" fill="#3454bc"/></svg>\n'
   let listed = false
   let notify = false
   let revision = 0
   const applied = new Map()
+  const syntheticState = (() => {
+    const initial = { revision: "r_0", operations: {}, toolset: { loaded: [], grants: [...grants].sort() } }
+    if (syntheticStateFile === null) return initial
+    try {
+      const parsed = JSON.parse(readFileSync(syntheticStateFile, "utf8"))
+      return {
+        revision: typeof parsed.revision === "string" ? parsed.revision : "r_0",
+        operations: parsed.operations !== null && typeof parsed.operations === "object" && !Array.isArray(parsed.operations) ? parsed.operations : {},
+        toolset: parsed.toolset !== null && typeof parsed.toolset === "object" ? parsed.toolset : initial.toolset,
+      }
+    } catch {
+      return initial
+    }
+  })()
 
   const revisionId = () => `r_${revision}`
+
+  const recordSyntheticState = (operation) => {
+    if (syntheticStateFile === null) return
+    syntheticState.operations[operation] = (Number.isInteger(syntheticState.operations[operation]) ? syntheticState.operations[operation] : 0) + 1
+    syntheticState.revision = revisionId()
+    syntheticState.toolset = { loaded: [...loaded].sort(), grants: [...grants].sort() }
+    mkdirSync(dirname(syntheticStateFile), { recursive: true })
+    writeFileSync(syntheticStateFile, `${JSON.stringify(syntheticState, null, 2)}\n`)
+  }
 
   const recordEffect = (entry) => {
     if (effectsFile === null) return
@@ -246,6 +270,7 @@ if (args[0] === "mcp") {
         else loaded.delete(name)
       }
       if (listed) notify = true
+      recordSyntheticState(operation)
       recordEffect({ tool, operation, class: "write", requestKey: data.requestKey })
       const result = ok({ session, loaded: [...loaded], requestKey: data.requestKey, added: operation === "toolset.load" ? names : [], removed: operation === "toolset.unload" ? names : [] })
       replayStore(lookup, result)
@@ -303,6 +328,7 @@ if (args[0] === "mcp") {
       ...extra,
     })
     replayStore(lookup, result)
+    recordSyntheticState(operation)
     recordEffect({
       tool,
       operation,

@@ -1,8 +1,9 @@
 import "./isolate.js"
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test"
 import { execFileSync } from "node:child_process"
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs"
-import { join } from "node:path"
+import { createHash } from "node:crypto"
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs"
+import { basename, dirname, isAbsolute, join, relative, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 import { evaluate } from "@we-the-rebel-alliance/plugin-contract/access"
 import { agentBlocked, type Agents } from "./agents.js"
@@ -11,14 +12,25 @@ import { startHost } from "./harness.js"
 const repo = fileURLToPath(new URL("../../", import.meta.url))
 const work = realpathSync(mkdtempSync(join(repo, "test", ".routes-")))
 const fakePe = join(repo, "test", "fixtures", "fake-pe.mjs")
+const previewAsset = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1" fill="#3454bc"/></svg>\n'
 
 interface RouteExpectation {
   readonly class: "read" | "write" | "export" | "delete" | "send" | "share" | "admin"
   readonly kind: "plugin" | "dispatcher" | "operation"
   readonly operation: string | null
+  readonly operations: readonly string[]
   readonly domain: string | null
   readonly boundary: "positive-invalid" | "dispatcher" | "stateful-invalid-denied" | "restricted-denied" | "restricted-invalid"
+  readonly shape: string
+  readonly invalidRoute: "rpc" | "dispatcher" | "direct" | "direct-keyless" | "dispatcher-only" | "permission" | "direct-session"
   readonly restricted?: string
+}
+
+interface InstalledPackage {
+  readonly version: string
+  readonly capabilities: {
+    readonly methods: Record<string, { readonly class: string; readonly operations?: readonly string[] }>
+  }
 }
 
 const expectations = JSON.parse(readFileSync(join(repo, "test", "fixtures", "route-expectations.json"), "utf8")) as {
@@ -30,7 +42,9 @@ const expectedToolIds = methods
   .sort()
 const fixedReadOperations = new Set(["guide", "search", "describe", "session.list", "session.attach"])
 const toolsetOperations = new Set(["toolset.load", "toolset.unload"])
+const pathOperations = new Set(["project.create", "export.web", "render.export", "render.capture"])
 let packageDir = ""
+let installedPackage: InstalledPackage
 
 function actionOf(method: string): string {
   return `psychoengine_${method.startsWith("mcp:") ? method.slice(4) : method}`
@@ -42,6 +56,117 @@ function jsonLines(file: string): Record<string, unknown>[] {
     .split("\n")
     .filter((line) => line.trim() !== "")
     .map((line) => JSON.parse(line) as Record<string, unknown>)
+}
+
+function treeState(root: string): Record<string, string> {
+  const found: Record<string, string> = {}
+  const visit = (directory: string) => {
+    for (const entry of readdirSync(directory, { withFileTypes: true }).sort((left, right) => left.name.localeCompare(right.name))) {
+      const full = join(directory, entry.name)
+      const rel = relative(root, full).split(sep).join("/")
+      if (entry.isDirectory()) {
+        found[`dir:${rel}`] = ""
+        visit(full)
+      } else if (entry.isFile()) {
+        const bytes = readFileSync(full)
+        found[`file:${rel}`] = `${bytes.length}:${createHash("sha256").update(bytes).digest("hex")}`
+      } else {
+        found[`other:${rel}`] = ""
+      }
+    }
+  }
+  if (existsSync(root)) visit(root)
+  return found
+}
+
+const syntheticStateFile = (stateDir: string) => join(stateDir, "fake-state.json")
+const rawState = (stateDir: string): string | null => {
+  const file = syntheticStateFile(stateDir)
+  return existsSync(file) ? readFileSync(file, "utf8") : null
+}
+function syntheticState(stateDir: string): {
+  readonly revision: string
+  readonly operations: Record<string, number>
+  readonly toolset: { readonly loaded: string[]; readonly grants: string[] }
+} {
+  const raw = rawState(stateDir)
+  if (raw === null) return { revision: "r_0", operations: {}, toolset: { loaded: [], grants: ["acquire", "commit", "execute", "native", "read", "stage"] } }
+  return JSON.parse(raw) as { revision: string; operations: Record<string, number>; toolset: { loaded: string[]; grants: string[] } }
+}
+
+function positiveArgs(operation: string, index: number, requestKey: string): Record<string, unknown> {
+  if (operation === "project.create") return { session: "s_fake", requestKey, path: `route-created/${index}` }
+  if (operation === "export.web") return { session: "s_fake", requestKey, output: `route-export/${index}/index.html` }
+  if (operation === "render.export") return { session: "s_fake", requestKey, output: `route-render-export/${index}/still.svg` }
+  if (operation === "render.capture") return { session: "s_fake", requestKey, output: `route-capture/${index}/still.svg` }
+  if (toolsetOperations.has(operation)) return { session: "s_fake", domains: ["scene"], requestKey }
+  return { session: "s_fake", requestKey }
+}
+
+function pathTarget(operation: string, index: number, projectRoot: string): string {
+  if (operation === "project.create") return join(projectRoot, "route-created", String(index))
+  if (operation === "export.web") return join(projectRoot, "route-export", String(index), "index.html")
+  if (operation === "render.export") return join(projectRoot, "route-render-export", String(index), "still.svg")
+  return join(projectRoot, "route-capture", String(index), "still.svg")
+}
+
+function escapeArgs(operation: string, requestKey: string): Record<string, unknown> {
+  if (operation === "project.create") return { session: "s_fake", requestKey, path: "../route-escape-created" }
+  if (operation === "export.web") return { session: "s_fake", requestKey, output: "../route-escape-web/index.html" }
+  if (operation === "render.export") return { session: "s_fake", requestKey, output: "../route-escape-export/still.svg" }
+  return { session: "s_fake", requestKey, output: "../route-escape-capture/still.svg" }
+}
+
+function verifyPathEffect(operation: string, index: number, projectRoot: string, output: Record<string, unknown>) {
+  const target = pathTarget(operation, index, projectRoot)
+  const root = realpathSync(projectRoot)
+  const actual = realpathSync(target)
+  const inside = relative(root, actual)
+  expect(inside !== "" && !inside.startsWith("..") && !isAbsolute(inside), `${operation} output confined`).toBe(true)
+  if (operation === "project.create") {
+    expect(statSync(actual).isDirectory(), `${operation} directory`).toBe(true)
+    expect(readdirSync(actual), `${operation} empty directory`).toEqual([])
+    expect(output.project, `${operation} output path`).toBe(target)
+  } else {
+    expect(statSync(actual).isFile(), `${operation} file`).toBe(true)
+    expect(readFileSync(actual, "utf8"), `${operation} file contents`).toBe(previewAsset)
+    expect(readdirSync(dirname(actual)), `${operation} parent entries`).toEqual([basename(actual)])
+    expect(output.outputPath, `${operation} output path`).toBe(target)
+  }
+}
+
+function verifyReadShape(output: Record<string, unknown>, expectation: RouteExpectation, operation: string, revision: string) {
+  if (expectation.shape === "operation") {
+    expect(output).toMatchObject({ ok: true, operation, revision })
+    return
+  }
+  if (expectation.shape === "scene.query") {
+    expect(output).toMatchObject({ total: 1, revision })
+    expect(Array.isArray(output.rows), "scene.query rows").toBe(true)
+    return
+  }
+  if (expectation.shape === "project.validate") {
+    expect(output).toMatchObject({ verdict: "pass", issues: [], revision })
+    return
+  }
+  if (expectation.shape === "toolset.list") {
+    expect(output).toMatchObject({ session: "s_fake", generic: "call" })
+    for (const key of ["domains", "loaded", "grants", "compact"]) {
+      expect(Array.isArray(output[key]), `toolset.list ${key}`).toBe(true)
+    }
+    expect(output.grants).toEqual(expect.arrayContaining(["read", "stage", "commit", "execute", "acquire", "native"]))
+    return
+  }
+  if (expectation.shape === "scene.plan") {
+    expect(output).toMatchObject({ ok: true, operation, preview: true, revision, effects: 0 })
+    expect(Array.isArray(output.ops), "scene.plan ops").toBe(true)
+    return
+  }
+  if (expectation.shape === "film.preflight") {
+    expect(output).toMatchObject({ ok: true, operation, revision, ready: true, preview: false })
+    return
+  }
+  throw new Error(`unexpected read shape ${expectation.shape} for ${operation}`)
 }
 
 async function fastInvoker(host: Awaited<ReturnType<typeof startHost>>) {
@@ -107,6 +232,7 @@ beforeAll(() => {
     timeout: 60_000,
   })
   packageDir = join(clean, "node_modules", "@we-the-rebel-alliance", "psychoengine-plugin")
+  installedPackage = JSON.parse(readFileSync(join(packageDir, "package.json"), "utf8")) as InstalledPackage
 })
 
 afterAll(() => rmSync(work, { recursive: true, force: true }))
@@ -114,12 +240,25 @@ afterAll(() => rmSync(work, { recursive: true, force: true }))
 setDefaultTimeout(300_000)
 
 describe("packed candidate route coverage", () => {
-  test("all 320 reviewed method IDs expose the expected independent classes and guarded permission boundaries", async () => {
+  test("all 320 reviewed method IDs expose the expected independent classes, mappings and guarded permission boundaries", async () => {
     expect(methods).toHaveLength(320)
     expect(new Set(methods.map(([, expectation]) => expectation.operation).filter((entry) => entry !== null)).size).toBe(317)
+    expect(installedPackage.version).toMatch(/^\d+\.\d+\.\d+$/)
+    expect(Object.keys(installedPackage.capabilities.methods).sort()).toEqual(Object.keys(expectations.methods).sort())
+    for (const [method, expectation] of methods) {
+      const installed = installedPackage.capabilities.methods[method]
+      expect(installed, method).toBeDefined()
+      expect(installed!.class, `${method} class`).toBe(expectation.class)
+      expect([...(installed!.operations ?? [])].sort(), `${method} operations`).toEqual([...expectation.operations].sort())
+    }
+    expect(installedPackage.capabilities.methods["mcp:call"]?.operations).toHaveLength(317)
+    expect(expectations.methods["mcp:fab_acquire"]?.class).toBe("share")
+    expect(expectations.methods["mcp:network_listen"]?.class).toBe("share")
+    expect(expectations.methods["mcp:plugin_package_publish"]?.class).toBe("share")
     expect(expectations.methods.status?.class).toBe("read")
     expect(expectations.methods.report?.class).toBe("read")
     expect(expectations.methods["mcp:call"]?.class).toBe("admin")
+    expect(methods.filter(([, expectation]) => expectation.invalidRoute === "dispatcher-only")).toHaveLength(5)
 
     const allHost = await startHost({ packageDir, options: { tools: "*", session: "s_fake" }, toolCount: 320 })
     try {
@@ -176,28 +315,44 @@ describe("packed candidate route coverage", () => {
       const { invoke } = await fastInvoker(host)
       for (const [method, expectation] of methods) {
         if (method === "status" || method === "report") {
+          const beforeTree = treeState(projectRoot)
+          const beforeCalls = calls().length
           const rpc = await host.call(method, {})
           expect(rpc.ok, method).toBe(true)
           if (rpc.ok) {
-            if (method === "status") expect(rpc.output).toMatchObject({ name: "psychoengine", accounts: [] })
-            else expect(rpc.output).toMatchObject({ state: "connected", version: "0.0.6" })
+            if (method === "status") {
+              expect(rpc.output).toMatchObject({ name: "psychoengine", version: installedPackage.version, accounts: [] })
+            } else {
+              expect(rpc.output).toMatchObject({ state: "connected", version: installedPackage.version })
+            }
           }
+          expect(treeState(projectRoot), method).toEqual(beforeTree)
+          expect(calls(), method).toHaveLength(beforeCalls)
           const invalid = await host.call(method, { unexpected: true })
           expect(invalid.ok, `${method} invalid input`).toBe(false)
+          expect(treeState(projectRoot), `${method} invalid state`).toEqual(beforeTree)
+          expect(calls(), `${method} invalid calls`).toHaveLength(beforeCalls)
           continue
         }
         if (method === "mcp:call") {
           const beforeEffects = effects().length
           const beforeCalls = calls().length
           const beforeRevision = revisionOf()
+          const beforeTree = treeState(projectRoot)
+          const beforeState = rawState(stateDir)
           const accepted = await invoke("psychoengine_call", { name: "scene.query", session: "s_fake", args: {} })
           expect(accepted.ok, "call positive read").toBe(true)
+          if (accepted.ok) {
+            verifyReadShape(accepted.output as Record<string, unknown>, { ...expectation, shape: "scene.query" }, "scene.query", beforeRevision)
+          }
           const readCalls = calls().slice(beforeCalls)
           expect(readCalls).toHaveLength(1)
           expect(readCalls[0]).toMatchObject({ tool: "call", operation: "scene.query" })
           expect(readCalls[0]?.isError).not.toBe(true)
           expect(effects()).toHaveLength(beforeEffects)
           expect(revisionOf()).toBe(beforeRevision)
+          expect(treeState(projectRoot)).toEqual(beforeTree)
+          expect(rawState(stateDir)).toBe(beforeState)
 
           const beforeWriteCalls = calls().length
           const acceptedWrite = await invoke("psychoengine_call", {
@@ -211,16 +366,27 @@ describe("packed candidate route coverage", () => {
           expect(writeCalls[0]).toMatchObject({ tool: "call", operation: "scene.patch" })
           expect(effects()).toHaveLength(beforeEffects + 1)
           expect(effects().at(-1)).toMatchObject({ tool: "call", operation: "scene.patch", requestKey: "route-call-patch" })
+          expect(syntheticState(stateDir).operations["scene.patch"]).toBe(1)
+          expect(syntheticState(stateDir).revision).toBe(revisionOf())
+          expect(revisionOf()).not.toBe(beforeRevision)
 
           const beforeInvalid = calls().length
+          const beforeUnknownEffects = effects().length
+          const beforeUnknownState = rawState(stateDir)
+          const beforeUnknownTree = treeState(projectRoot)
           const unknown = await invoke("psychoengine_call", { name: "unknown.operation", session: "s_fake", args: {} })
           expect(unknown.ok, "unknown operation refused").toBe(false)
           if (!unknown.ok) expect(unknown.message).toContain("unknown_operation")
           const unknownCalls = calls().slice(beforeInvalid)
           expect(unknownCalls).toHaveLength(1)
           expect(unknownCalls[0]?.error).toContain("unknown_operation")
+          expect(effects()).toHaveLength(beforeUnknownEffects)
+          expect(rawState(stateDir)).toBe(beforeUnknownState)
+          expect(treeState(projectRoot)).toEqual(beforeUnknownTree)
 
           const beforeKeyless = calls().length
+          const beforeKeylessState = rawState(stateDir)
+          const beforeKeylessTree = treeState(projectRoot)
           const keyless = await invoke("psychoengine_call", { name: "scene.patch", session: "s_fake", args: { ops: [] } })
           expect(keyless.ok, "keyless call refused").toBe(false)
           if (!keyless.ok) expect(keyless.message).toContain("request_key_required")
@@ -228,6 +394,8 @@ describe("packed candidate route coverage", () => {
           expect(keylessCalls).toHaveLength(1)
           expect(keylessCalls[0]?.code).toBe("request_key_required")
           expect(effects()).toHaveLength(beforeEffects + 1)
+          expect(rawState(stateDir)).toBe(beforeKeylessState)
+          expect(treeState(projectRoot)).toEqual(beforeKeylessTree)
           continue
         }
         const expectationIsOperation = expectation.kind === "operation"
@@ -242,9 +410,15 @@ describe("packed candidate route coverage", () => {
           const beforeEffects = effects().length
           const beforeCalls = calls().length
           const beforeRevision = revisionOf()
+          const beforeTree = treeState(projectRoot)
+          const beforeState = rawState(stateDir)
           const positive = await invoke(toolId, { session: "s_fake" })
           expect(positive.ok, `${method} positive read: ${positive.ok ? "" : positive.message}`).toBe(true)
-          if (positive.ok) expect((positive.output as Record<string, unknown> | undefined)?.isError).not.toBe(true)
+          if (positive.ok) {
+            const output = positive.output as Record<string, unknown>
+            expect(output?.isError, method).not.toBe(true)
+            verifyReadShape(output, expectation, operation, beforeRevision)
+          }
           const readCalls = calls().slice(beforeCalls)
           expect(readCalls, method).toHaveLength(1)
           expect(readCalls[0], method).toMatchObject({ tool: toolName, operation })
@@ -252,33 +426,48 @@ describe("packed candidate route coverage", () => {
           expect(readCalls[0]?.error, method).toBeUndefined()
           expect(effects(), method).toHaveLength(beforeEffects)
           expect(revisionOf(), method).toBe(beforeRevision)
+          expect(treeState(projectRoot), method).toEqual(beforeTree)
+          expect(rawState(stateDir), method).toBe(beforeState)
 
           const invalidBefore = calls().length
-          if (fixedReadOperations.has(operation)) {
-            const invalid = await invoke("psychoengine_call", { name: operation, session: "s_fake", args: null })
-            expect(invalid.ok, `${method} invalid fixed arguments`).toBe(false)
-          } else {
+          const invalidState = rawState(stateDir)
+          const invalidTree = treeState(projectRoot)
+          if (expectation.invalidRoute === "direct") {
+            expect(fixedReadOperations.has(operation), method).toBe(false)
             const invalid = await invoke(toolId, {})
             expect(invalid.ok, `${method} invalid session`).toBe(false)
             if (!invalid.ok) expect(invalid.message, method).toMatch(/different session/i)
+          } else if (expectation.invalidRoute === "dispatcher-only") {
+            expect(fixedReadOperations.has(operation), method).toBe(true)
+            const invalid = await invoke("psychoengine_call", { name: operation, session: "s_fake", args: null })
+            expect(invalid.ok, `${method} invalid dispatcher arguments`).toBe(false)
+          } else {
+            throw new Error(`unexpected read invalid route ${expectation.invalidRoute} for ${method}`)
           }
           const invalidCalls = calls().slice(invalidBefore)
           expect(invalidCalls, method).toHaveLength(1)
           expect(invalidCalls[0]?.operation, method).toBe(operation)
+          if (expectation.invalidRoute === "dispatcher-only") expect(invalidCalls[0]?.tool, method).toBe("call")
           expect(invalidCalls[0]?.error, method).toBeDefined()
           expect(effects(), method).toHaveLength(beforeEffects)
           expect(revisionOf(), method).toBe(beforeRevision)
+          expect(treeState(projectRoot), method).toEqual(invalidTree)
+          expect(rawState(stateDir), method).toBe(invalidState)
         } else if (expectation.boundary === "stateful-invalid-denied") {
           const beforeEffects = effects().length
           const beforeCalls = calls().length
           const beforeRevision = revisionOf()
+          const beforeTree = treeState(projectRoot)
+          const beforeState = syntheticState(stateDir)
           const requestKey = `route-pos-${indexed}`
-          const args = toolsetOperations.has(operation)
-            ? { session: "s_fake", domains: ["scene"], requestKey }
-            : { session: "s_fake", requestKey }
+          const args = positiveArgs(operation, indexed, requestKey)
           const positive = await invoke(toolId, args)
           expect(positive.ok, `${method} positive synthetic: ${positive.ok ? "" : positive.message}`).toBe(true)
-          if (positive.ok) expect((positive.output as Record<string, unknown> | undefined)?.isError).not.toBe(true)
+          let positiveOutput: Record<string, unknown> = {}
+          if (positive.ok) {
+            positiveOutput = positive.output as Record<string, unknown>
+            expect(positiveOutput?.isError, method).not.toBe(true)
+          }
           const statefulCalls = calls().slice(beforeCalls)
           expect(statefulCalls, method).toHaveLength(1)
           expect(statefulCalls[0], method).toMatchObject({ tool: toolName, operation })
@@ -286,21 +475,69 @@ describe("packed candidate route coverage", () => {
           expect(statefulCalls[0]?.error, method).toBeUndefined()
           expect(effects(), method).toHaveLength(beforeEffects + 1)
           expect(effects().at(-1), method).toMatchObject({ tool: toolName, operation, requestKey })
+          const afterState = syntheticState(stateDir)
+          expect(afterState.operations[operation], `${method} synthetic state count`).toBe((beforeState.operations[operation] ?? 0) + 1)
+          expect(afterState.revision, method).toBe(revisionOf())
+          expect(afterState.toolset.grants, method).toEqual(["acquire", "commit", "execute", "native", "read", "stage"])
           if (toolsetOperations.has(operation)) {
             expect(revisionOf(), method).toBe(beforeRevision)
-            if (positive.ok) expect((positive.output as Record<string, unknown>).requestKey, method).toBe(requestKey)
+            if (operation === "toolset.load") expect(afterState.toolset.loaded, method).toContain("scene")
+            if (operation === "toolset.unload") expect(afterState.toolset.loaded, method).not.toContain("scene")
+            expect(positiveOutput.requestKey, method).toBe(requestKey)
           } else if (operation === "scene.patch" || operation === "tx.commit") {
             expect(revisionOf(), method).not.toBe(beforeRevision)
-            if (positive.ok) expect((positive.output as Record<string, unknown>).operation, method).toBe(operation)
+            expect(positiveOutput.operation, method).toBe(operation)
           } else {
             expect(revisionOf(), method).toBe(beforeRevision)
-            if (positive.ok) expect((positive.output as Record<string, unknown>).operation, method).toBe(operation)
+            expect(positiveOutput.operation, method).toBe(operation)
+          }
+          if (pathOperations.has(operation)) {
+            verifyPathEffect(operation, indexed, projectRoot, positiveOutput)
+            expect(effects().at(-1)).toMatchObject({ path: pathTarget(operation, indexed, projectRoot) })
+            expect(existsSync(pathTarget(operation, indexed, projectRoot)), method).toBe(true)
+          } else {
+            expect(treeState(projectRoot), method).toEqual(beforeTree)
+          }
+
+          const replayEffects = effects().length
+          const replayState = rawState(stateDir)
+          const replayTree = treeState(projectRoot)
+          const replayCalls = calls().length
+          const replay = await invoke(toolId, args)
+          expect(replay.ok, `${method} replay`).toBe(true)
+          expect(calls().slice(replayCalls), method).toHaveLength(1)
+          expect(effects(), method).toHaveLength(replayEffects)
+          expect(rawState(stateDir), method).toBe(replayState)
+          expect(treeState(projectRoot), method).toEqual(replayTree)
+
+          if (pathOperations.has(operation)) {
+            const conflictBefore = calls().length
+            const conflictState = rawState(stateDir)
+            const conflictTree = treeState(projectRoot)
+            const conflict = await invoke(toolId, { ...args, conflictProbe: true })
+            expect(conflict.ok, `${method} key conflict`).toBe(false)
+            if (!conflict.ok) expect(conflict.message, method).toContain("request_key_conflict")
+            expect(calls().slice(conflictBefore), method).toHaveLength(1)
+            expect(effects(), method).toHaveLength(replayEffects)
+            expect(rawState(stateDir), method).toBe(conflictState)
+            expect(treeState(projectRoot), method).toEqual(conflictTree)
           }
 
           const invalidEffects = effects().length
           const invalidBefore = calls().length
           const invalidRevision = revisionOf()
-          const keylessArgs = toolsetOperations.has(operation) ? { session: "s_fake", domains: ["scene"] } : { session: "s_fake" }
+          const invalidState = rawState(stateDir)
+          const invalidTree = treeState(projectRoot)
+          const keylessArgs: Record<string, unknown> = toolsetOperations.has(operation)
+            ? { session: "s_fake", domains: ["scene"] }
+            : pathOperations.has(operation)
+              ? { ...positiveArgs(operation, 1000 + indexed, `unused-${indexed}`) }
+              : { session: "s_fake" }
+          delete keylessArgs.requestKey
+          if (operation === "project.create") keylessArgs.path = `route-keyless-created/${indexed}`
+          if (operation === "export.web") keylessArgs.output = `route-keyless-export/${indexed}/index.html`
+          if (operation === "render.export") keylessArgs.output = `route-keyless-render-export/${indexed}/still.svg`
+          if (operation === "render.capture") keylessArgs.output = `route-keyless-capture/${indexed}/still.svg`
           const keyless = await invoke(toolId, keylessArgs)
           expect(keyless.ok, `${method} keyless invalid`).toBe(false)
           const keylessCalls = calls().slice(invalidBefore)
@@ -309,10 +546,15 @@ describe("packed candidate route coverage", () => {
           expect(keylessCalls[0]?.code, method).toBe("request_key_required")
           expect(effects(), method).toHaveLength(invalidEffects)
           expect(revisionOf(), method).toBe(invalidRevision)
+          expect(rawState(stateDir), method).toBe(invalidState)
+          expect(treeState(projectRoot), method).toEqual(invalidTree)
         } else if (expectation.boundary === "restricted-invalid") {
+          expect(expectation.invalidRoute, method).toBe("direct-session")
           const beforeEffects = effects().length
           const beforeCalls = calls().length
           const beforeRevision = revisionOf()
+          const beforeState = rawState(stateDir)
+          const beforeTree = treeState(projectRoot)
           const invalid = await invoke(toolId, {})
           expect(invalid.ok, `${method} restricted invalid`).toBe(false)
           if (!invalid.ok) expect(invalid.message, method).toMatch(/different session/i)
@@ -322,10 +564,36 @@ describe("packed candidate route coverage", () => {
           expect(restrictedCalls[0]?.error, method).toMatch(/different session/i)
           expect(effects(), method).toHaveLength(beforeEffects)
           expect(revisionOf(), method).toBe(beforeRevision)
+          expect(rawState(stateDir), method).toBe(beforeState)
+          expect(treeState(projectRoot), method).toEqual(beforeTree)
         } else {
           expect(expectation.boundary, method).toBe("restricted-denied")
+          expect(expectation.invalidRoute, method).toBe("permission")
           expect(expectation.restricted, method).toBeTruthy()
         }
+      }
+
+      for (const operation of pathOperations) {
+        const method = `mcp:${operation.replaceAll(".", "_")}`
+        const toolName = method.slice("mcp:".length)
+        const toolId = `psychoengine_${toolName}`
+        const beforeEffects = effects().length
+        const beforeCalls = calls().length
+        const beforeState = rawState(stateDir)
+        const beforeTree = treeState(projectRoot)
+        const refused = await invoke(toolId, escapeArgs(operation, `route-escape-${operation}`))
+        expect(refused.ok, `${method} escaped path refused`).toBe(false)
+        if (!refused.ok) expect(refused.message, method).toMatch(/path_outside_root/i)
+        const refusedCalls = calls().slice(beforeCalls)
+        expect(refusedCalls, method).toHaveLength(1)
+        expect(refusedCalls[0]?.code, method).toBe("path_outside_root")
+        expect(effects(), method).toHaveLength(beforeEffects)
+        expect(rawState(stateDir), method).toBe(beforeState)
+        expect(treeState(projectRoot), method).toEqual(beforeTree)
+        expect(existsSync(join(directory, "route-escape-created")), method).toBe(false)
+        expect(existsSync(join(directory, "route-escape-web")), method).toBe(false)
+        expect(existsSync(join(directory, "route-escape-export")), method).toBe(false)
+        expect(existsSync(join(directory, "route-escape-capture")), method).toBe(false)
       }
     } finally {
       await host.close()
@@ -350,11 +618,15 @@ describe("packed candidate route coverage", () => {
         const action = actionOf(method)
         const beforeEffects = jsonLines(readOnlyEffects).length
         const beforeCalls = jsonLines(readOnlyCalls).length
+        const beforeTree = treeState(readOnlyProject)
+        const beforeState = rawState(readOnlyState)
         const refused = await invoke(action, { session: "s_fake", requestKey: `readonly-${action}` })
         expect(refused.ok, `${method} read-only guard`).toBe(false)
         if (!refused.ok) expect(refused.message, method).toMatch(/read-only|refus|deny|denied|permission/i)
         expect(jsonLines(readOnlyEffects), method).toHaveLength(beforeEffects)
         expect(jsonLines(readOnlyCalls), method).toHaveLength(beforeCalls)
+        expect(treeState(readOnlyProject), method).toEqual(beforeTree)
+        expect(rawState(readOnlyState), method).toBe(beforeState)
       }
     } finally {
       await readOnlyHost.close()
@@ -379,6 +651,7 @@ describe("packed candidate route coverage", () => {
       if (report.ok) {
         expect(report.output).toMatchObject({
           state: "connected",
+          version: installedPackage.version,
           unknownCount: 1,
           unknownTools: ["mystery_tool"],
         })
@@ -386,11 +659,15 @@ describe("packed candidate route coverage", () => {
       const { invoke } = await fastInvoker(host)
       const beforeCalls = jsonLines(join(stateDir, "fake-calls.jsonl")).length
       const beforeEffects = jsonLines(join(stateDir, "fake-effects.jsonl")).length
+      const beforeTree = treeState(projectRoot)
+      const beforeState = rawState(stateDir)
       const refused = await invoke("psychoengine_mystery_tool", {})
       expect(refused.ok, "unknown tool refusal").toBe(false)
       if (!refused.ok) expect(refused.message).toMatch(/read-only|refus|deny|denied|permission/i)
       expect(jsonLines(join(stateDir, "fake-calls.jsonl"))).toHaveLength(beforeCalls)
       expect(jsonLines(join(stateDir, "fake-effects.jsonl"))).toHaveLength(beforeEffects)
+      expect(treeState(projectRoot)).toEqual(beforeTree)
+      expect(rawState(stateDir)).toBe(beforeState)
     } finally {
       await host.close()
     }

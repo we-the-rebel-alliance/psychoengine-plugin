@@ -7,2300 +7,4212 @@
       "class": "read",
       "kind": "plugin",
       "operation": null,
+      "operations": [],
       "domain": null,
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "status",
+      "invalidRoute": "rpc"
     },
     "report": {
       "class": "read",
       "kind": "plugin",
       "operation": null,
+      "operations": [],
       "domain": null,
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "report",
+      "invalidRoute": "rpc"
     },
     "mcp:call": {
       "class": "admin",
       "kind": "dispatcher",
       "operation": null,
+      "operations": [
+        "artifact.list",
+        "artifact.read",
+        "asset.import",
+        "asset.inspect",
+        "asset.list",
+        "audio.inspect",
+        "audio.remove",
+        "audio.render",
+        "audio.set",
+        "battle.contributions",
+        "battle.decisions",
+        "battle.formation",
+        "battle.orders",
+        "battle.roster",
+        "battle.timeline",
+        "battle.tune",
+        "battle.visibility",
+        "branch.fork",
+        "branch.list",
+        "branch.merge",
+        "build.create",
+        "build.list",
+        "build.plan",
+        "build.verify",
+        "capabilities",
+        "dependencies.compare",
+        "dependencies.edges",
+        "dependencies.impact",
+        "dependencies.list",
+        "dependencies.walk",
+        "describe",
+        "events.read",
+        "evidence.pin",
+        "export.web",
+        "fab.acquire",
+        "fab.contents",
+        "fab.credits",
+        "fab.files",
+        "fab.import",
+        "fab.inspect",
+        "fab.policy",
+        "fab.search",
+        "fab.sellers",
+        "fab.sources",
+        "film.audio",
+        "film.compare",
+        "film.diff",
+        "film.direct",
+        "film.encode",
+        "film.inspect",
+        "film.metrics",
+        "film.plan",
+        "film.preflight",
+        "film.preview",
+        "film.render",
+        "film.replay",
+        "film.resume",
+        "film.schedule",
+        "film.verify",
+        "geometry.collision",
+        "geometry.compound",
+        "geometry.convex",
+        "geometry.curve",
+        "geometry.fit",
+        "geometry.generate",
+        "geometry.inspect",
+        "geometry.instance",
+        "geometry.layer",
+        "geometry.layers",
+        "geometry.mesh",
+        "geometry.polygon",
+        "geometry.query",
+        "geometry.random",
+        "geometry.remove",
+        "geometry.residency",
+        "geometry.sample",
+        "geometry.scatter",
+        "geometry.sweep",
+        "gi.cost",
+        "gi.inspect",
+        "gi.measure",
+        "gpu.inspect",
+        "gpu.install",
+        "gpu.validate",
+        "grade.inspect",
+        "guide",
+        "job.cancel",
+        "job.list",
+        "job.status",
+        "job.wait",
+        "journey.inspect",
+        "kit.apply",
+        "kit.bundle",
+        "kit.describe",
+        "kit.generate",
+        "kit.list",
+        "kit.remove",
+        "level.clear",
+        "level.configure",
+        "level.inspect",
+        "level.members",
+        "level.remove",
+        "level.set",
+        "library.add",
+        "library.inspect",
+        "library.search",
+        "library.source",
+        "library.use",
+        "material.measure",
+        "models.assemble",
+        "models.cast",
+        "models.character",
+        "models.compatibility",
+        "models.inspect",
+        "models.match",
+        "models.mesh",
+        "models.pose",
+        "models.preflight",
+        "models.prepare",
+        "models.refinement",
+        "models.replace",
+        "models.swap",
+        "native.bake",
+        "native.inspect",
+        "native.install",
+        "native.remove",
+        "native.run",
+        "native.verify",
+        "navigation.check",
+        "navigation.clear",
+        "navigation.configure",
+        "navigation.inspect",
+        "navigation.path",
+        "navigation.prove",
+        "navigation.query",
+        "navigation.route",
+        "network.actors",
+        "network.advance",
+        "network.cancel",
+        "network.close",
+        "network.compare",
+        "network.disconnect",
+        "network.enqueue",
+        "network.export",
+        "network.flush",
+        "network.history",
+        "network.inject",
+        "network.input",
+        "network.inspect",
+        "network.join",
+        "network.link",
+        "network.listen",
+        "network.open",
+        "network.pause",
+        "network.play",
+        "network.query",
+        "network.reconnect",
+        "network.recording",
+        "network.services",
+        "network.verify",
+        "particles.inspect",
+        "physics.query",
+        "play.actors",
+        "play.bindings",
+        "play.inspect",
+        "plugin.animation.bind",
+        "plugin.animation.inspect",
+        "plugin.apply",
+        "plugin.bake",
+        "plugin.bind",
+        "plugin.budget",
+        "plugin.cook",
+        "plugin.deformation.inspect",
+        "plugin.documents",
+        "plugin.inspect",
+        "plugin.install",
+        "plugin.package.create",
+        "plugin.package.inspect",
+        "plugin.package.install",
+        "plugin.package.list",
+        "plugin.package.publish",
+        "plugin.package.remove",
+        "plugin.package.rollback",
+        "plugin.package.search",
+        "plugin.package.test",
+        "plugin.package.update",
+        "plugin.preflight",
+        "plugin.remove",
+        "plugin.run",
+        "plugin.subjects",
+        "plugin.swap",
+        "plugin.tools",
+        "prefab.define",
+        "prefab.instantiate",
+        "prefab.list",
+        "profile.compare",
+        "profile.measure",
+        "project.create",
+        "project.files",
+        "project.inspect",
+        "project.validate",
+        "publish.plan",
+        "reflection.inspect",
+        "registry.add",
+        "registry.list",
+        "registry.remove",
+        "render.capture",
+        "render.close",
+        "render.export",
+        "render.sweep",
+        "revision.diff",
+        "revision.list",
+        "revision.revert",
+        "route.list",
+        "route.play",
+        "rule.explain",
+        "run.cancel",
+        "run.events",
+        "run.forget",
+        "run.fork",
+        "run.input",
+        "run.inspect",
+        "run.intervene",
+        "run.interventions",
+        "run.measure",
+        "run.profile",
+        "run.query",
+        "run.recording",
+        "run.reload",
+        "run.restore",
+        "run.seek",
+        "run.snapshot",
+        "run.snapshots",
+        "run.start",
+        "run.step",
+        "run.stop",
+        "run.subscribe",
+        "run.until",
+        "run.wait",
+        "runtime.apply",
+        "runtime.attach",
+        "runtime.audio",
+        "runtime.audioCapture",
+        "runtime.audition",
+        "runtime.capture",
+        "runtime.close",
+        "runtime.detach",
+        "runtime.feel",
+        "runtime.input",
+        "runtime.list",
+        "runtime.open",
+        "runtime.poll",
+        "runtime.preflight",
+        "runtime.query",
+        "runtime.subscribe",
+        "runtime.trace",
+        "runtime.ui",
+        "runtime.window",
+        "scene.generate",
+        "scene.patch",
+        "scene.plan",
+        "scene.query",
+        "schema.describe",
+        "schema.list",
+        "script.read",
+        "script.run",
+        "script.submit",
+        "sdk.invoke",
+        "sdk.libraries",
+        "sdk.types",
+        "search",
+        "sequence.create",
+        "sequence.patch",
+        "sequence.read",
+        "sequence.sample",
+        "sequence.validate",
+        "session.attach",
+        "session.close",
+        "session.list",
+        "session.open",
+        "sky.inspect",
+        "state.diff",
+        "terrain.brush",
+        "terrain.configure",
+        "terrain.path",
+        "terrain.sample",
+        "toolset.list",
+        "toolset.load",
+        "toolset.refresh",
+        "toolset.schemas",
+        "toolset.unload",
+        "trace.explain",
+        "tx.commit",
+        "tx.stage",
+        "ui.bindings",
+        "ui.read",
+        "ui.reload",
+        "ui.schema",
+        "ui.set",
+        "ui.test",
+        "ui.transform",
+        "view.arm",
+        "view.buffer",
+        "view.capture",
+        "view.compare",
+        "view.diagnose",
+        "view.records",
+        "view.sheet",
+        "view.visibility",
+        "water.clear",
+        "water.configure",
+        "water.inspect",
+        "water.query",
+        "water.sample",
+        "workspace.import",
+        "workspace.status",
+        "workspace.sync"
+      ],
       "domain": null,
-      "boundary": "dispatcher"
+      "boundary": "dispatcher",
+      "shape": "dispatcher",
+      "invalidRoute": "dispatcher"
     },
     "mcp:artifact_list": {
       "class": "read",
       "kind": "operation",
       "operation": "artifact.list",
+      "operations": [
+        "artifact.list"
+      ],
       "domain": "artifact",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:artifact_read": {
       "class": "read",
       "kind": "operation",
       "operation": "artifact.read",
+      "operations": [
+        "artifact.read"
+      ],
       "domain": "artifact",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:asset_import": {
       "class": "write",
       "kind": "operation",
       "operation": "asset.import",
+      "operations": [
+        "asset.import"
+      ],
       "domain": "asset",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:asset_inspect": {
       "class": "read",
       "kind": "operation",
       "operation": "asset.inspect",
+      "operations": [
+        "asset.inspect"
+      ],
       "domain": "asset",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:asset_list": {
       "class": "read",
       "kind": "operation",
       "operation": "asset.list",
+      "operations": [
+        "asset.list"
+      ],
       "domain": "asset",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:audio_inspect": {
       "class": "read",
       "kind": "operation",
       "operation": "audio.inspect",
+      "operations": [
+        "audio.inspect"
+      ],
       "domain": "audio",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:audio_remove": {
       "class": "delete",
       "kind": "operation",
       "operation": "audio.remove",
+      "operations": [
+        "audio.remove"
+      ],
       "domain": "audio",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:audio_render": {
       "class": "write",
       "kind": "operation",
       "operation": "audio.render",
+      "operations": [
+        "audio.render"
+      ],
       "domain": "audio",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:audio_set": {
       "class": "write",
       "kind": "operation",
       "operation": "audio.set",
+      "operations": [
+        "audio.set"
+      ],
       "domain": "audio",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:battle_contributions": {
       "class": "read",
       "kind": "operation",
       "operation": "battle.contributions",
+      "operations": [
+        "battle.contributions"
+      ],
       "domain": "battle",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:battle_decisions": {
       "class": "read",
       "kind": "operation",
       "operation": "battle.decisions",
+      "operations": [
+        "battle.decisions"
+      ],
       "domain": "battle",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:battle_formation": {
       "class": "read",
       "kind": "operation",
       "operation": "battle.formation",
+      "operations": [
+        "battle.formation"
+      ],
       "domain": "battle",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:battle_orders": {
       "class": "read",
       "kind": "operation",
       "operation": "battle.orders",
+      "operations": [
+        "battle.orders"
+      ],
       "domain": "battle",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:battle_roster": {
       "class": "read",
       "kind": "operation",
       "operation": "battle.roster",
+      "operations": [
+        "battle.roster"
+      ],
       "domain": "battle",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:battle_timeline": {
       "class": "read",
       "kind": "operation",
       "operation": "battle.timeline",
+      "operations": [
+        "battle.timeline"
+      ],
       "domain": "battle",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:battle_tune": {
       "class": "write",
       "kind": "operation",
       "operation": "battle.tune",
+      "operations": [
+        "battle.tune"
+      ],
       "domain": "battle",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:battle_visibility": {
       "class": "write",
       "kind": "operation",
       "operation": "battle.visibility",
+      "operations": [
+        "battle.visibility"
+      ],
       "domain": "battle",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:branch_fork": {
       "class": "write",
       "kind": "operation",
       "operation": "branch.fork",
+      "operations": [
+        "branch.fork"
+      ],
       "domain": "branch",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:branch_list": {
       "class": "read",
       "kind": "operation",
       "operation": "branch.list",
+      "operations": [
+        "branch.list"
+      ],
       "domain": "branch",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:branch_merge": {
       "class": "write",
       "kind": "operation",
       "operation": "branch.merge",
+      "operations": [
+        "branch.merge"
+      ],
       "domain": "branch",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:build_create": {
       "class": "write",
       "kind": "operation",
       "operation": "build.create",
+      "operations": [
+        "build.create"
+      ],
       "domain": "build",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:build_list": {
       "class": "read",
       "kind": "operation",
       "operation": "build.list",
+      "operations": [
+        "build.list"
+      ],
       "domain": "build",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:build_plan": {
       "class": "read",
       "kind": "operation",
       "operation": "build.plan",
+      "operations": [
+        "build.plan"
+      ],
       "domain": "build",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:build_verify": {
       "class": "read",
       "kind": "operation",
       "operation": "build.verify",
+      "operations": [
+        "build.verify"
+      ],
       "domain": "build",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:capabilities": {
       "class": "read",
       "kind": "operation",
       "operation": "capabilities",
+      "operations": [
+        "capabilities"
+      ],
       "domain": "capabilities",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:dependencies_compare": {
       "class": "read",
       "kind": "operation",
       "operation": "dependencies.compare",
+      "operations": [
+        "dependencies.compare"
+      ],
       "domain": "dependencies",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:dependencies_edges": {
       "class": "read",
       "kind": "operation",
       "operation": "dependencies.edges",
+      "operations": [
+        "dependencies.edges"
+      ],
       "domain": "dependencies",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:dependencies_impact": {
       "class": "read",
       "kind": "operation",
       "operation": "dependencies.impact",
+      "operations": [
+        "dependencies.impact"
+      ],
       "domain": "dependencies",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:dependencies_list": {
       "class": "read",
       "kind": "operation",
       "operation": "dependencies.list",
+      "operations": [
+        "dependencies.list"
+      ],
       "domain": "dependencies",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:dependencies_walk": {
       "class": "read",
       "kind": "operation",
       "operation": "dependencies.walk",
+      "operations": [
+        "dependencies.walk"
+      ],
       "domain": "dependencies",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:describe": {
       "class": "read",
       "kind": "operation",
       "operation": "describe",
+      "operations": [
+        "describe"
+      ],
       "domain": "describe",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "dispatcher-only"
     },
     "mcp:events_read": {
       "class": "read",
       "kind": "operation",
       "operation": "events.read",
+      "operations": [
+        "events.read"
+      ],
       "domain": "events",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:evidence_pin": {
       "class": "write",
       "kind": "operation",
       "operation": "evidence.pin",
+      "operations": [
+        "evidence.pin"
+      ],
       "domain": "evidence",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:export_web": {
       "class": "export",
       "kind": "operation",
       "operation": "export.web",
+      "operations": [
+        "export.web"
+      ],
       "domain": "export",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:fab_acquire": {
       "class": "share",
       "kind": "operation",
       "operation": "fab.acquire",
+      "operations": [
+        "fab.acquire"
+      ],
       "domain": "fab",
       "boundary": "restricted-denied",
+      "shape": "restricted",
+      "invalidRoute": "permission",
       "restricted": "Fab marketplace or provider route"
     },
     "mcp:fab_contents": {
       "class": "read",
       "kind": "operation",
       "operation": "fab.contents",
+      "operations": [
+        "fab.contents"
+      ],
       "domain": "fab",
       "boundary": "restricted-invalid",
+      "shape": "restricted",
+      "invalidRoute": "direct-session",
       "restricted": "Fab marketplace or provider route"
     },
     "mcp:fab_credits": {
       "class": "read",
       "kind": "operation",
       "operation": "fab.credits",
+      "operations": [
+        "fab.credits"
+      ],
       "domain": "fab",
       "boundary": "restricted-invalid",
+      "shape": "restricted",
+      "invalidRoute": "direct-session",
       "restricted": "Fab marketplace or provider route"
     },
     "mcp:fab_files": {
       "class": "read",
       "kind": "operation",
       "operation": "fab.files",
+      "operations": [
+        "fab.files"
+      ],
       "domain": "fab",
       "boundary": "restricted-invalid",
+      "shape": "restricted",
+      "invalidRoute": "direct-session",
       "restricted": "Fab marketplace or provider route"
     },
     "mcp:fab_import": {
       "class": "write",
       "kind": "operation",
       "operation": "fab.import",
+      "operations": [
+        "fab.import"
+      ],
       "domain": "fab",
       "boundary": "restricted-denied",
+      "shape": "restricted",
+      "invalidRoute": "permission",
       "restricted": "Fab marketplace or provider route"
     },
     "mcp:fab_inspect": {
       "class": "read",
       "kind": "operation",
       "operation": "fab.inspect",
+      "operations": [
+        "fab.inspect"
+      ],
       "domain": "fab",
       "boundary": "restricted-invalid",
+      "shape": "restricted",
+      "invalidRoute": "direct-session",
       "restricted": "Fab marketplace or provider route"
     },
     "mcp:fab_policy": {
       "class": "read",
       "kind": "operation",
       "operation": "fab.policy",
+      "operations": [
+        "fab.policy"
+      ],
       "domain": "fab",
       "boundary": "restricted-invalid",
+      "shape": "restricted",
+      "invalidRoute": "direct-session",
       "restricted": "Fab marketplace or provider route"
     },
     "mcp:fab_search": {
       "class": "read",
       "kind": "operation",
       "operation": "fab.search",
+      "operations": [
+        "fab.search"
+      ],
       "domain": "fab",
       "boundary": "restricted-invalid",
+      "shape": "restricted",
+      "invalidRoute": "direct-session",
       "restricted": "Fab marketplace or provider route"
     },
     "mcp:fab_sellers": {
       "class": "read",
       "kind": "operation",
       "operation": "fab.sellers",
+      "operations": [
+        "fab.sellers"
+      ],
       "domain": "fab",
       "boundary": "restricted-invalid",
+      "shape": "restricted",
+      "invalidRoute": "direct-session",
       "restricted": "Fab marketplace or provider route"
     },
     "mcp:fab_sources": {
       "class": "read",
       "kind": "operation",
       "operation": "fab.sources",
+      "operations": [
+        "fab.sources"
+      ],
       "domain": "fab",
       "boundary": "restricted-invalid",
+      "shape": "restricted",
+      "invalidRoute": "direct-session",
       "restricted": "Fab marketplace or provider route"
     },
     "mcp:film_audio": {
       "class": "read",
       "kind": "operation",
       "operation": "film.audio",
+      "operations": [
+        "film.audio"
+      ],
       "domain": "film",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:film_compare": {
       "class": "read",
       "kind": "operation",
       "operation": "film.compare",
+      "operations": [
+        "film.compare"
+      ],
       "domain": "film",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:film_diff": {
       "class": "read",
       "kind": "operation",
       "operation": "film.diff",
+      "operations": [
+        "film.diff"
+      ],
       "domain": "film",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:film_direct": {
       "class": "write",
       "kind": "operation",
       "operation": "film.direct",
+      "operations": [
+        "film.direct"
+      ],
       "domain": "film",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:film_encode": {
       "class": "write",
       "kind": "operation",
       "operation": "film.encode",
+      "operations": [
+        "film.encode"
+      ],
       "domain": "film",
       "boundary": "restricted-denied",
+      "shape": "restricted",
+      "invalidRoute": "permission",
       "restricted": "External encoder route"
     },
     "mcp:film_inspect": {
       "class": "read",
       "kind": "operation",
       "operation": "film.inspect",
+      "operations": [
+        "film.inspect"
+      ],
       "domain": "film",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:film_metrics": {
       "class": "read",
       "kind": "operation",
       "operation": "film.metrics",
+      "operations": [
+        "film.metrics"
+      ],
       "domain": "film",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:film_plan": {
       "class": "write",
       "kind": "operation",
       "operation": "film.plan",
+      "operations": [
+        "film.plan"
+      ],
       "domain": "film",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:film_preflight": {
       "class": "read",
       "kind": "operation",
       "operation": "film.preflight",
+      "operations": [
+        "film.preflight"
+      ],
       "domain": "film",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "film.preflight",
+      "invalidRoute": "direct"
     },
     "mcp:film_preview": {
       "class": "write",
       "kind": "operation",
       "operation": "film.preview",
+      "operations": [
+        "film.preview"
+      ],
       "domain": "film",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:film_render": {
       "class": "write",
       "kind": "operation",
       "operation": "film.render",
+      "operations": [
+        "film.render"
+      ],
       "domain": "film",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:film_replay": {
       "class": "read",
       "kind": "operation",
       "operation": "film.replay",
+      "operations": [
+        "film.replay"
+      ],
       "domain": "film",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:film_resume": {
       "class": "write",
       "kind": "operation",
       "operation": "film.resume",
+      "operations": [
+        "film.resume"
+      ],
       "domain": "film",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:film_schedule": {
       "class": "read",
       "kind": "operation",
       "operation": "film.schedule",
+      "operations": [
+        "film.schedule"
+      ],
       "domain": "film",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:film_verify": {
       "class": "read",
       "kind": "operation",
       "operation": "film.verify",
+      "operations": [
+        "film.verify"
+      ],
       "domain": "film",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:geometry_collision": {
       "class": "read",
       "kind": "operation",
       "operation": "geometry.collision",
+      "operations": [
+        "geometry.collision"
+      ],
       "domain": "geometry",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:geometry_compound": {
       "class": "read",
       "kind": "operation",
       "operation": "geometry.compound",
+      "operations": [
+        "geometry.compound"
+      ],
       "domain": "geometry",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:geometry_convex": {
       "class": "read",
       "kind": "operation",
       "operation": "geometry.convex",
+      "operations": [
+        "geometry.convex"
+      ],
       "domain": "geometry",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:geometry_curve": {
       "class": "read",
       "kind": "operation",
       "operation": "geometry.curve",
+      "operations": [
+        "geometry.curve"
+      ],
       "domain": "geometry",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:geometry_fit": {
       "class": "write",
       "kind": "operation",
       "operation": "geometry.fit",
+      "operations": [
+        "geometry.fit"
+      ],
       "domain": "geometry",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:geometry_generate": {
       "class": "write",
       "kind": "operation",
       "operation": "geometry.generate",
+      "operations": [
+        "geometry.generate"
+      ],
       "domain": "geometry",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:geometry_inspect": {
       "class": "read",
       "kind": "operation",
       "operation": "geometry.inspect",
+      "operations": [
+        "geometry.inspect"
+      ],
       "domain": "geometry",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:geometry_instance": {
       "class": "write",
       "kind": "operation",
       "operation": "geometry.instance",
+      "operations": [
+        "geometry.instance"
+      ],
       "domain": "geometry",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:geometry_layer": {
       "class": "write",
       "kind": "operation",
       "operation": "geometry.layer",
+      "operations": [
+        "geometry.layer"
+      ],
       "domain": "geometry",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:geometry_layers": {
       "class": "read",
       "kind": "operation",
       "operation": "geometry.layers",
+      "operations": [
+        "geometry.layers"
+      ],
       "domain": "geometry",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:geometry_mesh": {
       "class": "read",
       "kind": "operation",
       "operation": "geometry.mesh",
+      "operations": [
+        "geometry.mesh"
+      ],
       "domain": "geometry",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:geometry_polygon": {
       "class": "read",
       "kind": "operation",
       "operation": "geometry.polygon",
+      "operations": [
+        "geometry.polygon"
+      ],
       "domain": "geometry",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:geometry_query": {
       "class": "read",
       "kind": "operation",
       "operation": "geometry.query",
+      "operations": [
+        "geometry.query"
+      ],
       "domain": "geometry",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:geometry_random": {
       "class": "read",
       "kind": "operation",
       "operation": "geometry.random",
+      "operations": [
+        "geometry.random"
+      ],
       "domain": "geometry",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:geometry_remove": {
       "class": "delete",
       "kind": "operation",
       "operation": "geometry.remove",
+      "operations": [
+        "geometry.remove"
+      ],
       "domain": "geometry",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:geometry_residency": {
       "class": "write",
       "kind": "operation",
       "operation": "geometry.residency",
+      "operations": [
+        "geometry.residency"
+      ],
       "domain": "geometry",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:geometry_sample": {
       "class": "read",
       "kind": "operation",
       "operation": "geometry.sample",
+      "operations": [
+        "geometry.sample"
+      ],
       "domain": "geometry",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:geometry_scatter": {
       "class": "read",
       "kind": "operation",
       "operation": "geometry.scatter",
+      "operations": [
+        "geometry.scatter"
+      ],
       "domain": "geometry",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:geometry_sweep": {
       "class": "read",
       "kind": "operation",
       "operation": "geometry.sweep",
+      "operations": [
+        "geometry.sweep"
+      ],
       "domain": "geometry",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:gi_cost": {
       "class": "write",
       "kind": "operation",
       "operation": "gi.cost",
+      "operations": [
+        "gi.cost"
+      ],
       "domain": "gi",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:gi_inspect": {
       "class": "write",
       "kind": "operation",
       "operation": "gi.inspect",
+      "operations": [
+        "gi.inspect"
+      ],
       "domain": "gi",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:gi_measure": {
       "class": "write",
       "kind": "operation",
       "operation": "gi.measure",
+      "operations": [
+        "gi.measure"
+      ],
       "domain": "gi",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:gpu_inspect": {
       "class": "read",
       "kind": "operation",
       "operation": "gpu.inspect",
+      "operations": [
+        "gpu.inspect"
+      ],
       "domain": "gpu",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:gpu_install": {
       "class": "write",
       "kind": "operation",
       "operation": "gpu.install",
+      "operations": [
+        "gpu.install"
+      ],
       "domain": "gpu",
       "boundary": "restricted-denied",
+      "shape": "restricted",
+      "invalidRoute": "permission",
       "restricted": "Runtime provisioning route"
     },
     "mcp:gpu_validate": {
       "class": "read",
       "kind": "operation",
       "operation": "gpu.validate",
+      "operations": [
+        "gpu.validate"
+      ],
       "domain": "gpu",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:grade_inspect": {
       "class": "read",
       "kind": "operation",
       "operation": "grade.inspect",
+      "operations": [
+        "grade.inspect"
+      ],
       "domain": "grade",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:guide": {
       "class": "read",
       "kind": "operation",
       "operation": "guide",
+      "operations": [
+        "guide"
+      ],
       "domain": "guide",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "dispatcher-only"
     },
     "mcp:job_cancel": {
       "class": "write",
       "kind": "operation",
       "operation": "job.cancel",
+      "operations": [
+        "job.cancel"
+      ],
       "domain": "job",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:job_list": {
       "class": "read",
       "kind": "operation",
       "operation": "job.list",
+      "operations": [
+        "job.list"
+      ],
       "domain": "job",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:job_status": {
       "class": "read",
       "kind": "operation",
       "operation": "job.status",
+      "operations": [
+        "job.status"
+      ],
       "domain": "job",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:job_wait": {
       "class": "read",
       "kind": "operation",
       "operation": "job.wait",
+      "operations": [
+        "job.wait"
+      ],
       "domain": "job",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:journey_inspect": {
       "class": "read",
       "kind": "operation",
       "operation": "journey.inspect",
+      "operations": [
+        "journey.inspect"
+      ],
       "domain": "journey",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:kit_apply": {
       "class": "write",
       "kind": "operation",
       "operation": "kit.apply",
+      "operations": [
+        "kit.apply"
+      ],
       "domain": "kit",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:kit_bundle": {
       "class": "read",
       "kind": "operation",
       "operation": "kit.bundle",
+      "operations": [
+        "kit.bundle"
+      ],
       "domain": "kit",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:kit_describe": {
       "class": "read",
       "kind": "operation",
       "operation": "kit.describe",
+      "operations": [
+        "kit.describe"
+      ],
       "domain": "kit",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:kit_generate": {
       "class": "read",
       "kind": "operation",
       "operation": "kit.generate",
+      "operations": [
+        "kit.generate"
+      ],
       "domain": "kit",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:kit_list": {
       "class": "read",
       "kind": "operation",
       "operation": "kit.list",
+      "operations": [
+        "kit.list"
+      ],
       "domain": "kit",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:kit_remove": {
       "class": "delete",
       "kind": "operation",
       "operation": "kit.remove",
+      "operations": [
+        "kit.remove"
+      ],
       "domain": "kit",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:level_clear": {
       "class": "delete",
       "kind": "operation",
       "operation": "level.clear",
+      "operations": [
+        "level.clear"
+      ],
       "domain": "level",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:level_configure": {
       "class": "write",
       "kind": "operation",
       "operation": "level.configure",
+      "operations": [
+        "level.configure"
+      ],
       "domain": "level",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:level_inspect": {
       "class": "read",
       "kind": "operation",
       "operation": "level.inspect",
+      "operations": [
+        "level.inspect"
+      ],
       "domain": "level",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:level_members": {
       "class": "read",
       "kind": "operation",
       "operation": "level.members",
+      "operations": [
+        "level.members"
+      ],
       "domain": "level",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:level_remove": {
       "class": "delete",
       "kind": "operation",
       "operation": "level.remove",
+      "operations": [
+        "level.remove"
+      ],
       "domain": "level",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:level_set": {
       "class": "write",
       "kind": "operation",
       "operation": "level.set",
+      "operations": [
+        "level.set"
+      ],
       "domain": "level",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:library_add": {
       "class": "write",
       "kind": "operation",
       "operation": "library.add",
+      "operations": [
+        "library.add"
+      ],
       "domain": "library",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:library_inspect": {
       "class": "read",
       "kind": "operation",
       "operation": "library.inspect",
+      "operations": [
+        "library.inspect"
+      ],
       "domain": "library",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:library_search": {
       "class": "read",
       "kind": "operation",
       "operation": "library.search",
+      "operations": [
+        "library.search"
+      ],
       "domain": "library",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:library_source": {
       "class": "write",
       "kind": "operation",
       "operation": "library.source",
+      "operations": [
+        "library.source"
+      ],
       "domain": "library",
       "boundary": "restricted-denied",
+      "shape": "restricted",
+      "invalidRoute": "permission",
       "restricted": "External library source route"
     },
     "mcp:library_use": {
       "class": "write",
       "kind": "operation",
       "operation": "library.use",
+      "operations": [
+        "library.use"
+      ],
       "domain": "library",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:material_measure": {
       "class": "read",
       "kind": "operation",
       "operation": "material.measure",
+      "operations": [
+        "material.measure"
+      ],
       "domain": "material",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:models_assemble": {
       "class": "write",
       "kind": "operation",
       "operation": "models.assemble",
+      "operations": [
+        "models.assemble"
+      ],
       "domain": "models",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:models_cast": {
       "class": "read",
       "kind": "operation",
       "operation": "models.cast",
+      "operations": [
+        "models.cast"
+      ],
       "domain": "models",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:models_character": {
       "class": "read",
       "kind": "operation",
       "operation": "models.character",
+      "operations": [
+        "models.character"
+      ],
       "domain": "models",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:models_compatibility": {
       "class": "read",
       "kind": "operation",
       "operation": "models.compatibility",
+      "operations": [
+        "models.compatibility"
+      ],
       "domain": "models",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:models_inspect": {
       "class": "read",
       "kind": "operation",
       "operation": "models.inspect",
+      "operations": [
+        "models.inspect"
+      ],
       "domain": "models",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:models_match": {
       "class": "read",
       "kind": "operation",
       "operation": "models.match",
+      "operations": [
+        "models.match"
+      ],
       "domain": "models",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:models_mesh": {
       "class": "read",
       "kind": "operation",
       "operation": "models.mesh",
+      "operations": [
+        "models.mesh"
+      ],
       "domain": "models",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:models_pose": {
       "class": "read",
       "kind": "operation",
       "operation": "models.pose",
+      "operations": [
+        "models.pose"
+      ],
       "domain": "models",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:models_preflight": {
       "class": "read",
       "kind": "operation",
       "operation": "models.preflight",
+      "operations": [
+        "models.preflight"
+      ],
       "domain": "models",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:models_prepare": {
       "class": "write",
       "kind": "operation",
       "operation": "models.prepare",
+      "operations": [
+        "models.prepare"
+      ],
       "domain": "models",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:models_refinement": {
       "class": "write",
       "kind": "operation",
       "operation": "models.refinement",
+      "operations": [
+        "models.refinement"
+      ],
       "domain": "models",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:models_replace": {
       "class": "write",
       "kind": "operation",
       "operation": "models.replace",
+      "operations": [
+        "models.replace"
+      ],
       "domain": "models",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:models_swap": {
       "class": "write",
       "kind": "operation",
       "operation": "models.swap",
+      "operations": [
+        "models.swap"
+      ],
       "domain": "models",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:native_bake": {
       "class": "write",
       "kind": "operation",
       "operation": "native.bake",
+      "operations": [
+        "native.bake"
+      ],
       "domain": "native",
       "boundary": "restricted-denied",
+      "shape": "restricted",
+      "invalidRoute": "permission",
       "restricted": "Native command or native runtime route"
     },
     "mcp:native_inspect": {
       "class": "read",
       "kind": "operation",
       "operation": "native.inspect",
+      "operations": [
+        "native.inspect"
+      ],
       "domain": "native",
       "boundary": "restricted-invalid",
+      "shape": "restricted",
+      "invalidRoute": "direct-session",
       "restricted": "Native command or native runtime route"
     },
     "mcp:native_install": {
       "class": "write",
       "kind": "operation",
       "operation": "native.install",
+      "operations": [
+        "native.install"
+      ],
       "domain": "native",
       "boundary": "restricted-denied",
+      "shape": "restricted",
+      "invalidRoute": "permission",
       "restricted": "Native command or native runtime route"
     },
     "mcp:native_remove": {
       "class": "delete",
       "kind": "operation",
       "operation": "native.remove",
+      "operations": [
+        "native.remove"
+      ],
       "domain": "native",
       "boundary": "restricted-denied",
+      "shape": "restricted",
+      "invalidRoute": "permission",
       "restricted": "Native command or native runtime route"
     },
     "mcp:native_run": {
       "class": "admin",
       "kind": "operation",
       "operation": "native.run",
+      "operations": [
+        "native.run"
+      ],
       "domain": "native",
       "boundary": "restricted-denied",
+      "shape": "restricted",
+      "invalidRoute": "permission",
       "restricted": "Native command or native runtime route"
     },
     "mcp:native_verify": {
       "class": "write",
       "kind": "operation",
       "operation": "native.verify",
+      "operations": [
+        "native.verify"
+      ],
       "domain": "native",
       "boundary": "restricted-denied",
+      "shape": "restricted",
+      "invalidRoute": "permission",
       "restricted": "Native command or native runtime route"
     },
     "mcp:navigation_check": {
       "class": "read",
       "kind": "operation",
       "operation": "navigation.check",
+      "operations": [
+        "navigation.check"
+      ],
       "domain": "navigation",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:navigation_clear": {
       "class": "delete",
       "kind": "operation",
       "operation": "navigation.clear",
+      "operations": [
+        "navigation.clear"
+      ],
       "domain": "navigation",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:navigation_configure": {
       "class": "write",
       "kind": "operation",
       "operation": "navigation.configure",
+      "operations": [
+        "navigation.configure"
+      ],
       "domain": "navigation",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:navigation_inspect": {
       "class": "read",
       "kind": "operation",
       "operation": "navigation.inspect",
+      "operations": [
+        "navigation.inspect"
+      ],
       "domain": "navigation",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:navigation_path": {
       "class": "read",
       "kind": "operation",
       "operation": "navigation.path",
+      "operations": [
+        "navigation.path"
+      ],
       "domain": "navigation",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:navigation_prove": {
       "class": "read",
       "kind": "operation",
       "operation": "navigation.prove",
+      "operations": [
+        "navigation.prove"
+      ],
       "domain": "navigation",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:navigation_query": {
       "class": "read",
       "kind": "operation",
       "operation": "navigation.query",
+      "operations": [
+        "navigation.query"
+      ],
       "domain": "navigation",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:navigation_route": {
       "class": "read",
       "kind": "operation",
       "operation": "navigation.route",
+      "operations": [
+        "navigation.route"
+      ],
       "domain": "navigation",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:network_actors": {
       "class": "read",
       "kind": "operation",
       "operation": "network.actors",
+      "operations": [
+        "network.actors"
+      ],
       "domain": "network",
       "boundary": "restricted-invalid",
+      "shape": "restricted",
+      "invalidRoute": "direct-session",
       "restricted": "Network service route"
     },
     "mcp:network_advance": {
       "class": "write",
       "kind": "operation",
       "operation": "network.advance",
+      "operations": [
+        "network.advance"
+      ],
       "domain": "network",
       "boundary": "restricted-denied",
+      "shape": "restricted",
+      "invalidRoute": "permission",
       "restricted": "Network service route"
     },
     "mcp:network_cancel": {
       "class": "write",
       "kind": "operation",
       "operation": "network.cancel",
+      "operations": [
+        "network.cancel"
+      ],
       "domain": "network",
       "boundary": "restricted-denied",
+      "shape": "restricted",
+      "invalidRoute": "permission",
       "restricted": "Network service route"
     },
     "mcp:network_close": {
       "class": "delete",
       "kind": "operation",
       "operation": "network.close",
+      "operations": [
+        "network.close"
+      ],
       "domain": "network",
       "boundary": "restricted-denied",
+      "shape": "restricted",
+      "invalidRoute": "permission",
       "restricted": "Network service route"
     },
     "mcp:network_compare": {
       "class": "read",
       "kind": "operation",
       "operation": "network.compare",
+      "operations": [
+        "network.compare"
+      ],
       "domain": "network",
       "boundary": "restricted-invalid",
+      "shape": "restricted",
+      "invalidRoute": "direct-session",
       "restricted": "Network service route"
     },
     "mcp:network_disconnect": {
       "class": "write",
       "kind": "operation",
       "operation": "network.disconnect",
+      "operations": [
+        "network.disconnect"
+      ],
       "domain": "network",
       "boundary": "restricted-denied",
+      "shape": "restricted",
+      "invalidRoute": "permission",
       "restricted": "Network service route"
     },
     "mcp:network_enqueue": {
       "class": "write",
       "kind": "operation",
       "operation": "network.enqueue",
+      "operations": [
+        "network.enqueue"
+      ],
       "domain": "network",
       "boundary": "restricted-denied",
+      "shape": "restricted",
+      "invalidRoute": "permission",
       "restricted": "Network service route"
     },
     "mcp:network_export": {
       "class": "export",
       "kind": "operation",
       "operation": "network.export",
+      "operations": [
+        "network.export"
+      ],
       "domain": "network",
       "boundary": "restricted-denied",
+      "shape": "restricted",
+      "invalidRoute": "permission",
       "restricted": "Network service route"
     },
     "mcp:network_flush": {
       "class": "write",
       "kind": "operation",
       "operation": "network.flush",
+      "operations": [
+        "network.flush"
+      ],
       "domain": "network",
       "boundary": "restricted-denied",
+      "shape": "restricted",
+      "invalidRoute": "permission",
       "restricted": "Network service route"
     },
     "mcp:network_history": {
       "class": "read",
       "kind": "operation",
       "operation": "network.history",
+      "operations": [
+        "network.history"
+      ],
       "domain": "network",
       "boundary": "restricted-invalid",
+      "shape": "restricted",
+      "invalidRoute": "direct-session",
       "restricted": "Network service route"
     },
     "mcp:network_inject": {
       "class": "write",
       "kind": "operation",
       "operation": "network.inject",
+      "operations": [
+        "network.inject"
+      ],
       "domain": "network",
       "boundary": "restricted-denied",
+      "shape": "restricted",
+      "invalidRoute": "permission",
       "restricted": "Network service route"
     },
     "mcp:network_input": {
       "class": "write",
       "kind": "operation",
       "operation": "network.input",
+      "operations": [
+        "network.input"
+      ],
       "domain": "network",
       "boundary": "restricted-denied",
+      "shape": "restricted",
+      "invalidRoute": "permission",
       "restricted": "Network service route"
     },
     "mcp:network_inspect": {
       "class": "read",
       "kind": "operation",
       "operation": "network.inspect",
+      "operations": [
+        "network.inspect"
+      ],
       "domain": "network",
       "boundary": "restricted-invalid",
+      "shape": "restricted",
+      "invalidRoute": "direct-session",
       "restricted": "Network service route"
     },
     "mcp:network_join": {
       "class": "write",
       "kind": "operation",
       "operation": "network.join",
+      "operations": [
+        "network.join"
+      ],
       "domain": "network",
       "boundary": "restricted-denied",
+      "shape": "restricted",
+      "invalidRoute": "permission",
       "restricted": "Network service route"
     },
     "mcp:network_link": {
       "class": "write",
       "kind": "operation",
       "operation": "network.link",
+      "operations": [
+        "network.link"
+      ],
       "domain": "network",
       "boundary": "restricted-denied",
+      "shape": "restricted",
+      "invalidRoute": "permission",
       "restricted": "Network service route"
     },
     "mcp:network_listen": {
       "class": "share",
       "kind": "operation",
       "operation": "network.listen",
+      "operations": [
+        "network.listen"
+      ],
       "domain": "network",
       "boundary": "restricted-denied",
+      "shape": "restricted",
+      "invalidRoute": "permission",
       "restricted": "Network service route"
     },
     "mcp:network_open": {
       "class": "write",
       "kind": "operation",
       "operation": "network.open",
+      "operations": [
+        "network.open"
+      ],
       "domain": "network",
       "boundary": "restricted-denied",
+      "shape": "restricted",
+      "invalidRoute": "permission",
       "restricted": "Network service route"
     },
     "mcp:network_pause": {
       "class": "write",
       "kind": "operation",
       "operation": "network.pause",
+      "operations": [
+        "network.pause"
+      ],
       "domain": "network",
       "boundary": "restricted-denied",
+      "shape": "restricted",
+      "invalidRoute": "permission",
       "restricted": "Network service route"
     },
     "mcp:network_play": {
       "class": "write",
       "kind": "operation",
       "operation": "network.play",
+      "operations": [
+        "network.play"
+      ],
       "domain": "network",
       "boundary": "restricted-denied",
+      "shape": "restricted",
+      "invalidRoute": "permission",
       "restricted": "Network service route"
     },
     "mcp:network_query": {
       "class": "read",
       "kind": "operation",
       "operation": "network.query",
+      "operations": [
+        "network.query"
+      ],
       "domain": "network",
       "boundary": "restricted-invalid",
+      "shape": "restricted",
+      "invalidRoute": "direct-session",
       "restricted": "Network service route"
     },
     "mcp:network_reconnect": {
       "class": "write",
       "kind": "operation",
       "operation": "network.reconnect",
+      "operations": [
+        "network.reconnect"
+      ],
       "domain": "network",
       "boundary": "restricted-denied",
+      "shape": "restricted",
+      "invalidRoute": "permission",
       "restricted": "Network service route"
     },
     "mcp:network_recording": {
       "class": "read",
       "kind": "operation",
       "operation": "network.recording",
+      "operations": [
+        "network.recording"
+      ],
       "domain": "network",
       "boundary": "restricted-invalid",
+      "shape": "restricted",
+      "invalidRoute": "direct-session",
       "restricted": "Network service route"
     },
     "mcp:network_services": {
       "class": "read",
       "kind": "operation",
       "operation": "network.services",
+      "operations": [
+        "network.services"
+      ],
       "domain": "network",
       "boundary": "restricted-invalid",
+      "shape": "restricted",
+      "invalidRoute": "direct-session",
       "restricted": "Network service route"
     },
     "mcp:network_verify": {
       "class": "read",
       "kind": "operation",
       "operation": "network.verify",
+      "operations": [
+        "network.verify"
+      ],
       "domain": "network",
       "boundary": "restricted-invalid",
+      "shape": "restricted",
+      "invalidRoute": "direct-session",
       "restricted": "Network service route"
     },
     "mcp:particles_inspect": {
       "class": "read",
       "kind": "operation",
       "operation": "particles.inspect",
+      "operations": [
+        "particles.inspect"
+      ],
       "domain": "particles",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:physics_query": {
       "class": "read",
       "kind": "operation",
       "operation": "physics.query",
+      "operations": [
+        "physics.query"
+      ],
       "domain": "physics",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:play_actors": {
       "class": "read",
       "kind": "operation",
       "operation": "play.actors",
+      "operations": [
+        "play.actors"
+      ],
       "domain": "play",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:play_bindings": {
       "class": "read",
       "kind": "operation",
       "operation": "play.bindings",
+      "operations": [
+        "play.bindings"
+      ],
       "domain": "play",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:play_inspect": {
       "class": "read",
       "kind": "operation",
       "operation": "play.inspect",
+      "operations": [
+        "play.inspect"
+      ],
       "domain": "play",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:plugin_animation_bind": {
       "class": "write",
       "kind": "operation",
       "operation": "plugin.animation.bind",
+      "operations": [
+        "plugin.animation.bind"
+      ],
       "domain": "plugin",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:plugin_animation_inspect": {
       "class": "read",
       "kind": "operation",
       "operation": "plugin.animation.inspect",
+      "operations": [
+        "plugin.animation.inspect"
+      ],
       "domain": "plugin",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:plugin_apply": {
       "class": "write",
       "kind": "operation",
       "operation": "plugin.apply",
+      "operations": [
+        "plugin.apply"
+      ],
       "domain": "plugin",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:plugin_bake": {
       "class": "write",
       "kind": "operation",
       "operation": "plugin.bake",
+      "operations": [
+        "plugin.bake"
+      ],
       "domain": "plugin",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:plugin_bind": {
       "class": "write",
       "kind": "operation",
       "operation": "plugin.bind",
+      "operations": [
+        "plugin.bind"
+      ],
       "domain": "plugin",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:plugin_budget": {
       "class": "write",
       "kind": "operation",
       "operation": "plugin.budget",
+      "operations": [
+        "plugin.budget"
+      ],
       "domain": "plugin",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:plugin_cook": {
       "class": "write",
       "kind": "operation",
       "operation": "plugin.cook",
+      "operations": [
+        "plugin.cook"
+      ],
       "domain": "plugin",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:plugin_deformation_inspect": {
       "class": "read",
       "kind": "operation",
       "operation": "plugin.deformation.inspect",
+      "operations": [
+        "plugin.deformation.inspect"
+      ],
       "domain": "plugin",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:plugin_documents": {
       "class": "read",
       "kind": "operation",
       "operation": "plugin.documents",
+      "operations": [
+        "plugin.documents"
+      ],
       "domain": "plugin",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:plugin_inspect": {
       "class": "read",
       "kind": "operation",
       "operation": "plugin.inspect",
+      "operations": [
+        "plugin.inspect"
+      ],
       "domain": "plugin",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:plugin_install": {
       "class": "write",
       "kind": "operation",
       "operation": "plugin.install",
+      "operations": [
+        "plugin.install"
+      ],
       "domain": "plugin",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:plugin_package_create": {
       "class": "write",
       "kind": "operation",
       "operation": "plugin.package.create",
+      "operations": [
+        "plugin.package.create"
+      ],
       "domain": "plugin",
       "boundary": "restricted-denied",
+      "shape": "restricted",
+      "invalidRoute": "permission",
       "restricted": "Publish or package distribution route"
     },
     "mcp:plugin_package_inspect": {
       "class": "read",
       "kind": "operation",
       "operation": "plugin.package.inspect",
+      "operations": [
+        "plugin.package.inspect"
+      ],
       "domain": "plugin",
       "boundary": "restricted-invalid",
+      "shape": "restricted",
+      "invalidRoute": "direct-session",
       "restricted": "Publish or package distribution route"
     },
     "mcp:plugin_package_install": {
       "class": "write",
       "kind": "operation",
       "operation": "plugin.package.install",
+      "operations": [
+        "plugin.package.install"
+      ],
       "domain": "plugin",
       "boundary": "restricted-denied",
+      "shape": "restricted",
+      "invalidRoute": "permission",
       "restricted": "Publish or package distribution route"
     },
     "mcp:plugin_package_list": {
       "class": "read",
       "kind": "operation",
       "operation": "plugin.package.list",
+      "operations": [
+        "plugin.package.list"
+      ],
       "domain": "plugin",
       "boundary": "restricted-invalid",
+      "shape": "restricted",
+      "invalidRoute": "direct-session",
       "restricted": "Publish or package distribution route"
     },
     "mcp:plugin_package_publish": {
       "class": "share",
       "kind": "operation",
       "operation": "plugin.package.publish",
+      "operations": [
+        "plugin.package.publish"
+      ],
       "domain": "plugin",
       "boundary": "restricted-denied",
+      "shape": "restricted",
+      "invalidRoute": "permission",
       "restricted": "Publish or package distribution route"
     },
     "mcp:plugin_package_remove": {
       "class": "delete",
       "kind": "operation",
       "operation": "plugin.package.remove",
+      "operations": [
+        "plugin.package.remove"
+      ],
       "domain": "plugin",
       "boundary": "restricted-denied",
+      "shape": "restricted",
+      "invalidRoute": "permission",
       "restricted": "Publish or package distribution route"
     },
     "mcp:plugin_package_rollback": {
       "class": "delete",
       "kind": "operation",
       "operation": "plugin.package.rollback",
+      "operations": [
+        "plugin.package.rollback"
+      ],
       "domain": "plugin",
       "boundary": "restricted-denied",
+      "shape": "restricted",
+      "invalidRoute": "permission",
       "restricted": "Publish or package distribution route"
     },
     "mcp:plugin_package_search": {
       "class": "read",
       "kind": "operation",
       "operation": "plugin.package.search",
+      "operations": [
+        "plugin.package.search"
+      ],
       "domain": "plugin",
       "boundary": "restricted-invalid",
+      "shape": "restricted",
+      "invalidRoute": "direct-session",
       "restricted": "Publish or package distribution route"
     },
     "mcp:plugin_package_test": {
       "class": "read",
       "kind": "operation",
       "operation": "plugin.package.test",
+      "operations": [
+        "plugin.package.test"
+      ],
       "domain": "plugin",
       "boundary": "restricted-invalid",
+      "shape": "restricted",
+      "invalidRoute": "direct-session",
       "restricted": "Publish or package distribution route"
     },
     "mcp:plugin_package_update": {
       "class": "write",
       "kind": "operation",
       "operation": "plugin.package.update",
+      "operations": [
+        "plugin.package.update"
+      ],
       "domain": "plugin",
       "boundary": "restricted-denied",
+      "shape": "restricted",
+      "invalidRoute": "permission",
       "restricted": "Publish or package distribution route"
     },
     "mcp:plugin_preflight": {
       "class": "read",
       "kind": "operation",
       "operation": "plugin.preflight",
+      "operations": [
+        "plugin.preflight"
+      ],
       "domain": "plugin",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:plugin_remove": {
       "class": "delete",
       "kind": "operation",
       "operation": "plugin.remove",
+      "operations": [
+        "plugin.remove"
+      ],
       "domain": "plugin",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:plugin_run": {
       "class": "read",
       "kind": "operation",
       "operation": "plugin.run",
+      "operations": [
+        "plugin.run"
+      ],
       "domain": "plugin",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:plugin_subjects": {
       "class": "read",
       "kind": "operation",
       "operation": "plugin.subjects",
+      "operations": [
+        "plugin.subjects"
+      ],
       "domain": "plugin",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:plugin_swap": {
       "class": "write",
       "kind": "operation",
       "operation": "plugin.swap",
+      "operations": [
+        "plugin.swap"
+      ],
       "domain": "plugin",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:plugin_tools": {
       "class": "read",
       "kind": "operation",
       "operation": "plugin.tools",
+      "operations": [
+        "plugin.tools"
+      ],
       "domain": "plugin",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:prefab_define": {
       "class": "write",
       "kind": "operation",
       "operation": "prefab.define",
+      "operations": [
+        "prefab.define"
+      ],
       "domain": "prefab",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:prefab_instantiate": {
       "class": "write",
       "kind": "operation",
       "operation": "prefab.instantiate",
+      "operations": [
+        "prefab.instantiate"
+      ],
       "domain": "prefab",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:prefab_list": {
       "class": "read",
       "kind": "operation",
       "operation": "prefab.list",
+      "operations": [
+        "prefab.list"
+      ],
       "domain": "prefab",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:profile_compare": {
       "class": "read",
       "kind": "operation",
       "operation": "profile.compare",
+      "operations": [
+        "profile.compare"
+      ],
       "domain": "profile",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:profile_measure": {
       "class": "write",
       "kind": "operation",
       "operation": "profile.measure",
+      "operations": [
+        "profile.measure"
+      ],
       "domain": "profile",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:project_create": {
       "class": "write",
       "kind": "operation",
       "operation": "project.create",
+      "operations": [
+        "project.create"
+      ],
       "domain": "project",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:project_files": {
       "class": "read",
       "kind": "operation",
       "operation": "project.files",
+      "operations": [
+        "project.files"
+      ],
       "domain": "project",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:project_inspect": {
       "class": "read",
       "kind": "operation",
       "operation": "project.inspect",
+      "operations": [
+        "project.inspect"
+      ],
       "domain": "project",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:project_validate": {
       "class": "read",
       "kind": "operation",
       "operation": "project.validate",
+      "operations": [
+        "project.validate"
+      ],
       "domain": "project",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "project.validate",
+      "invalidRoute": "direct"
     },
     "mcp:publish_plan": {
       "class": "send",
       "kind": "operation",
       "operation": "publish.plan",
+      "operations": [
+        "publish.plan"
+      ],
       "domain": "publish",
       "boundary": "restricted-denied",
+      "shape": "restricted",
+      "invalidRoute": "permission",
       "restricted": "Publish or package distribution route"
     },
     "mcp:reflection_inspect": {
       "class": "read",
       "kind": "operation",
       "operation": "reflection.inspect",
+      "operations": [
+        "reflection.inspect"
+      ],
       "domain": "reflection",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:registry_add": {
       "class": "write",
       "kind": "operation",
       "operation": "registry.add",
+      "operations": [
+        "registry.add"
+      ],
       "domain": "registry",
       "boundary": "restricted-denied",
+      "shape": "restricted",
+      "invalidRoute": "permission",
       "restricted": "External registry route"
     },
     "mcp:registry_list": {
       "class": "read",
       "kind": "operation",
       "operation": "registry.list",
+      "operations": [
+        "registry.list"
+      ],
       "domain": "registry",
       "boundary": "restricted-invalid",
+      "shape": "restricted",
+      "invalidRoute": "direct-session",
       "restricted": "External registry route"
     },
     "mcp:registry_remove": {
       "class": "delete",
       "kind": "operation",
       "operation": "registry.remove",
+      "operations": [
+        "registry.remove"
+      ],
       "domain": "registry",
       "boundary": "restricted-denied",
+      "shape": "restricted",
+      "invalidRoute": "permission",
       "restricted": "External registry route"
     },
     "mcp:render_capture": {
       "class": "export",
       "kind": "operation",
       "operation": "render.capture",
+      "operations": [
+        "render.capture"
+      ],
       "domain": "render",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:render_close": {
       "class": "delete",
       "kind": "operation",
       "operation": "render.close",
+      "operations": [
+        "render.close"
+      ],
       "domain": "render",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:render_export": {
       "class": "export",
       "kind": "operation",
       "operation": "render.export",
+      "operations": [
+        "render.export"
+      ],
       "domain": "render",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:render_sweep": {
       "class": "export",
       "kind": "operation",
       "operation": "render.sweep",
+      "operations": [
+        "render.sweep"
+      ],
       "domain": "render",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:revision_diff": {
       "class": "read",
       "kind": "operation",
       "operation": "revision.diff",
+      "operations": [
+        "revision.diff"
+      ],
       "domain": "revision",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:revision_list": {
       "class": "read",
       "kind": "operation",
       "operation": "revision.list",
+      "operations": [
+        "revision.list"
+      ],
       "domain": "revision",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:revision_revert": {
       "class": "write",
       "kind": "operation",
       "operation": "revision.revert",
+      "operations": [
+        "revision.revert"
+      ],
       "domain": "revision",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:route_list": {
       "class": "read",
       "kind": "operation",
       "operation": "route.list",
+      "operations": [
+        "route.list"
+      ],
       "domain": "route",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:route_play": {
       "class": "write",
       "kind": "operation",
       "operation": "route.play",
+      "operations": [
+        "route.play"
+      ],
       "domain": "route",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:rule_explain": {
       "class": "read",
       "kind": "operation",
       "operation": "rule.explain",
+      "operations": [
+        "rule.explain"
+      ],
       "domain": "rule",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:run_cancel": {
       "class": "write",
       "kind": "operation",
       "operation": "run.cancel",
+      "operations": [
+        "run.cancel"
+      ],
       "domain": "run",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:run_events": {
       "class": "read",
       "kind": "operation",
       "operation": "run.events",
+      "operations": [
+        "run.events"
+      ],
       "domain": "run",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:run_forget": {
       "class": "delete",
       "kind": "operation",
       "operation": "run.forget",
+      "operations": [
+        "run.forget"
+      ],
       "domain": "run",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:run_fork": {
       "class": "write",
       "kind": "operation",
       "operation": "run.fork",
+      "operations": [
+        "run.fork"
+      ],
       "domain": "run",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:run_input": {
       "class": "write",
       "kind": "operation",
       "operation": "run.input",
+      "operations": [
+        "run.input"
+      ],
       "domain": "run",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:run_inspect": {
       "class": "read",
       "kind": "operation",
       "operation": "run.inspect",
+      "operations": [
+        "run.inspect"
+      ],
       "domain": "run",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:run_intervene": {
       "class": "write",
       "kind": "operation",
       "operation": "run.intervene",
+      "operations": [
+        "run.intervene"
+      ],
       "domain": "run",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:run_interventions": {
       "class": "read",
       "kind": "operation",
       "operation": "run.interventions",
+      "operations": [
+        "run.interventions"
+      ],
       "domain": "run",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:run_measure": {
       "class": "read",
       "kind": "operation",
       "operation": "run.measure",
+      "operations": [
+        "run.measure"
+      ],
       "domain": "run",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:run_profile": {
       "class": "read",
       "kind": "operation",
       "operation": "run.profile",
+      "operations": [
+        "run.profile"
+      ],
       "domain": "run",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:run_query": {
       "class": "read",
       "kind": "operation",
       "operation": "run.query",
+      "operations": [
+        "run.query"
+      ],
       "domain": "run",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:run_recording": {
       "class": "read",
       "kind": "operation",
       "operation": "run.recording",
+      "operations": [
+        "run.recording"
+      ],
       "domain": "run",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:run_reload": {
       "class": "write",
       "kind": "operation",
       "operation": "run.reload",
+      "operations": [
+        "run.reload"
+      ],
       "domain": "run",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:run_restore": {
       "class": "write",
       "kind": "operation",
       "operation": "run.restore",
+      "operations": [
+        "run.restore"
+      ],
       "domain": "run",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:run_seek": {
       "class": "write",
       "kind": "operation",
       "operation": "run.seek",
+      "operations": [
+        "run.seek"
+      ],
       "domain": "run",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:run_snapshot": {
       "class": "write",
       "kind": "operation",
       "operation": "run.snapshot",
+      "operations": [
+        "run.snapshot"
+      ],
       "domain": "run",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:run_snapshots": {
       "class": "read",
       "kind": "operation",
       "operation": "run.snapshots",
+      "operations": [
+        "run.snapshots"
+      ],
       "domain": "run",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:run_start": {
       "class": "write",
       "kind": "operation",
       "operation": "run.start",
+      "operations": [
+        "run.start"
+      ],
       "domain": "run",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:run_step": {
       "class": "write",
       "kind": "operation",
       "operation": "run.step",
+      "operations": [
+        "run.step"
+      ],
       "domain": "run",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:run_stop": {
       "class": "write",
       "kind": "operation",
       "operation": "run.stop",
+      "operations": [
+        "run.stop"
+      ],
       "domain": "run",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:run_subscribe": {
       "class": "write",
       "kind": "operation",
       "operation": "run.subscribe",
+      "operations": [
+        "run.subscribe"
+      ],
       "domain": "run",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:run_until": {
       "class": "write",
       "kind": "operation",
       "operation": "run.until",
+      "operations": [
+        "run.until"
+      ],
       "domain": "run",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:run_wait": {
       "class": "read",
       "kind": "operation",
       "operation": "run.wait",
+      "operations": [
+        "run.wait"
+      ],
       "domain": "run",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:runtime_apply": {
       "class": "write",
       "kind": "operation",
       "operation": "runtime.apply",
+      "operations": [
+        "runtime.apply"
+      ],
       "domain": "runtime",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:runtime_attach": {
       "class": "read",
       "kind": "operation",
       "operation": "runtime.attach",
+      "operations": [
+        "runtime.attach"
+      ],
       "domain": "runtime",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:runtime_audio": {
       "class": "read",
       "kind": "operation",
       "operation": "runtime.audio",
+      "operations": [
+        "runtime.audio"
+      ],
       "domain": "runtime",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:runtime_audioCapture": {
       "class": "write",
       "kind": "operation",
       "operation": "runtime.audioCapture",
+      "operations": [
+        "runtime.audioCapture"
+      ],
       "domain": "runtime",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:runtime_audition": {
       "class": "write",
       "kind": "operation",
       "operation": "runtime.audition",
+      "operations": [
+        "runtime.audition"
+      ],
       "domain": "runtime",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:runtime_capture": {
       "class": "read",
       "kind": "operation",
       "operation": "runtime.capture",
+      "operations": [
+        "runtime.capture"
+      ],
       "domain": "runtime",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:runtime_close": {
       "class": "delete",
       "kind": "operation",
       "operation": "runtime.close",
+      "operations": [
+        "runtime.close"
+      ],
       "domain": "runtime",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:runtime_detach": {
       "class": "read",
       "kind": "operation",
       "operation": "runtime.detach",
+      "operations": [
+        "runtime.detach"
+      ],
       "domain": "runtime",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:runtime_feel": {
       "class": "read",
       "kind": "operation",
       "operation": "runtime.feel",
+      "operations": [
+        "runtime.feel"
+      ],
       "domain": "runtime",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:runtime_input": {
       "class": "write",
       "kind": "operation",
       "operation": "runtime.input",
+      "operations": [
+        "runtime.input"
+      ],
       "domain": "runtime",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:runtime_list": {
       "class": "read",
       "kind": "operation",
       "operation": "runtime.list",
+      "operations": [
+        "runtime.list"
+      ],
       "domain": "runtime",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:runtime_open": {
       "class": "write",
       "kind": "operation",
       "operation": "runtime.open",
+      "operations": [
+        "runtime.open"
+      ],
       "domain": "runtime",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:runtime_poll": {
       "class": "read",
       "kind": "operation",
       "operation": "runtime.poll",
+      "operations": [
+        "runtime.poll"
+      ],
       "domain": "runtime",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:runtime_preflight": {
       "class": "read",
       "kind": "operation",
       "operation": "runtime.preflight",
+      "operations": [
+        "runtime.preflight"
+      ],
       "domain": "runtime",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:runtime_query": {
       "class": "read",
       "kind": "operation",
       "operation": "runtime.query",
+      "operations": [
+        "runtime.query"
+      ],
       "domain": "runtime",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:runtime_subscribe": {
       "class": "read",
       "kind": "operation",
       "operation": "runtime.subscribe",
+      "operations": [
+        "runtime.subscribe"
+      ],
       "domain": "runtime",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:runtime_trace": {
       "class": "read",
       "kind": "operation",
       "operation": "runtime.trace",
+      "operations": [
+        "runtime.trace"
+      ],
       "domain": "runtime",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:runtime_ui": {
       "class": "read",
       "kind": "operation",
       "operation": "runtime.ui",
+      "operations": [
+        "runtime.ui"
+      ],
       "domain": "runtime",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:runtime_window": {
       "class": "read",
       "kind": "operation",
       "operation": "runtime.window",
+      "operations": [
+        "runtime.window"
+      ],
       "domain": "runtime",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:scene_generate": {
       "class": "write",
       "kind": "operation",
       "operation": "scene.generate",
+      "operations": [
+        "scene.generate"
+      ],
       "domain": "scene",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:scene_patch": {
       "class": "write",
       "kind": "operation",
       "operation": "scene.patch",
+      "operations": [
+        "scene.patch"
+      ],
       "domain": "scene",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:scene_plan": {
       "class": "read",
       "kind": "operation",
       "operation": "scene.plan",
+      "operations": [
+        "scene.plan"
+      ],
       "domain": "scene",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "scene.plan",
+      "invalidRoute": "direct"
     },
     "mcp:scene_query": {
       "class": "read",
       "kind": "operation",
       "operation": "scene.query",
+      "operations": [
+        "scene.query"
+      ],
       "domain": "scene",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "scene.query",
+      "invalidRoute": "direct"
     },
     "mcp:schema_describe": {
       "class": "read",
       "kind": "operation",
       "operation": "schema.describe",
+      "operations": [
+        "schema.describe"
+      ],
       "domain": "schema",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:schema_list": {
       "class": "read",
       "kind": "operation",
       "operation": "schema.list",
+      "operations": [
+        "schema.list"
+      ],
       "domain": "schema",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:script_read": {
       "class": "read",
       "kind": "operation",
       "operation": "script.read",
+      "operations": [
+        "script.read"
+      ],
       "domain": "script",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:script_run": {
       "class": "admin",
       "kind": "operation",
       "operation": "script.run",
+      "operations": [
+        "script.run"
+      ],
       "domain": "script",
       "boundary": "restricted-denied",
+      "shape": "restricted",
+      "invalidRoute": "permission",
       "restricted": "Arbitrary script execution"
     },
     "mcp:script_submit": {
       "class": "admin",
       "kind": "operation",
       "operation": "script.submit",
+      "operations": [
+        "script.submit"
+      ],
       "domain": "script",
       "boundary": "restricted-denied",
+      "shape": "restricted",
+      "invalidRoute": "permission",
       "restricted": "Arbitrary script execution"
     },
     "mcp:sdk_invoke": {
       "class": "read",
       "kind": "operation",
       "operation": "sdk.invoke",
+      "operations": [
+        "sdk.invoke"
+      ],
       "domain": "sdk",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:sdk_libraries": {
       "class": "read",
       "kind": "operation",
       "operation": "sdk.libraries",
+      "operations": [
+        "sdk.libraries"
+      ],
       "domain": "sdk",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:sdk_types": {
       "class": "read",
       "kind": "operation",
       "operation": "sdk.types",
+      "operations": [
+        "sdk.types"
+      ],
       "domain": "sdk",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:search": {
       "class": "read",
       "kind": "operation",
       "operation": "search",
+      "operations": [
+        "search"
+      ],
       "domain": "search",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "dispatcher-only"
     },
     "mcp:sequence_create": {
       "class": "write",
       "kind": "operation",
       "operation": "sequence.create",
+      "operations": [
+        "sequence.create"
+      ],
       "domain": "sequence",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:sequence_patch": {
       "class": "write",
       "kind": "operation",
       "operation": "sequence.patch",
+      "operations": [
+        "sequence.patch"
+      ],
       "domain": "sequence",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:sequence_read": {
       "class": "read",
       "kind": "operation",
       "operation": "sequence.read",
+      "operations": [
+        "sequence.read"
+      ],
       "domain": "sequence",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:sequence_sample": {
       "class": "read",
       "kind": "operation",
       "operation": "sequence.sample",
+      "operations": [
+        "sequence.sample"
+      ],
       "domain": "sequence",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:sequence_validate": {
       "class": "read",
       "kind": "operation",
       "operation": "sequence.validate",
+      "operations": [
+        "sequence.validate"
+      ],
       "domain": "sequence",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:session_attach": {
       "class": "read",
       "kind": "operation",
       "operation": "session.attach",
+      "operations": [
+        "session.attach"
+      ],
       "domain": "session",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "dispatcher-only"
     },
     "mcp:session_close": {
       "class": "delete",
       "kind": "operation",
       "operation": "session.close",
+      "operations": [
+        "session.close"
+      ],
       "domain": "session",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:session_list": {
       "class": "read",
       "kind": "operation",
       "operation": "session.list",
+      "operations": [
+        "session.list"
+      ],
       "domain": "session",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "dispatcher-only"
     },
     "mcp:session_open": {
       "class": "write",
       "kind": "operation",
       "operation": "session.open",
+      "operations": [
+        "session.open"
+      ],
       "domain": "session",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:sky_inspect": {
       "class": "read",
       "kind": "operation",
       "operation": "sky.inspect",
+      "operations": [
+        "sky.inspect"
+      ],
       "domain": "sky",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:state_diff": {
       "class": "read",
       "kind": "operation",
       "operation": "state.diff",
+      "operations": [
+        "state.diff"
+      ],
       "domain": "state",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:terrain_brush": {
       "class": "write",
       "kind": "operation",
       "operation": "terrain.brush",
+      "operations": [
+        "terrain.brush"
+      ],
       "domain": "terrain",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:terrain_configure": {
       "class": "write",
       "kind": "operation",
       "operation": "terrain.configure",
+      "operations": [
+        "terrain.configure"
+      ],
       "domain": "terrain",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:terrain_path": {
       "class": "write",
       "kind": "operation",
       "operation": "terrain.path",
+      "operations": [
+        "terrain.path"
+      ],
       "domain": "terrain",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:terrain_sample": {
       "class": "read",
       "kind": "operation",
       "operation": "terrain.sample",
+      "operations": [
+        "terrain.sample"
+      ],
       "domain": "terrain",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:toolset_list": {
       "class": "read",
       "kind": "operation",
       "operation": "toolset.list",
+      "operations": [
+        "toolset.list"
+      ],
       "domain": "toolset",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "toolset.list",
+      "invalidRoute": "direct"
     },
     "mcp:toolset_load": {
       "class": "write",
       "kind": "operation",
       "operation": "toolset.load",
+      "operations": [
+        "toolset.load"
+      ],
       "domain": "toolset",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:toolset_refresh": {
       "class": "write",
       "kind": "operation",
       "operation": "toolset.refresh",
+      "operations": [
+        "toolset.refresh"
+      ],
       "domain": "toolset",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:toolset_schemas": {
       "class": "read",
       "kind": "operation",
       "operation": "toolset.schemas",
+      "operations": [
+        "toolset.schemas"
+      ],
       "domain": "toolset",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:toolset_unload": {
       "class": "write",
       "kind": "operation",
       "operation": "toolset.unload",
+      "operations": [
+        "toolset.unload"
+      ],
       "domain": "toolset",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:trace_explain": {
       "class": "read",
       "kind": "operation",
       "operation": "trace.explain",
+      "operations": [
+        "trace.explain"
+      ],
       "domain": "trace",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:tx_commit": {
       "class": "write",
       "kind": "operation",
       "operation": "tx.commit",
+      "operations": [
+        "tx.commit"
+      ],
       "domain": "tx",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:tx_stage": {
       "class": "write",
       "kind": "operation",
       "operation": "tx.stage",
+      "operations": [
+        "tx.stage"
+      ],
       "domain": "tx",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:ui_bindings": {
       "class": "read",
       "kind": "operation",
       "operation": "ui.bindings",
+      "operations": [
+        "ui.bindings"
+      ],
       "domain": "ui",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:ui_read": {
       "class": "read",
       "kind": "operation",
       "operation": "ui.read",
+      "operations": [
+        "ui.read"
+      ],
       "domain": "ui",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:ui_reload": {
       "class": "write",
       "kind": "operation",
       "operation": "ui.reload",
+      "operations": [
+        "ui.reload"
+      ],
       "domain": "ui",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:ui_schema": {
       "class": "read",
       "kind": "operation",
       "operation": "ui.schema",
+      "operations": [
+        "ui.schema"
+      ],
       "domain": "ui",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:ui_set": {
       "class": "write",
       "kind": "operation",
       "operation": "ui.set",
+      "operations": [
+        "ui.set"
+      ],
       "domain": "ui",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:ui_test": {
       "class": "read",
       "kind": "operation",
       "operation": "ui.test",
+      "operations": [
+        "ui.test"
+      ],
       "domain": "ui",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:ui_transform": {
       "class": "read",
       "kind": "operation",
       "operation": "ui.transform",
+      "operations": [
+        "ui.transform"
+      ],
       "domain": "ui",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:view_arm": {
       "class": "read",
       "kind": "operation",
       "operation": "view.arm",
+      "operations": [
+        "view.arm"
+      ],
       "domain": "view",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:view_buffer": {
       "class": "read",
       "kind": "operation",
       "operation": "view.buffer",
+      "operations": [
+        "view.buffer"
+      ],
       "domain": "view",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:view_capture": {
       "class": "export",
       "kind": "operation",
       "operation": "view.capture",
+      "operations": [
+        "view.capture"
+      ],
       "domain": "view",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:view_compare": {
       "class": "read",
       "kind": "operation",
       "operation": "view.compare",
+      "operations": [
+        "view.compare"
+      ],
       "domain": "view",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:view_diagnose": {
       "class": "export",
       "kind": "operation",
       "operation": "view.diagnose",
+      "operations": [
+        "view.diagnose"
+      ],
       "domain": "view",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:view_records": {
       "class": "read",
       "kind": "operation",
       "operation": "view.records",
+      "operations": [
+        "view.records"
+      ],
       "domain": "view",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:view_sheet": {
       "class": "export",
       "kind": "operation",
       "operation": "view.sheet",
+      "operations": [
+        "view.sheet"
+      ],
       "domain": "view",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:view_visibility": {
       "class": "write",
       "kind": "operation",
       "operation": "view.visibility",
+      "operations": [
+        "view.visibility"
+      ],
       "domain": "view",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:water_clear": {
       "class": "delete",
       "kind": "operation",
       "operation": "water.clear",
+      "operations": [
+        "water.clear"
+      ],
       "domain": "water",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:water_configure": {
       "class": "write",
       "kind": "operation",
       "operation": "water.configure",
+      "operations": [
+        "water.configure"
+      ],
       "domain": "water",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:water_inspect": {
       "class": "read",
       "kind": "operation",
       "operation": "water.inspect",
+      "operations": [
+        "water.inspect"
+      ],
       "domain": "water",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:water_query": {
       "class": "read",
       "kind": "operation",
       "operation": "water.query",
+      "operations": [
+        "water.query"
+      ],
       "domain": "water",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:water_sample": {
       "class": "read",
       "kind": "operation",
       "operation": "water.sample",
+      "operations": [
+        "water.sample"
+      ],
       "domain": "water",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:workspace_import": {
       "class": "write",
       "kind": "operation",
       "operation": "workspace.import",
+      "operations": [
+        "workspace.import"
+      ],
       "domain": "workspace",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     },
     "mcp:workspace_status": {
       "class": "read",
       "kind": "operation",
       "operation": "workspace.status",
+      "operations": [
+        "workspace.status"
+      ],
       "domain": "workspace",
-      "boundary": "positive-invalid"
+      "boundary": "positive-invalid",
+      "shape": "operation",
+      "invalidRoute": "direct"
     },
     "mcp:workspace_sync": {
       "class": "write",
       "kind": "operation",
       "operation": "workspace.sync",
+      "operations": [
+        "workspace.sync"
+      ],
       "domain": "workspace",
-      "boundary": "stateful-invalid-denied"
+      "boundary": "stateful-invalid-denied",
+      "shape": "mutation",
+      "invalidRoute": "direct-keyless"
     }
   }
 }
