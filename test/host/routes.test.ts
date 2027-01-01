@@ -84,14 +84,53 @@ const rawState = (stateDir: string): string | null => {
   const file = syntheticStateFile(stateDir)
   return existsSync(file) ? readFileSync(file, "utf8") : null
 }
-function syntheticState(stateDir: string): {
+interface SyntheticState {
   readonly revision: string
   readonly operations: Record<string, number>
   readonly toolset: { readonly loaded: string[]; readonly grants: string[] }
-} {
+}
+
+function syntheticState(stateDir: string): SyntheticState {
   const raw = rawState(stateDir)
   if (raw === null) return { revision: "r_0", operations: {}, toolset: { loaded: [], grants: ["acquire", "commit", "execute", "native", "read", "stage"] } }
-  return JSON.parse(raw) as { revision: string; operations: Record<string, number>; toolset: { loaded: string[]; grants: string[] } }
+  return JSON.parse(raw) as SyntheticState
+}
+
+function expectedStateAfter(before: SyntheticState, operation: string): SyntheticState {
+  const operations = { ...before.operations }
+  operations[operation] = (operations[operation] ?? 0) + 1
+  let revision = before.revision
+  if (operation === "scene.patch" || operation === "tx.commit") {
+    const match = /^r_(\d+)$/.exec(before.revision)
+    if (match === null) throw new Error(`unexpected synthetic revision ${before.revision}`)
+    revision = `r_${Number(match[1]) + 1}`
+  }
+  let loaded = [...before.toolset.loaded].sort()
+  if (operation === "toolset.load") loaded = [...new Set([...loaded, "scene"])].sort()
+  if (operation === "toolset.unload") loaded = loaded.filter((entry) => entry !== "scene").sort()
+  return { revision, operations, toolset: { loaded, grants: [...before.toolset.grants].sort() } }
+}
+
+function expectedPathTree(
+  before: Record<string, string>,
+  operation: string,
+  projectRoot: string,
+  target: string,
+): Record<string, string> {
+  const expected = { ...before }
+  const relativeTarget = relative(projectRoot, target).split(sep).join("/")
+  const parts = relativeTarget.split("/")
+  const directories: string[] = []
+  for (let position = 0; position < parts.length - 1; position += 1) {
+    directories.push(parts.slice(0, position + 1).join("/"))
+  }
+  if (operation === "project.create") directories.push(relativeTarget)
+  for (const directory of directories) expected[`dir:${directory}`] = ""
+  if (operation !== "project.create") {
+    const bytes = Buffer.from(previewAsset)
+    expected[`file:${relativeTarget}`] = `${bytes.length}:${createHash("sha256").update(bytes).digest("hex")}`
+  }
+  return expected
 }
 
 function positiveArgs(operation: string, index: number, requestKey: string): Record<string, unknown> {
@@ -123,6 +162,7 @@ function verifyPathEffect(operation: string, index: number, projectRoot: string,
   const actual = realpathSync(target)
   const inside = relative(root, actual)
   expect(inside !== "" && !inside.startsWith("..") && !isAbsolute(inside), `${operation} output confined`).toBe(true)
+  expect(actual, `${operation} target`).toBe(target)
   if (operation === "project.create") {
     expect(statSync(actual).isDirectory(), `${operation} directory`).toBe(true)
     expect(readdirSync(actual), `${operation} empty directory`).toEqual([])
@@ -243,7 +283,7 @@ describe("packed candidate route coverage", () => {
   test("all 320 reviewed method IDs expose the expected independent classes, mappings and guarded permission boundaries", async () => {
     expect(methods).toHaveLength(320)
     expect(new Set(methods.map(([, expectation]) => expectation.operation).filter((entry) => entry !== null)).size).toBe(317)
-    expect(installedPackage.version).toMatch(/^\d+\.\d+\.\d+$/)
+    expect(installedPackage.version).toMatch(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/)
     expect(Object.keys(installedPackage.capabilities.methods).sort()).toEqual(Object.keys(expectations.methods).sort())
     for (const [method, expectation] of methods) {
       const installed = installedPackage.capabilities.methods[method]
@@ -355,6 +395,7 @@ describe("packed candidate route coverage", () => {
           expect(rawState(stateDir)).toBe(beforeState)
 
           const beforeWriteCalls = calls().length
+          const beforeWriteState = syntheticState(stateDir)
           const acceptedWrite = await invoke("psychoengine_call", {
             name: "scene.patch",
             session: "s_fake",
@@ -366,8 +407,9 @@ describe("packed candidate route coverage", () => {
           expect(writeCalls[0]).toMatchObject({ tool: "call", operation: "scene.patch" })
           expect(effects()).toHaveLength(beforeEffects + 1)
           expect(effects().at(-1)).toMatchObject({ tool: "call", operation: "scene.patch", requestKey: "route-call-patch" })
-          expect(syntheticState(stateDir).operations["scene.patch"]).toBe(1)
-          expect(syntheticState(stateDir).revision).toBe(revisionOf())
+          const expectedWriteState = expectedStateAfter(beforeWriteState, "scene.patch")
+          expect(syntheticState(stateDir), "call dispatcher full synthetic state delta").toEqual(expectedWriteState)
+          expect(revisionOf()).toBe(expectedWriteState.revision)
           expect(revisionOf()).not.toBe(beforeRevision)
 
           const beforeInvalid = calls().length
@@ -476,13 +518,13 @@ describe("packed candidate route coverage", () => {
           expect(effects(), method).toHaveLength(beforeEffects + 1)
           expect(effects().at(-1), method).toMatchObject({ tool: toolName, operation, requestKey })
           const afterState = syntheticState(stateDir)
-          expect(afterState.operations[operation], `${method} synthetic state count`).toBe((beforeState.operations[operation] ?? 0) + 1)
-          expect(afterState.revision, method).toBe(revisionOf())
+          const expectedState = expectedStateAfter(beforeState, operation)
+          expect(afterState, `${method} full synthetic state delta`).toEqual(expectedState)
+          expect(revisionOf(), method).toBe(expectedState.revision)
           expect(afterState.toolset.grants, method).toEqual(["acquire", "commit", "execute", "native", "read", "stage"])
           if (toolsetOperations.has(operation)) {
             expect(revisionOf(), method).toBe(beforeRevision)
-            if (operation === "toolset.load") expect(afterState.toolset.loaded, method).toContain("scene")
-            if (operation === "toolset.unload") expect(afterState.toolset.loaded, method).not.toContain("scene")
+            expect(afterState.toolset.loaded, method).toEqual(expectedState.toolset.loaded)
             expect(positiveOutput.requestKey, method).toBe(requestKey)
           } else if (operation === "scene.patch" || operation === "tx.commit") {
             expect(revisionOf(), method).not.toBe(beforeRevision)
@@ -495,6 +537,10 @@ describe("packed candidate route coverage", () => {
             verifyPathEffect(operation, indexed, projectRoot, positiveOutput)
             expect(effects().at(-1)).toMatchObject({ path: pathTarget(operation, indexed, projectRoot) })
             expect(existsSync(pathTarget(operation, indexed, projectRoot)), method).toBe(true)
+            const target = pathTarget(operation, indexed, projectRoot)
+            expect(treeState(projectRoot), `${method} complete tree delta`).toEqual(
+              expectedPathTree(beforeTree, operation, projectRoot, target),
+            )
           } else {
             expect(treeState(projectRoot), method).toEqual(beforeTree)
           }
