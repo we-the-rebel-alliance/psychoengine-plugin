@@ -783,15 +783,15 @@ export function createFixture(
   })
   const before: PreCallExpectation = {
     plugin: spec.plugin,
-    accounts: canonicalJson([]),
+    accounts: canonicalJson(deepFreeze([])),
     state: canonicalJson(spec.state),
     inputs: canonicalJson(spec.inputs),
     expectedEffects: canonicalJson(spec.expectedEffects),
     tools: canonicalJson(spec.mcp?.tools),
     call: spec.mcp?.call,
     answerAsk: spec.answerAsk,
-    options: canonicalJson(controls.options === undefined ? {} : structuredClone(controls.options)),
-    mcpStatus: canonicalJson(controls.mcpStatus === undefined ? {} : structuredClone(controls.mcpStatus)),
+    options: canonicalJson(Object.hasOwn(spec, "options") ? spec.options : deepFreeze({})),
+    mcpStatus: canonicalJson(Object.hasOwn(spec, "mcpStatus") ? spec.mcpStatus : deepFreeze({})),
   }
   const result = factory(spec)
   return validateFactoryResult(result, spec, before)

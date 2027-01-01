@@ -66,16 +66,15 @@ function verifyPathEffect(operation: string, index: number, projectRoot: string,
 
 function verifyReadShape(output: Record<string, unknown>, expectation: RouteExpectation, operation: string, revision: string) {
   if (expectation.shape === "operation") {
-    expect(output).toMatchObject({ ok: true, operation, revision })
+    expect(output).toEqual({ ok: true, operation, revision })
     return
   }
   if (expectation.shape === "scene.query") {
-    expect(output).toMatchObject({ total: 1, revision })
-    expect(Array.isArray(output.rows), "scene.query rows").toBe(true)
+    expect(output).toEqual({ rows: [{ id: "camera", name: "Opening" }], total: 1, revision })
     return
   }
   if (expectation.shape === "project.validate") {
-    expect(output).toMatchObject({ verdict: "pass", issues: [], revision })
+    expect(output).toEqual({ verdict: "pass", issues: [], revision })
     return
   }
   if (expectation.shape === "toolset.list") {
@@ -91,12 +90,11 @@ function verifyReadShape(output: Record<string, unknown>, expectation: RouteExpe
     return
   }
   if (expectation.shape === "scene.plan") {
-    expect(output).toMatchObject({ ok: true, operation, preview: true, revision, effects: 0 })
-    expect(Array.isArray(output.ops), "scene.plan ops").toBe(true)
+    expect(output).toEqual({ ok: true, operation, preview: true, revision, ops: [], effects: 0 })
     return
   }
   if (expectation.shape === "film.preflight") {
-    expect(output).toMatchObject({ ok: true, operation, revision, ready: true, preview: false })
+    expect(output).toEqual({ ok: true, operation, revision, ready: true, preview: false })
     return
   }
   throw new Error(`unexpected read shape ${expectation.shape} for ${operation}`)
@@ -300,7 +298,7 @@ describe("packed candidate route coverage", () => {
           expect(effects().at(-1)).toMatchObject({ tool: "call", operation: "scene.patch", requestKey: "route-call-patch" })
           const expectedWriteState = expectedStateAfter(beforeWriteState, "scene.patch")
           if (acceptedWrite.ok) {
-            expect(acceptedWrite.output, "call positive write response").toMatchObject({
+            expect(acceptedWrite.output, "call positive write response").toEqual({
               ok: true,
               operation: "scene.patch",
               requestKey: "route-call-patch",
@@ -422,33 +420,43 @@ describe("packed candidate route coverage", () => {
           expect(afterState, `${method} full synthetic state delta`).toEqual(expectedState)
           expect(revisionOf(), method).toBe(expectedState.revision)
           expect(afterState.toolset.grants, method).toEqual(["acquire", "commit", "execute", "native", "read", "stage"])
+          const target = pathOperations.has(operation) ? pathTarget(operation, indexed, projectRoot) : undefined
+          const expectedPositive = toolsetOperations.has(operation)
+            ? {
+                session: "s_fake",
+                requestKey,
+                loaded: expectedState.toolset.loaded,
+                added: operation === "toolset.load" ? ["scene"] : [],
+                removed: operation === "toolset.unload" ? ["scene"] : [],
+              }
+            : {
+                ok: true,
+                operation,
+                requestKey,
+                revision: expectedState.revision,
+                ...(target === undefined
+                  ? {}
+                  : operation === "project.create"
+                    ? { project: target }
+                    : operation === "render.capture"
+                      ? { outputPath: target, previewAsset: "synthetic-svg" }
+                      : { outputPath: target }),
+              }
           if (toolsetOperations.has(operation)) {
             expect(revisionOf(), method).toBe(beforeRevision)
             expect(afterState.toolset.loaded, method).toEqual(expectedState.toolset.loaded)
-            expect(positiveOutput, method).toMatchObject({
-              session: "s_fake",
-              requestKey,
-              loaded: expectedState.toolset.loaded,
-              added: operation === "toolset.load" ? ["scene"] : [],
-              removed: operation === "toolset.unload" ? ["scene"] : [],
-            })
+          } else if (operation === "scene.patch" || operation === "tx.commit") {
+            expect(revisionOf(), method).not.toBe(beforeRevision)
           } else {
-            if (operation === "scene.patch" || operation === "tx.commit") expect(revisionOf(), method).not.toBe(beforeRevision)
-            else expect(revisionOf(), method).toBe(beforeRevision)
-            expect(positiveOutput, `${method} positive response`).toMatchObject({
-              ok: true,
-              operation,
-              requestKey,
-              revision: expectedState.revision,
-            })
+            expect(revisionOf(), method).toBe(beforeRevision)
           }
+          expect(positiveOutput, `${method} positive response`).toEqual(expectedPositive)
           if (pathOperations.has(operation)) {
             verifyPathEffect(operation, indexed, projectRoot, positiveOutput)
-            expect(effects().at(-1)).toMatchObject({ path: pathTarget(operation, indexed, projectRoot) })
-            expect(existsSync(pathTarget(operation, indexed, projectRoot)), method).toBe(true)
-            const target = pathTarget(operation, indexed, projectRoot)
+            expect(effects().at(-1)).toMatchObject({ path: target })
+            expect(existsSync(target!), method).toBe(true)
             expect(treeState(projectRoot), `${method} complete tree delta`).toEqual(
-              expectedPathTree(beforeTree, operation, projectRoot, target),
+              expectedPathTree(beforeTree, operation, projectRoot, target!),
             )
           } else {
             expect(treeState(projectRoot), method).toEqual(beforeTree)

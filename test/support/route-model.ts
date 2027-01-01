@@ -170,29 +170,80 @@ export function escapeArgs(operation: string, requestKey: string): Record<string
   return { session: "s_fake", requestKey, output: "../route-escape-capture/still.svg" }
 }
 
-export function canonicalJson(value: unknown): string {
+function canonicalKey(key: PropertyKey): string {
+  if (typeof key === "symbol") return `symbol(${JSON.stringify(Symbol.keyFor(key) ?? null)},${JSON.stringify(key.description ?? null)})`
+  return `string(${JSON.stringify(key)})`
+}
+
+function canonicalDescriptor(descriptor: PropertyDescriptor): string {
+  const enumerable = descriptor.enumerable ? 1 : 0
+  const configurable = descriptor.configurable ? 1 : 0
+  if ("value" in descriptor) {
+    return `data(e${enumerable}w${descriptor.writable ? 1 : 0}c${configurable})=${encodeCanonical(descriptor.value)}`
+  }
+  return `accessor(e${enumerable}c${configurable})get=${encodeCanonical(descriptor.get)}:set=${encodeCanonical(descriptor.set)}`
+}
+
+const canonicalActive = new WeakSet<object>()
+
+function encodeCanonical(value: unknown): string {
   if (value === undefined) return "undefined"
-  if (typeof value === "number") {
+  if (value === null) return "null"
+  const kind = typeof value
+  if (kind === "number") {
     if (Number.isNaN(value)) return "number:NaN"
     if (value === Infinity) return "number:Infinity"
     if (value === -Infinity) return "number:-Infinity"
     if (Object.is(value, -0)) return "number:-0"
-    return String(value)
+    return `number:${String(value)}`
   }
-  if (typeof value === "bigint") return `bigint:${value}`
-  if (typeof value === "string" || typeof value === "boolean" || value === null) return JSON.stringify(value)
-  if (typeof value === "symbol" || typeof value === "function") return `${typeof value}:${String(value)}`
-  if (Array.isArray(value)) {
-    const keys = Object.keys(value).sort((left, right) => (left < right ? -1 : left > right ? 1 : 0))
-    const entries = keys.map((key) => `${JSON.stringify(key)}:${canonicalJson((value as unknown as Record<string, unknown>)[key])}`)
-    return `{"$array":${value.length},"$entries":{${entries.join(",")}}}`
+  if (kind === "bigint") return `bigint:${String(value)}`
+  if (kind === "string" || kind === "boolean") return `${kind}:${JSON.stringify(value)}`
+  if (kind === "symbol") {
+    const symbol = value as symbol
+    return `symbol:${JSON.stringify(Symbol.keyFor(symbol) ?? null)}:${JSON.stringify(symbol.description ?? null)}`
   }
-  const entries = Object.keys(value as Record<string, unknown>)
-    .sort((left, right) => (left < right ? -1 : left > right ? 1 : 0))
-    .map((key) => `${JSON.stringify(key)}:${canonicalJson((value as Record<string, unknown>)[key])}`)
-  return `{${entries.join(",")}}`
+  if (kind === "function") {
+    const fn = value as { readonly name?: unknown }
+    return `function:${JSON.stringify(typeof fn.name === "string" ? fn.name : "")}:${JSON.stringify(String(value))}`
+  }
+  const object = value as object
+  if (canonicalActive.has(object)) return "cycle"
+  canonicalActive.add(object)
+  try {
+    const entriesOf = (keys: readonly PropertyKey[]): string => {
+      const encoded = keys
+        .map((key) => [canonicalKey(key), key] as const)
+        .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
+        .map(([encodedKey, key]) => {
+          const descriptor = Object.getOwnPropertyDescriptor(object, key)
+          if (descriptor === undefined) throw new Error(`missing own property descriptor ${encodedKey}`)
+          return `${encodedKey}:${canonicalDescriptor(descriptor)}`
+        })
+      return encoded.join(",")
+    }
+    if (Array.isArray(object)) {
+      const lengthDescriptor = Object.getOwnPropertyDescriptor(object, "length")
+      if (lengthDescriptor === undefined) throw new Error("array is missing its length descriptor")
+      const keys = Reflect.ownKeys(object).filter((key) => key !== "length")
+      return `array(length=${object.length},lengthDescriptor=${canonicalDescriptor(lengthDescriptor)},entries={${entriesOf(keys)}})`
+    }
+    const prototype: unknown = Object.getPrototypeOf(object)
+    const prototypeTag =
+      prototype === null
+        ? "null"
+        : prototype === Object.prototype
+          ? "Object"
+          : `${Object.prototype.toString.call(object)}:${String((prototype as { readonly constructor?: { readonly name?: unknown } }).constructor?.name ?? "unknown")}`
+    return `object(proto=${prototypeTag},entries={${entriesOf(Reflect.ownKeys(object))}})`
+  } finally {
+    canonicalActive.delete(object)
+  }
 }
 
+export function canonicalJson(value: unknown): string {
+  return encodeCanonical(value)
+}
 export interface AppliedRecord {
   readonly fingerprint: string
   readonly response: Record<string, unknown>

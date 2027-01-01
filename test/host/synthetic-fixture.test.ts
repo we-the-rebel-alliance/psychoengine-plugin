@@ -14,7 +14,7 @@ import "./isolate.js"
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test"
 import { execFileSync } from "node:child_process"
 import { createHash } from "node:crypto"
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs"
+import { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { evaluate } from "@we-the-rebel-alliance/plugin-contract/access"
 import {
@@ -37,6 +37,56 @@ let sourceEntry: Buffer
 
 const OPEN = [{ action: "*", resource: "*", effect: "allow" as const }]
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+interface ParentLaunchRecord {
+  readonly action: string
+  readonly command: readonly string[]
+  readonly [key: string]: unknown
+}
+
+function parentLaunchRecord(command: unknown): ParentLaunchRecord | undefined {
+  let parts: readonly unknown[] | undefined
+  if (Array.isArray(command)) parts = command
+  else if (command !== null && typeof command === "object") {
+    const nested = (command as { readonly cmd?: unknown }).cmd
+    if (Array.isArray(nested)) parts = nested
+  } else if (typeof command === "string") {
+    parts = [command]
+  }
+  if (parts === undefined || parts.some((part) => typeof part !== "string")) return undefined
+  const cmd = parts as readonly string[]
+  const wrapper = cmd.findIndex((part) => part.endsWith("/bin/mcp.mjs"))
+  if (wrapper !== -1) return { action: "mcp", command: cmd }
+  const fake = cmd.findIndex((part) => part === fakePe || part.endsWith("/fake-pe.mjs"))
+  if (fake === -1) return undefined
+  const fakeCommand = cmd.slice(fake)
+  if (fakeCommand[1] === "version") return { action: "version", command: fakeCommand }
+  if (fakeCommand[1] === "doctor") return { action: "doctor", command: fakeCommand }
+  if (fakeCommand[1] === "browser" && fakeCommand[2] === "status") return { action: "browser.status", command: fakeCommand }
+  if (fakeCommand[1] === "--input-type=module" && fakeCommand[2] === "--eval" && typeof fakeCommand[3] === "string") {
+    return { action: "webgpu", command: [...fakeCommand.slice(0, 3), "<webgpu-probe>"] }
+  }
+  return { action: "other", command: fakeCommand }
+}
+
+function traceParentLaunches(file: string): () => void {
+  const originalSpawn = Bun.spawn
+  const originalSpawnSync = Bun.spawnSync
+  Bun.spawn = function (...args: Parameters<typeof Bun.spawn>) {
+    const record = parentLaunchRecord(args[0])
+    if (record !== undefined) appendFileSync(file, `${JSON.stringify(record)}\n`)
+    return Reflect.apply(originalSpawn, Bun, args) as ReturnType<typeof Bun.spawn>
+  } as typeof Bun.spawn
+  Bun.spawnSync = function (...args: Parameters<typeof Bun.spawnSync>) {
+    const record = parentLaunchRecord(args[0])
+    if (record !== undefined) appendFileSync(file, `${JSON.stringify(record)}\n`)
+    return Reflect.apply(originalSpawnSync, Bun, args) as ReturnType<typeof Bun.spawnSync>
+  } as typeof Bun.spawnSync
+  return () => {
+    Bun.spawn = originalSpawn
+    Bun.spawnSync = originalSpawnSync
+  }
+}
 
 function sha256(bytes: Buffer): string {
   return createHash("sha256").update(bytes).digest("hex")
@@ -594,19 +644,32 @@ describe("the packed PsychoEngine fixture boundary in OpenCode 2.6.7", () => {
     mkdirSync(projectRoot, { recursive: true })
     const callsFile = join(stateDir, "fake-calls.jsonl")
     const effectsFile = join(stateDir, "fake-effects.jsonl")
-    const host = await startPackedFixtureHost(stateDir, projectRoot)
+    const launchesFile = join(stateDir, "fake-launches.jsonl")
     const expectedCalls: Record<string, unknown>[] = []
     const expectedEffects: Record<string, unknown>[] = []
-    const expectTrace = (label: string) => {
-      expect(jsonLines(callsFile), `${label} ordered call trace`).toEqual(expectedCalls)
-      expect(jsonLines(effectsFile), `${label} ordered effect trace`).toEqual(expectedEffects)
-    }
-    const expectUntouched = (label: string) => {
-      expectTrace(label)
-      expect(rawState(stateDir), `${label} raw state`).toBeNull()
-      expect(treeState(projectRoot), `${label} tree`).toEqual({})
-    }
+    const expectedLaunches: ParentLaunchRecord[] = [
+      { action: "version", command: [fakePe, "version"] },
+      {
+        action: "mcp",
+        command: [join(packageDir, "bin", "mcp.mjs"), fakePe, "mcp", "--session", "s_fake", "--direct", "--root", projectRoot],
+      },
+    ]
+    const restoreSpawn = traceParentLaunches(launchesFile)
+    let cleanupHost: Host | undefined
     try {
+      const host = await startPackedFixtureHost(stateDir, projectRoot)
+      cleanupHost = host
+      const expectTrace = (label: string) => {
+        expect(jsonLines(callsFile), `${label} ordered call trace`).toEqual(expectedCalls)
+        expect(jsonLines(effectsFile), `${label} ordered effect trace`).toEqual(expectedEffects)
+        expect(jsonLines(launchesFile), `${label} ordered parent launch trace`).toEqual(expectedLaunches)
+      }
+      const expectUntouched = (label: string) => {
+        expectTrace(label)
+        expect(rawState(stateDir), `${label} raw state`).toBeNull()
+        expect(treeState(projectRoot), `${label} tree`).toEqual({})
+      }
+      expectTrace("host started before report ask")
       const reportAsk = await host.client.sessions.create({
         agent: "build",
         location: host.location,
@@ -652,6 +715,11 @@ describe("the packed PsychoEngine fixture boundary in OpenCode 2.6.7", () => {
       expect(approveReport.requests()[0]?.action).toBe("psychoengine.report")
       expect(approveReport.requests()[0]?.resources).toEqual(["default:*"])
       expect(approveReport.decisions()).toEqual(["once"])
+      expectedLaunches.push(
+        { action: "doctor", command: [fakePe, "doctor"] },
+        { action: "browser.status", command: [fakePe, "browser", "status"] },
+        { action: "webgpu", command: [fakePe, "--input-type=module", "--eval", "<webgpu-probe>"] },
+      )
       expectUntouched("approved report")
       await assertNoModelStarted(host, reportAsk.id)
 
@@ -858,8 +926,13 @@ describe("the packed PsychoEngine fixture boundary in OpenCode 2.6.7", () => {
         expect(evaluate(agent.permissions as never, "psychoengine_scene_patch", "*")).toBe("allow")
         expect(evaluate(agent.permissions as never, "psychoengine_fab_import", "*")).toBe("allow")
       }
-    } finally {
+
       await host.close()
+      cleanupHost = undefined
+      expect(jsonLines(launchesFile), "host disposal launches no subprocess").toEqual(expectedLaunches)
+    } finally {
+      if (cleanupHost !== undefined) await cleanupHost.close()
+      restoreSpawn()
     }
   })
 })

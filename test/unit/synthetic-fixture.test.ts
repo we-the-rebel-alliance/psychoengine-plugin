@@ -18,6 +18,7 @@ import {
 import { manifest } from "../../src/manifest.js"
 import {
   CALL_TOOL_ARGUMENTS,
+  canonicalJson,
   createFixtureState,
   expectedEffectTarget,
   expectedFixtureStateAfter,
@@ -226,12 +227,13 @@ function callerProblems(actual: SyntheticProviderFixture, observe: (fixture: unk
   const serialized = observed.serialized
   const { mcpTools, hasMcp, hasFetch, hasAnswerAsk, hasMcpCall, ...fields } = serialized
   const { kind: _kind, ...referenceFields } = reference as unknown as Record<string, unknown>
-  if (!sameJson(fields, referenceFields)) problems.push("serialized fields")
+  const comparable = (value: unknown) => deepFreezeTest(structuredClone(value))
+  if (!sameJson(comparable(fields), comparable(referenceFields))) problems.push("serialized fields")
   if (hasMcp !== true) problems.push("hasMcp")
   if (hasMcpCall !== true) problems.push("hasMcpCall")
   if (hasAnswerAsk !== true) problems.push("hasAnswerAsk")
   if (hasFetch !== false) problems.push("hasFetch")
-  if (!sameJson(mcpTools, PSYCHOENGINE_MCP_TOOLS)) problems.push("tools")
+  if (!sameJson(comparable(mcpTools), comparable(PSYCHOENGINE_MCP_TOOLS))) problems.push("tools")
   if (observed.adapters.mcpCall !== callPsychoengineMcp) problems.push("mcp callback")
   if (observed.adapters.answerAsk !== psychoengineAnswerAsk) problems.push("ask callback")
   if (observed.adapters.fetch !== undefined) problems.push("fetch adapter")
@@ -597,6 +599,33 @@ describe("the programmatic PsychoEngine syntheticProviderFixture", () => {
     expect(state).toEqual(afterFirst)
     expect(conflict.attempts).toBe(1)
 
+    const collisionState = createFixtureState()
+    const collisionFirst = await attemptAdapter(
+      "scene_patch",
+      { session: SESSION, requestKey: "collision-key", ops: [[]] },
+      { state: collisionState },
+    )
+    expect(collisionFirst.ok, collisionFirst.ok ? "" : collisionFirst.error).toBe(true)
+    if (!collisionFirst.ok) return
+    const collisionSnapshot = structuredClone(collisionState)
+    expect(canonicalJson([])).not.toBe(canonicalJson({ $array: 0, $entries: {} }))
+    expect(canonicalJson(new Array(1))).not.toBe(canonicalJson([undefined]))
+    expect(canonicalJson(Object.assign([], { extra: true }))).not.toBe(canonicalJson([]))
+    const collisionConflict = await attemptAdapter(
+      "scene_patch",
+      {
+        session: SESSION,
+        requestKey: "collision-key",
+        ops: [{ $array: 0, $entries: {} }],
+      },
+      { state: collisionState },
+    )
+    expect(collisionConflict.ok).toBe(false)
+    expect(collisionConflict.error).toMatch(/request_key_conflict/)
+    expect(collisionConflict.effects).toEqual([])
+    expect(collisionState).toEqual(collisionSnapshot)
+    expect(collisionConflict.attempts).toBe(1)
+
     for (const [label, badArgs, pattern] of [
       ["unknown operation", { name: "unknown.operation", session: SESSION, args: {} }, /unknown_operation/],
       ["extra top-level", { name: "scene.query", session: SESSION, args: {}, extra: true }, /unexpected argument extra/],
@@ -956,7 +985,7 @@ describe("the programmatic PsychoEngine syntheticProviderFixture", () => {
     const sequenceContext: SyntheticProviderContext = {
       state: sequenceState as unknown as Record<string, unknown>,
       credentials: {},
-      recordEffect: (effect) => void sequenceEffects.push(effect),
+      recordEffect: (effect) => sequenceEffects.push(effect),
     }
     const sequence = [
       { server: "psychoengine", tool: "scene_patch", arguments: { session: SESSION, requestKey: "seq-key", extra: "before" } },
@@ -966,23 +995,101 @@ describe("the programmatic PsychoEngine syntheticProviderFixture", () => {
       { server: "psychoengine", tool: "scene_patch", arguments: { session: SESSION, requestKey: "seq-key-two", extra: "after" } },
       { server: "psychoengine", tool: null, arguments: null, extraTop: true },
     ]
-    for (const item of sequence) {
-      await callPsychoengineMcp(item as never, sequenceContext, (observation) => void sequenceObserved.push(observation)).catch(() => undefined)
+    const afterOne = expectedFixtureStateAfter(createFixtureState(), "scene.patch", { session: SESSION, requestKey: "seq-key" })
+    const afterTwo = expectedFixtureStateAfter(afterOne, "scene.patch", { session: SESSION, requestKey: "seq-key-two" })
+    const expectedEffects = [
+      {
+        operation: "scene.patch",
+        account: "default",
+        target: "revision",
+        detail: { tool: "scene_patch", operation: "scene.patch", class: "write", requestKey: "seq-key" },
+      },
+      {
+        operation: "scene.patch",
+        account: "default",
+        target: "revision",
+        detail: { tool: "scene_patch", operation: "scene.patch", class: "write", requestKey: "seq-key-two" },
+      },
+    ]
+    const actualOutcomes: unknown[] = []
+    const expectedStateAfterStep = [createFixtureState(), afterOne, afterOne, afterTwo, afterTwo, afterTwo]
+    const expectedEffectsAfterStep = [[], expectedEffects.slice(0, 1), expectedEffects.slice(0, 1), expectedEffects, expectedEffects, expectedEffects]
+    for (const [step, item] of sequence.entries()) {
+      let result: unknown
+      let error: string | undefined
+      try {
+        result = await callPsychoengineMcp(item as never, sequenceContext, (observation) => void sequenceObserved.push(observation))
+      } catch (cause) {
+        error = cause instanceof Error ? cause.message : String(cause)
+      }
+      actualOutcomes.push(error === undefined ? { ok: true, result } : { ok: false, error })
+      expect(sequenceState, `sequence step ${step} exact state`).toEqual(expectedStateAfterStep[step])
+      expect(sequenceEffects, `sequence step ${step} exact effects`).toEqual(expectedEffectsAfterStep[step])
     }
+    expect(actualOutcomes).toEqual([
+      { ok: false, error: "UNAVAILABLE: unexpected argument extra for scene.patch" },
+      { ok: true, result: { ok: true, operation: "scene.patch", revision: "r_1", requestKey: "seq-key" } },
+      { ok: false, error: "UNAVAILABLE: schema loaded for a different session for scene.query" },
+      { ok: true, result: { ok: true, operation: "scene.patch", revision: "r_2", requestKey: "seq-key-two" } },
+      { ok: false, error: "UNAVAILABLE: unexpected argument extra for scene.patch" },
+      { ok: false, error: "UNAVAILABLE: unexpected argument extraTop for the fixture call" },
+    ])
     expect(sequenceObserved).toHaveLength(6)
-    expect(sequenceObserved.map((entry) => entry.ok)).toEqual([false, true, false, true, false, false])
-    expect(sequenceObserved.map((entry) => entry.arguments)).toEqual(sequence.map((entry) => entry.arguments))
-    expect(sequenceObserved.map((entry) => entry.request)).toEqual(sequence)
-    expect(sequenceObserved[0]?.error).toMatch(/unexpected argument extra/)
-    expect(sequenceObserved[4]?.error).toMatch(/unexpected argument extra/)
-    expect(sequenceObserved[5]?.request).toEqual(sequence[5])
-    let expectedSequenceState = expectedFixtureStateAfter(createFixtureState(), "scene.patch", { session: SESSION, requestKey: "seq-key" })
-    expectedSequenceState = expectedFixtureStateAfter(expectedSequenceState, "scene.patch", {
-      session: SESSION,
-      requestKey: "seq-key-two",
-    })
-    expect(sequenceState).toEqual(expectedSequenceState)
-    expect(sequenceEffects).toHaveLength(2)
+    expect(sequenceObserved).toEqual([
+      {
+        server: "psychoengine",
+        tool: "scene_patch",
+        arguments: { session: SESSION, requestKey: "seq-key", extra: "before" },
+        request: sequence[0],
+        ok: false,
+        operation: "scene.patch",
+        error: "UNAVAILABLE: unexpected argument extra for scene.patch",
+      },
+      {
+        server: "psychoengine",
+        tool: "scene_patch",
+        arguments: { session: SESSION, requestKey: "seq-key" },
+        request: sequence[1],
+        ok: true,
+        operation: "scene.patch",
+      },
+      {
+        server: "psychoengine",
+        tool: "scene_query",
+        arguments: { session: "wrong" },
+        request: sequence[2],
+        ok: false,
+        operation: "scene.query",
+        error: "UNAVAILABLE: schema loaded for a different session for scene.query",
+      },
+      {
+        server: "psychoengine",
+        tool: "scene_patch",
+        arguments: { session: SESSION, requestKey: "seq-key-two" },
+        request: sequence[3],
+        ok: true,
+        operation: "scene.patch",
+      },
+      {
+        server: "psychoengine",
+        tool: "scene_patch",
+        arguments: { session: SESSION, requestKey: "seq-key-two", extra: "after" },
+        request: sequence[4],
+        ok: false,
+        operation: "scene.patch",
+        error: "UNAVAILABLE: unexpected argument extra for scene.patch",
+      },
+      {
+        server: "psychoengine",
+        tool: null,
+        arguments: null,
+        request: sequence[5],
+        ok: false,
+        error: "UNAVAILABLE: unexpected argument extraTop for the fixture call",
+      },
+    ])
+    expect(sequenceEffects).toEqual(expectedEffects)
+    expect(sequenceState).toEqual(afterTwo)
   })
 
   test("validates exact own data descriptors, recursive immutability, uncertain/extra fields and newer-kit controls", () => {
@@ -1025,6 +1132,21 @@ describe("the programmatic PsychoEngine syntheticProviderFixture", () => {
           /different state/,
         ],
       ),
+      [
+        "collisional accounts object",
+        () => deepFreezeTest({ ...base, accounts: { $array: 0, $entries: {} } }) as unknown as SyntheticProviderFixture,
+        /accounts that differ/,
+      ],
+      [
+        "collisional state array",
+        () => {
+          const copy = structuredClone(base)
+          const state = copy["state"] as { toolset: { loaded: unknown } }
+          state.toolset.loaded = { $array: 0, $entries: {} }
+          return deepFreezeTest(copy) as unknown as SyntheticProviderFixture
+        },
+        /different state/,
+      ],
       ["other plugin", () => syntheticProviderFixture({ ...capturedSpec(), plugin: "other" }), /fixture for other/],
       ["changed state", () => syntheticProviderFixture({ ...capturedSpec(), state: {} }), /different state/],
       ["changed inputs", () => syntheticProviderFixture({ ...capturedSpec(), inputs: {} }), /different inputs/],
@@ -1115,7 +1237,7 @@ describe("the programmatic PsychoEngine syntheticProviderFixture", () => {
     const root = mkdtempSync(join(tmpdir(), "pe-fixture-kit-"))
     try {
       const graphs = await loadSeparateKitGraphs(root)
-      const reference = structuredClone(psychoengineSyntheticFixture) as unknown as SyntheticProviderFixture
+      const reference = deepFreezeTest(structuredClone(psychoengineSyntheticFixture)) as unknown as SyntheticProviderFixture
       let cleanSpec: SyntheticProviderFixtureSpec | undefined
       let cleanCalls = 0
       const fromClean = createFixture((spec) => {
