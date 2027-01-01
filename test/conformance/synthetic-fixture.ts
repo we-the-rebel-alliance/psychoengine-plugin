@@ -16,8 +16,7 @@
  * Nothing here widens permissions, asserts authority, skips activation or labels a synthetic result as real.
  */
 import { createHash } from "node:crypto"
-import { readFileSync } from "node:fs"
-import { isAbsolute, join, relative, resolve, sep } from "node:path"
+import { isAbsolute, relative, resolve, sep } from "node:path"
 import {
   type SyntheticAsk,
   type SyntheticAskDecision,
@@ -43,7 +42,7 @@ import {
   pathOperations,
   positiveArgs,
   previewAsset,
-  repo,
+  PSYCHOENGINE_DOMAIN_INVENTORY,
   restrictedOperations,
   SYNTHETIC_PROJECT_ROOT,
   toolsetOperations,
@@ -60,15 +59,6 @@ const PATH_INDEX: Readonly<Record<string, number>> = {
   "render.export": 3,
   "render.capture": 4,
 }
-
-const liveTools = JSON.parse(readFileSync(join(repo, "test", "fixtures", "live-tools.json"), "utf8")) as {
-  readonly tools: readonly { readonly domain: string }[]
-}
-const DOMAIN_COUNTS = new Map<string, number>()
-for (const tool of liveTools.tools) DOMAIN_COUNTS.set(tool.domain, (DOMAIN_COUNTS.get(tool.domain) ?? 0) + 1)
-export const PSYCHOENGINE_DOMAIN_INVENTORY: readonly { readonly domain: string; readonly count: number }[] = [...DOMAIN_COUNTS.entries()]
-  .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
-  .map(([domain, count]) => ({ domain, count }))
 
 const TOOL_OPERATIONS = new Map<string, { readonly expectation: RouteExpectation; readonly operation: string }>()
 for (const [method, expectation] of methods) {
@@ -751,7 +741,7 @@ function validateFactoryResult(
   if (held["kind"] !== "synthetic-provider-fixture") invalid("a value without the synthetic-provider-fixture kind")
   if (held["plugin"] !== manifest.plugin.name) invalid(`a fixture for ${String(held["plugin"])} instead of ${manifest.plugin.name}`)
   if (canonicalJson(held["accounts"]) !== before.accounts) invalid("a fixture with accounts that differ from the immutable pre-call reference")
-  if (held["state"] && canonicalJson(held["state"]) !== before.state) invalid("a fixture with a different state")
+  if (canonicalJson(held["state"]) !== before.state) invalid("a fixture with a different state")
   if (canonicalJson(held["inputs"]) !== before.inputs) invalid("a fixture with different inputs")
   if (canonicalJson(held["expectedEffects"]) !== before.expectedEffects) invalid("a fixture with different expected effects")
   if (hasOptions && canonicalJson(held["options"]) !== before.options) invalid("a fixture with different options")

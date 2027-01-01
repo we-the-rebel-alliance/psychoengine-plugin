@@ -367,6 +367,23 @@ describe("the packed PsychoEngine fixture boundary in OpenCode 2.6.7", () => {
 
       const invoke = await toolInvoker(host, allowSession.id)
 
+      const wrongSessionArgs = {}
+      const wrongSession = await invoke("psychoengine_scene_query", wrongSessionArgs)
+      expect(wrongSession.ok, "wrong session refused before any success").toBe(false)
+      if (!wrongSession.ok) expect(wrongSession.message).toMatch(/different session/i)
+      expectedCalls.push({
+        tool: "scene_query",
+        operation: "scene.query",
+        session: "s_fake",
+        arguments: wrongSessionArgs,
+        error: "schema loaded for a different session. Attach or call by registry name",
+        isError: true,
+        revision: "r_0",
+      })
+      expectTrace("direct wrong session before success")
+      expect(rawState(stateDir)).toBeNull()
+      expect(treeState(projectRoot)).toEqual({})
+
       const read = await invoke("psychoengine_call", { name: "scene.query", session: "s_fake", args: {} })
       expect(read.ok, read.ok ? "" : read.message).toBe(true)
       if (read.ok) expect(read.output).toEqual({ rows: [{ id: "camera", name: "Opening" }], total: 1, revision: "r_0" })
@@ -387,9 +404,11 @@ describe("the packed PsychoEngine fixture boundary in OpenCode 2.6.7", () => {
       const write = await invoke("psychoengine_call", writeArgs)
       expect(write.ok, write.ok ? "" : write.message).toBe(true)
       if (write.ok) expect(write.output).toEqual({ ok: true, operation: "scene.patch", revision: "r_1", requestKey: "host-call-patch" })
-      expectedCalls.push({ tool: "call", operation: "scene.patch", session: "s_fake", arguments: writeArgs, isError: false, revision: "r_1" })
+      expectedCalls.push({ tool: "call", operation: "scene.patch", session: "s_fake", arguments: writeArgs, isError: false, revision: "r_0" })
       expectedEffects.push({ tool: "call", operation: "scene.patch", class: "write", requestKey: "host-call-patch", revision: "r_1" })
       expectTrace("call write")
+      expect(jsonLines(callsFile).at(-1)?.revision, "call attempt revision precedes the effect").toBe("r_0")
+      expect(jsonLines(effectsFile).at(-1)?.revision, "effect revision follows the write").toBe("r_1")
       const expectedAfterWrite = expectedStateAfter(beforeWriteState, "scene.patch")
       expect(syntheticState(stateDir), "complete state delta after dispatcher write").toEqual(expectedAfterWrite)
       expect(treeState(projectRoot)).toEqual({})
@@ -467,23 +486,6 @@ describe("the packed PsychoEngine fixture boundary in OpenCode 2.6.7", () => {
         revision: "r_1",
       })
       expectTrace("call extra top-level argument")
-      expect(rawState(stateDir)).toBe(rawAfterWrite)
-      expect(treeState(projectRoot)).toEqual({})
-
-      const wrongSessionArgs = {}
-      const wrongSession = await invoke("psychoengine_scene_query", wrongSessionArgs)
-      expect(wrongSession.ok, "wrong session refused").toBe(false)
-      if (!wrongSession.ok) expect(wrongSession.message).toMatch(/different session/i)
-      expectedCalls.push({
-        tool: "scene_query",
-        operation: "scene.query",
-        session: "s_fake",
-        arguments: wrongSessionArgs,
-        error: "schema loaded for a different session. Attach or call by registry name",
-        isError: true,
-        revision: "r_1",
-      })
-      expectTrace("direct wrong session")
       expect(rawState(stateDir)).toBe(rawAfterWrite)
       expect(treeState(projectRoot)).toEqual({})
 
@@ -710,7 +712,7 @@ describe("the packed PsychoEngine fixture boundary in OpenCode 2.6.7", () => {
         session: "s_fake",
         arguments: args,
         isError: false,
-        revision: "r_1",
+        revision: "r_0",
       })
       expectedEffects.push({ tool: "scene_patch", operation: "scene.patch", class: "write", requestKey: "host-ask-patch", revision: "r_1" })
       expectTrace("approved mutation after")
@@ -831,10 +833,12 @@ describe("the packed PsychoEngine fixture boundary in OpenCode 2.6.7", () => {
         session: "s_fake",
         arguments: dispatchArgs,
         isError: false,
-        revision: "r_2",
+        revision: "r_1",
       })
       expectedEffects.push({ tool: "call", operation: "scene.patch", class: "write", requestKey: "host-dispatch-ask", revision: "r_2" })
       expectTrace("approved dispatcher after")
+      expect(jsonLines(callsFile).at(-1)?.revision, "dispatcher attempt revision precedes the effect").toBe("r_1")
+      expect(jsonLines(effectsFile).at(-1)?.revision, "dispatcher effect revision follows the write").toBe("r_2")
       expect(syntheticState(stateDir)).toEqual(expectedStateAfter(beforeDispatchApproval, "scene.patch"))
       const rawAfterDispatch = rawState(stateDir)
       expect(treeState(projectRoot)).toEqual({})

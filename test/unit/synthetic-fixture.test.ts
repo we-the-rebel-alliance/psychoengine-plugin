@@ -25,6 +25,7 @@ import {
   methods,
   pathOperations,
   positiveArgs,
+  PSYCHOENGINE_DOMAIN_INVENTORY,
   repo,
   restrictedOperations,
   toolsetOperations,
@@ -34,7 +35,6 @@ import { effectProblems, sameJson, stateProblems } from "../support/synthetic-ef
 import {
   callPsychoengineMcp,
   createFixture,
-  PSYCHOENGINE_DOMAIN_INVENTORY,
   PSYCHOENGINE_EXPECTED_EFFECTS,
   PSYCHOENGINE_FIXTURE_INPUTS,
   PSYCHOENGINE_MCP_TOOLS,
@@ -567,9 +567,18 @@ describe("the programmatic PsychoEngine syntheticProviderFixture", () => {
     expect(state.revision).toBe("r_1")
     expect(state.operations["scene.patch"]).toBe(1)
     expect(first.attempts).toBe(1)
+    const expectedRequestKey = String(args.args["requestKey"])
+    expect(first.result).toEqual({
+      ok: true,
+      operation: "scene.patch",
+      revision: "r_1",
+      requestKey: expectedRequestKey,
+    })
     const expectedAfter = expectedFixtureStateAfter(createFixtureState(), "scene.patch", args.args)
+    expect(first.result).toEqual(expectedAfter.applied[expectedRequestKey]?.response)
     expect(state).toEqual(expectedAfter)
     expect(effectProblems(first.effects, before, state, PSYCHOENGINE_EXPECTED_EFFECTS["mcp:call"]!)).toEqual([])
+    expect(first.observations[0]).toMatchObject({ server: "psychoengine", tool: "call", operation: "scene.patch", ok: true })
 
     const afterFirst = structuredClone(state)
     const replay = await attemptAdapter("call", { name: args.name, session: args.session, args: {...args.args} }, { state })
@@ -1009,6 +1018,13 @@ describe("the programmatic PsychoEngine syntheticProviderFixture", () => {
     ).toThrow(/different mcpStatus/)
 
     const cases: readonly [string, () => SyntheticProviderFixture, RegExp][] = [
+      ...([null, false, 0, "", undefined] as const).map(
+        (replacement): [string, () => SyntheticProviderFixture, RegExp] => [
+          `falsy state ${String(replacement)}`,
+          () => deepFreezeTest({ ...base, state: replacement }) as unknown as SyntheticProviderFixture,
+          /different state/,
+        ],
+      ),
       ["other plugin", () => syntheticProviderFixture({ ...capturedSpec(), plugin: "other" }), /fixture for other/],
       ["changed state", () => syntheticProviderFixture({ ...capturedSpec(), state: {} }), /different state/],
       ["changed inputs", () => syntheticProviderFixture({ ...capturedSpec(), inputs: {} }), /different inputs/],
@@ -1134,6 +1150,16 @@ describe("the programmatic PsychoEngine syntheticProviderFixture", () => {
       expect(isTrustedSyntheticFixture(fromObserved)).toBe(false)
       expect(publicFixtureProblems(fromObserved)).toEqual([])
       expect(callerProblems(fromObserved, graphs.observe, reference)).toEqual([])
+      for (const fixture of [fromClean, fromObserved]) {
+        const decorated = Object.assign([...fixture.accounts], { extra: "decorated" })
+        expect(() =>
+          createFixture(() => deepFreezeTest({ ...fixture, accounts: decorated }) as unknown as SyntheticProviderFixture),
+        ).toThrow(/accounts that differ/)
+        const sparse = new Array(1)
+        expect(() =>
+          createFixture(() => deepFreezeTest({ ...fixture, accounts: sparse }) as unknown as SyntheticProviderFixture),
+        ).toThrow(/accounts that differ/)
+      }
 
       const observed = graphs.observe(fromObserved)
       const { serialized, adapters } = observed

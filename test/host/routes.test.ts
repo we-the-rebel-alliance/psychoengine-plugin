@@ -14,6 +14,7 @@ import {
   jsonLines,
   methods,
   pathOperations,
+  PSYCHOENGINE_DOMAIN_INVENTORY,
   pathTarget,
   positiveArgs,
   previewAsset,
@@ -78,11 +79,15 @@ function verifyReadShape(output: Record<string, unknown>, expectation: RouteExpe
     return
   }
   if (expectation.shape === "toolset.list") {
-    expect(output).toMatchObject({ session: "s_fake", generic: "call" })
-    for (const key of ["domains", "loaded", "grants", "compact"]) {
-      expect(Array.isArray(output[key]), `toolset.list ${key}`).toBe(true)
-    }
-    expect(output.grants).toEqual(expect.arrayContaining(["read", "stage", "commit", "execute", "acquire", "native"]))
+    expect(output).toEqual({
+      session: "s_fake",
+      domains: PSYCHOENGINE_DOMAIN_INVENTORY.map(({ domain, count }) => ({ domain, count, permitted: count, loaded: false })),
+      loaded: [],
+      grants: ["acquire", "commit", "execute", "native", "read", "stage"],
+      compact: ["guide", "search", "describe", "session.open", "session.list", "session.attach", "script.run"],
+      generic: "call",
+    })
+    expect((output.domains as unknown[]).length).toBe(62)
     return
   }
   if (expectation.shape === "scene.plan") {
@@ -229,10 +234,7 @@ describe("packed candidate route coverage", () => {
     const callsFile = join(stateDir, "fake-calls.jsonl")
     const effects = () => jsonLines(effectsFile)
     const calls = () => jsonLines(callsFile)
-    const revisionOf = () => {
-      const entries = calls()
-      return (entries.at(-1)?.revision as string | undefined) ?? "r_0"
-    }
+    const revisionOf = () => syntheticState(stateDir).revision
     const host = await startHost({
       packageDir,
       options: { tools: "*", session: "s_fake", stateDir, projectRoot },

@@ -46,6 +46,15 @@ export const restrictedOperations = new Set(
     .flatMap(([, expectation]) => (expectation.operation === null ? [] : [expectation.operation])),
 )
 
+const liveTools = JSON.parse(readFileSync(join(repo, "test", "fixtures", "live-tools.json"), "utf8")) as {
+  readonly tools: readonly { readonly domain: string }[]
+}
+const domainCounts = new Map<string, number>()
+for (const tool of liveTools.tools) domainCounts.set(tool.domain, (domainCounts.get(tool.domain) ?? 0) + 1)
+export const PSYCHOENGINE_DOMAIN_INVENTORY: readonly { readonly domain: string; readonly count: number }[] = [...domainCounts.entries()]
+  .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
+  .map(([domain, count]) => ({ domain, count }))
+
 export function actionOf(method: string): string {
   return `psychoengine_${method.startsWith("mcp:") ? method.slice(4) : method}`
 }
@@ -162,12 +171,26 @@ export function escapeArgs(operation: string, requestKey: string): Record<string
 }
 
 export function canonicalJson(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`
-  if (value !== null && typeof value === "object") {
-    const entries = Object.entries(value as Record<string, unknown>).sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
-    return `{${entries.map(([key, item]) => `${JSON.stringify(key)}:${canonicalJson(item)}`).join(",")}}`
+  if (value === undefined) return "undefined"
+  if (typeof value === "number") {
+    if (Number.isNaN(value)) return "number:NaN"
+    if (value === Infinity) return "number:Infinity"
+    if (value === -Infinity) return "number:-Infinity"
+    if (Object.is(value, -0)) return "number:-0"
+    return String(value)
   }
-  return JSON.stringify(value) ?? "null"
+  if (typeof value === "bigint") return `bigint:${value}`
+  if (typeof value === "string" || typeof value === "boolean" || value === null) return JSON.stringify(value)
+  if (typeof value === "symbol" || typeof value === "function") return `${typeof value}:${String(value)}`
+  if (Array.isArray(value)) {
+    const keys = Object.keys(value).sort((left, right) => (left < right ? -1 : left > right ? 1 : 0))
+    const entries = keys.map((key) => `${JSON.stringify(key)}:${canonicalJson((value as unknown as Record<string, unknown>)[key])}`)
+    return `{"$array":${value.length},"$entries":{${entries.join(",")}}}`
+  }
+  const entries = Object.keys(value as Record<string, unknown>)
+    .sort((left, right) => (left < right ? -1 : left > right ? 1 : 0))
+    .map((key) => `${JSON.stringify(key)}:${canonicalJson((value as Record<string, unknown>)[key])}`)
+  return `{${entries.join(",")}}`
 }
 
 export interface AppliedRecord {
