@@ -8,6 +8,11 @@ import { fileURLToPath } from "node:url"
 const here = dirname(fileURLToPath(import.meta.url))
 const selfPath = realpathSync(fileURLToPath(import.meta.url))
 const fixture = JSON.parse(readFileSync(join(here, "live-tools.json"), "utf8"))
+const domainCounts = new Map()
+for (const tool of fixture.tools) domainCounts.set(tool.domain, (domainCounts.get(tool.domain) ?? 0) + 1)
+const domainInventory = [...domainCounts.entries()]
+  .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
+  .map(([domain, count]) => ({ domain, count }))
 const args = process.argv.slice(2)
 
 function emit(value) {
@@ -145,10 +150,22 @@ if (args[0] === "mcp") {
     appendFileSync(effectsFile, `${JSON.stringify({ ...entry, revision: revisionId() })}\n`)
   }
 
-  const recordCall = (entry) => {
-    if (callsFile === null) return
+  const recordCallStart = (entry) => {
+    if (callsFile === null) return undefined
     mkdirSync(dirname(callsFile), { recursive: true })
-    appendFileSync(callsFile, `${JSON.stringify({ ...entry, revision: revisionId() })}\n`)
+    const record = { ...entry, revision: revisionId() }
+    appendFileSync(callsFile, `${JSON.stringify(record)}\n`)
+    return record
+  }
+
+  const recordCallFinish = (record, outcome) => {
+    if (callsFile === null || record === undefined) return
+    const lines = readFileSync(callsFile, "utf8")
+      .split("\n")
+      .filter((line) => line !== "")
+    const last = JSON.parse(lines.at(-1))
+    lines[lines.length - 1] = JSON.stringify({ ...last, ...outcome })
+    writeFileSync(callsFile, `${lines.join("\n")}\n`)
   }
 
   const withinRoot = (candidate) => {
@@ -253,9 +270,14 @@ if (args[0] === "mcp") {
     if (operation === "toolset.list") {
       return ok({
         session: session,
-        domains: [{ domain: "scene", count: 4, permitted: 4, loaded: loaded.has("scene") }],
-        loaded: [...loaded],
-        grants: [...grants],
+        domains: domainInventory.map(({ domain, count }) => ({
+          domain,
+          count,
+          permitted: count,
+          loaded: loaded.has(domain),
+        })),
+        loaded: [...loaded].sort(),
+        grants: [...grants].sort(),
         compact: ["guide", "search", "describe", "session.open", "session.list", "session.attach", "script.run"],
         generic: "call",
       })
@@ -397,14 +419,20 @@ if (args[0] === "mcp") {
       const tool = typeof params.name === "string" ? params.name : ""
       const callArguments = params.arguments !== null && typeof params.arguments === "object" && !Array.isArray(params.arguments) ? params.arguments : {}
       const requestedOperation = tool === "call" && typeof callArguments.name === "string" ? callArguments.name : (byName.get(tool)?.operation ?? null)
+      const attempt = recordCallStart({
+        tool,
+        operation: requestedOperation,
+        session,
+        arguments: params.arguments,
+      })
       const knownNames = new Set(currentTools().map((entry) => entry.name))
       if (!knownNames.has(tool)) {
-        recordCall({ tool, operation: requestedOperation, session, error: "unknown tool", isError: true })
+        recordCallFinish(attempt, { error: "unknown tool", isError: true })
         return { jsonrpc: "2.0", id: message.id, error: { code: -32602, message: "unknown tool" } }
       }
       const result = execute(tool, params)
       if (result.error !== undefined) {
-        recordCall({ tool, operation: requestedOperation, session, error: result.error, isError: true })
+        recordCallFinish(attempt, { error: result.error, isError: true })
         return { jsonrpc: "2.0", id: message.id, error: { code: -32602, message: result.error } }
       }
       const answer = result.result
@@ -417,7 +445,10 @@ if (args[0] === "mcp") {
           code = null
         }
       }
-      recordCall({ tool, operation: requestedOperation, session, isError: answer?.isError === true, ...(code === null ? {} : { code }) })
+      recordCallFinish(attempt, {
+        isError: answer?.isError === true,
+        ...(code === null ? {} : { code }),
+      })
       return { jsonrpc: "2.0", id: message.id, result: answer }
     }
     return { jsonrpc: "2.0", id: message.id, error: { code: -32601, message: "Method not found" } }

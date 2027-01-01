@@ -1,31 +1,36 @@
 import "./isolate.js"
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test"
 import { execFileSync } from "node:child_process"
-import { createHash } from "node:crypto"
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs"
-import { basename, dirname, isAbsolute, join, relative, sep } from "node:path"
-import { fileURLToPath } from "node:url"
+import { basename, dirname, isAbsolute, join, relative } from "node:path"
 import { evaluate } from "@we-the-rebel-alliance/plugin-contract/access"
+import {
+  actionOf,
+  escapeArgs,
+  expectations,
+  expectedPathTree,
+  expectedStateAfter,
+  fixedReadOperations,
+  jsonLines,
+  methods,
+  pathOperations,
+  PSYCHOENGINE_DOMAIN_INVENTORY,
+  pathTarget,
+  positiveArgs,
+  previewAsset,
+  rawState,
+  repo,
+  syntheticState,
+  toolsetOperations,
+  treeState,
+  type RouteExpectation,
+} from "../support/route-model.js"
 import { agentBlocked, type Agents } from "./agents.js"
 import { startHost } from "./harness.js"
 
-const repo = fileURLToPath(new URL("../../", import.meta.url))
 const work = realpathSync(mkdtempSync(join(repo, "test", ".routes-")))
 const fakePe = join(repo, "test", "fixtures", "fake-pe.mjs")
-const previewAsset = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1" fill="#3454bc"/></svg>\n'
 const sourceVersion = (JSON.parse(readFileSync(join(repo, "package.json"), "utf8")) as { version: string }).version
-
-interface RouteExpectation {
-  readonly class: "read" | "write" | "export" | "delete" | "send" | "share" | "admin"
-  readonly kind: "plugin" | "dispatcher" | "operation"
-  readonly operation: string | null
-  readonly operations: readonly string[]
-  readonly domain: string | null
-  readonly boundary: "positive-invalid" | "dispatcher" | "stateful-invalid-denied" | "restricted-denied" | "restricted-invalid"
-  readonly shape: string
-  readonly invalidRoute: "rpc" | "dispatcher" | "direct" | "direct-keyless" | "dispatcher-only" | "permission" | "direct-session"
-  readonly restricted?: string
-}
 
 interface InstalledPackage {
   readonly version: string
@@ -34,128 +39,11 @@ interface InstalledPackage {
   }
 }
 
-const expectations = JSON.parse(readFileSync(join(repo, "test", "fixtures", "route-expectations.json"), "utf8")) as {
-  readonly methods: Record<string, RouteExpectation>
-}
-const methods = Object.entries(expectations.methods)
 const expectedToolIds = methods
   .map(([name]) => `psychoengine_${name.startsWith("mcp:") ? name.slice(4) : name}`)
   .sort()
-const fixedReadOperations = new Set(["guide", "search", "describe", "session.list", "session.attach"])
-const toolsetOperations = new Set(["toolset.load", "toolset.unload"])
-const pathOperations = new Set(["project.create", "export.web", "render.export", "render.capture"])
 let packageDir = ""
 let installedPackage: InstalledPackage
-
-function actionOf(method: string): string {
-  return `psychoengine_${method.startsWith("mcp:") ? method.slice(4) : method}`
-}
-
-function jsonLines(file: string): Record<string, unknown>[] {
-  if (!existsSync(file)) return []
-  return readFileSync(file, "utf8")
-    .split("\n")
-    .filter((line) => line.trim() !== "")
-    .map((line) => JSON.parse(line) as Record<string, unknown>)
-}
-
-function treeState(root: string): Record<string, string> {
-  const found: Record<string, string> = {}
-  const visit = (directory: string) => {
-    for (const entry of readdirSync(directory, { withFileTypes: true }).sort((left, right) => left.name.localeCompare(right.name))) {
-      const full = join(directory, entry.name)
-      const rel = relative(root, full).split(sep).join("/")
-      if (entry.isDirectory()) {
-        found[`dir:${rel}`] = ""
-        visit(full)
-      } else if (entry.isFile()) {
-        const bytes = readFileSync(full)
-        found[`file:${rel}`] = `${bytes.length}:${createHash("sha256").update(bytes).digest("hex")}`
-      } else {
-        found[`other:${rel}`] = ""
-      }
-    }
-  }
-  if (existsSync(root)) visit(root)
-  return found
-}
-
-const syntheticStateFile = (stateDir: string) => join(stateDir, "fake-state.json")
-const rawState = (stateDir: string): string | null => {
-  const file = syntheticStateFile(stateDir)
-  return existsSync(file) ? readFileSync(file, "utf8") : null
-}
-interface SyntheticState {
-  readonly revision: string
-  readonly operations: Record<string, number>
-  readonly toolset: { readonly loaded: string[]; readonly grants: string[] }
-}
-
-function syntheticState(stateDir: string): SyntheticState {
-  const raw = rawState(stateDir)
-  if (raw === null) return { revision: "r_0", operations: {}, toolset: { loaded: [], grants: ["acquire", "commit", "execute", "native", "read", "stage"] } }
-  return JSON.parse(raw) as SyntheticState
-}
-
-function expectedStateAfter(before: SyntheticState, operation: string): SyntheticState {
-  const operations = { ...before.operations }
-  operations[operation] = (operations[operation] ?? 0) + 1
-  let revision = before.revision
-  if (operation === "scene.patch" || operation === "tx.commit") {
-    const match = /^r_(\d+)$/.exec(before.revision)
-    if (match === null) throw new Error(`unexpected synthetic revision ${before.revision}`)
-    revision = `r_${Number(match[1]) + 1}`
-  }
-  let loaded = [...before.toolset.loaded].sort()
-  if (operation === "toolset.load") loaded = [...new Set([...loaded, "scene"])].sort()
-  if (operation === "toolset.unload") loaded = loaded.filter((entry) => entry !== "scene").sort()
-  return { revision, operations, toolset: { loaded, grants: [...before.toolset.grants].sort() } }
-}
-
-function expectedPathTree(
-  before: Record<string, string>,
-  operation: string,
-  projectRoot: string,
-  target: string,
-): Record<string, string> {
-  const expected = { ...before }
-  const relativeTarget = relative(projectRoot, target).split(sep).join("/")
-  const parts = relativeTarget.split("/")
-  const directories: string[] = []
-  for (let position = 0; position < parts.length - 1; position += 1) {
-    directories.push(parts.slice(0, position + 1).join("/"))
-  }
-  if (operation === "project.create") directories.push(relativeTarget)
-  for (const directory of directories) expected[`dir:${directory}`] = ""
-  if (operation !== "project.create") {
-    const bytes = Buffer.from(previewAsset)
-    expected[`file:${relativeTarget}`] = `${bytes.length}:${createHash("sha256").update(bytes).digest("hex")}`
-  }
-  return expected
-}
-
-function positiveArgs(operation: string, index: number, requestKey: string): Record<string, unknown> {
-  if (operation === "project.create") return { session: "s_fake", requestKey, path: `route-created/${index}` }
-  if (operation === "export.web") return { session: "s_fake", requestKey, output: `route-export/${index}/index.html` }
-  if (operation === "render.export") return { session: "s_fake", requestKey, output: `route-render-export/${index}/still.svg` }
-  if (operation === "render.capture") return { session: "s_fake", requestKey, output: `route-capture/${index}/still.svg` }
-  if (toolsetOperations.has(operation)) return { session: "s_fake", domains: ["scene"], requestKey }
-  return { session: "s_fake", requestKey }
-}
-
-function pathTarget(operation: string, index: number, projectRoot: string): string {
-  if (operation === "project.create") return join(projectRoot, "route-created", String(index))
-  if (operation === "export.web") return join(projectRoot, "route-export", String(index), "index.html")
-  if (operation === "render.export") return join(projectRoot, "route-render-export", String(index), "still.svg")
-  return join(projectRoot, "route-capture", String(index), "still.svg")
-}
-
-function escapeArgs(operation: string, requestKey: string): Record<string, unknown> {
-  if (operation === "project.create") return { session: "s_fake", requestKey, path: "../route-escape-created" }
-  if (operation === "export.web") return { session: "s_fake", requestKey, output: "../route-escape-web/index.html" }
-  if (operation === "render.export") return { session: "s_fake", requestKey, output: "../route-escape-export/still.svg" }
-  return { session: "s_fake", requestKey, output: "../route-escape-capture/still.svg" }
-}
 
 function verifyPathEffect(operation: string, index: number, projectRoot: string, output: Record<string, unknown>) {
   const target = pathTarget(operation, index, projectRoot)
@@ -178,33 +66,35 @@ function verifyPathEffect(operation: string, index: number, projectRoot: string,
 
 function verifyReadShape(output: Record<string, unknown>, expectation: RouteExpectation, operation: string, revision: string) {
   if (expectation.shape === "operation") {
-    expect(output).toMatchObject({ ok: true, operation, revision })
+    expect(output).toEqual({ ok: true, operation, revision })
     return
   }
   if (expectation.shape === "scene.query") {
-    expect(output).toMatchObject({ total: 1, revision })
-    expect(Array.isArray(output.rows), "scene.query rows").toBe(true)
+    expect(output).toEqual({ rows: [{ id: "camera", name: "Opening" }], total: 1, revision })
     return
   }
   if (expectation.shape === "project.validate") {
-    expect(output).toMatchObject({ verdict: "pass", issues: [], revision })
+    expect(output).toEqual({ verdict: "pass", issues: [], revision })
     return
   }
   if (expectation.shape === "toolset.list") {
-    expect(output).toMatchObject({ session: "s_fake", generic: "call" })
-    for (const key of ["domains", "loaded", "grants", "compact"]) {
-      expect(Array.isArray(output[key]), `toolset.list ${key}`).toBe(true)
-    }
-    expect(output.grants).toEqual(expect.arrayContaining(["read", "stage", "commit", "execute", "acquire", "native"]))
+    expect(output).toEqual({
+      session: "s_fake",
+      domains: PSYCHOENGINE_DOMAIN_INVENTORY.map(({ domain, count }) => ({ domain, count, permitted: count, loaded: false })),
+      loaded: [],
+      grants: ["acquire", "commit", "execute", "native", "read", "stage"],
+      compact: ["guide", "search", "describe", "session.open", "session.list", "session.attach", "script.run"],
+      generic: "call",
+    })
+    expect((output.domains as unknown[]).length).toBe(62)
     return
   }
   if (expectation.shape === "scene.plan") {
-    expect(output).toMatchObject({ ok: true, operation, preview: true, revision, effects: 0 })
-    expect(Array.isArray(output.ops), "scene.plan ops").toBe(true)
+    expect(output).toEqual({ ok: true, operation, preview: true, revision, ops: [], effects: 0 })
     return
   }
   if (expectation.shape === "film.preflight") {
-    expect(output).toMatchObject({ ok: true, operation, revision, ready: true, preview: false })
+    expect(output).toEqual({ ok: true, operation, revision, ready: true, preview: false })
     return
   }
   throw new Error(`unexpected read shape ${expectation.shape} for ${operation}`)
@@ -342,10 +232,7 @@ describe("packed candidate route coverage", () => {
     const callsFile = join(stateDir, "fake-calls.jsonl")
     const effects = () => jsonLines(effectsFile)
     const calls = () => jsonLines(callsFile)
-    const revisionOf = () => {
-      const entries = calls()
-      return (entries.at(-1)?.revision as string | undefined) ?? "r_0"
-    }
+    const revisionOf = () => syntheticState(stateDir).revision
     const host = await startHost({
       packageDir,
       options: { tools: "*", session: "s_fake", stateDir, projectRoot },
@@ -411,7 +298,7 @@ describe("packed candidate route coverage", () => {
           expect(effects().at(-1)).toMatchObject({ tool: "call", operation: "scene.patch", requestKey: "route-call-patch" })
           const expectedWriteState = expectedStateAfter(beforeWriteState, "scene.patch")
           if (acceptedWrite.ok) {
-            expect(acceptedWrite.output, "call positive write response").toMatchObject({
+            expect(acceptedWrite.output, "call positive write response").toEqual({
               ok: true,
               operation: "scene.patch",
               requestKey: "route-call-patch",
@@ -533,33 +420,43 @@ describe("packed candidate route coverage", () => {
           expect(afterState, `${method} full synthetic state delta`).toEqual(expectedState)
           expect(revisionOf(), method).toBe(expectedState.revision)
           expect(afterState.toolset.grants, method).toEqual(["acquire", "commit", "execute", "native", "read", "stage"])
+          const target = pathOperations.has(operation) ? pathTarget(operation, indexed, projectRoot) : undefined
+          const expectedPositive = toolsetOperations.has(operation)
+            ? {
+                session: "s_fake",
+                requestKey,
+                loaded: expectedState.toolset.loaded,
+                added: operation === "toolset.load" ? ["scene"] : [],
+                removed: operation === "toolset.unload" ? ["scene"] : [],
+              }
+            : {
+                ok: true,
+                operation,
+                requestKey,
+                revision: expectedState.revision,
+                ...(target === undefined
+                  ? {}
+                  : operation === "project.create"
+                    ? { project: target }
+                    : operation === "render.capture"
+                      ? { outputPath: target, previewAsset: "synthetic-svg" }
+                      : { outputPath: target }),
+              }
           if (toolsetOperations.has(operation)) {
             expect(revisionOf(), method).toBe(beforeRevision)
             expect(afterState.toolset.loaded, method).toEqual(expectedState.toolset.loaded)
-            expect(positiveOutput, method).toMatchObject({
-              session: "s_fake",
-              requestKey,
-              loaded: expectedState.toolset.loaded,
-              added: operation === "toolset.load" ? ["scene"] : [],
-              removed: operation === "toolset.unload" ? ["scene"] : [],
-            })
+          } else if (operation === "scene.patch" || operation === "tx.commit") {
+            expect(revisionOf(), method).not.toBe(beforeRevision)
           } else {
-            if (operation === "scene.patch" || operation === "tx.commit") expect(revisionOf(), method).not.toBe(beforeRevision)
-            else expect(revisionOf(), method).toBe(beforeRevision)
-            expect(positiveOutput, `${method} positive response`).toMatchObject({
-              ok: true,
-              operation,
-              requestKey,
-              revision: expectedState.revision,
-            })
+            expect(revisionOf(), method).toBe(beforeRevision)
           }
+          expect(positiveOutput, `${method} positive response`).toEqual(expectedPositive)
           if (pathOperations.has(operation)) {
             verifyPathEffect(operation, indexed, projectRoot, positiveOutput)
-            expect(effects().at(-1)).toMatchObject({ path: pathTarget(operation, indexed, projectRoot) })
-            expect(existsSync(pathTarget(operation, indexed, projectRoot)), method).toBe(true)
-            const target = pathTarget(operation, indexed, projectRoot)
+            expect(effects().at(-1)).toMatchObject({ path: target })
+            expect(existsSync(target!), method).toBe(true)
             expect(treeState(projectRoot), `${method} complete tree delta`).toEqual(
-              expectedPathTree(beforeTree, operation, projectRoot, target),
+              expectedPathTree(beforeTree, operation, projectRoot, target!),
             )
           } else {
             expect(treeState(projectRoot), method).toEqual(beforeTree)
