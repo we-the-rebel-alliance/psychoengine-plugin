@@ -399,12 +399,12 @@ if (args[0] === "mcp") {
       const requestedOperation = tool === "call" && typeof callArguments.name === "string" ? callArguments.name : (byName.get(tool)?.operation ?? null)
       const knownNames = new Set(currentTools().map((entry) => entry.name))
       if (!knownNames.has(tool)) {
-        recordCall({ tool, operation: requestedOperation, session, error: "unknown tool", isError: true })
+        recordCall({ tool, operation: requestedOperation, session, arguments: params.arguments, error: "unknown tool", isError: true })
         return { jsonrpc: "2.0", id: message.id, error: { code: -32602, message: "unknown tool" } }
       }
       const result = execute(tool, params)
       if (result.error !== undefined) {
-        recordCall({ tool, operation: requestedOperation, session, error: result.error, isError: true })
+        recordCall({ tool, operation: requestedOperation, session, arguments: params.arguments, error: result.error, isError: true })
         return { jsonrpc: "2.0", id: message.id, error: { code: -32602, message: result.error } }
       }
       const answer = result.result
@@ -417,7 +417,14 @@ if (args[0] === "mcp") {
           code = null
         }
       }
-      recordCall({ tool, operation: requestedOperation, session, isError: answer?.isError === true, ...(code === null ? {} : { code }) })
+      recordCall({
+        tool,
+        operation: requestedOperation,
+        session,
+        arguments: params.arguments,
+        isError: answer?.isError === true,
+        ...(code === null ? {} : { code }),
+      })
       return { jsonrpc: "2.0", id: message.id, result: answer }
     }
     return { jsonrpc: "2.0", id: message.id, error: { code: -32601, message: "Method not found" } }

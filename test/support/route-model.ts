@@ -214,9 +214,7 @@ export function expectedEffectTarget(operation: string, args: Readonly<Record<st
 }
 
 export function fixtureFingerprint(operation: string, args: Readonly<Record<string, unknown>>): string {
-  const normalized = { ...args }
-  delete normalized["session"]
-  return canonicalJson([operation, "s_fake", normalized])
+  return canonicalJson([operation, "s_fake", args])
 }
 
 export function expectedFixtureResult(

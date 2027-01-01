@@ -148,6 +148,7 @@ function answerPermissions(
   host: Host,
   sessionID: string,
   expectedAction: string,
+  expectedResources: readonly string[],
   decision: "once" | "reject",
   beforeReply?: (request: PermissionRequest) => void | Promise<void>,
 ): PermissionResponder {
@@ -177,6 +178,9 @@ function answerPermissions(
             throw new Error("the host returned a malformed permission request")
           }
           if (action !== expectedAction) throw new Error(`the host asked ${action}, not the scoped ${expectedAction}`)
+          if (JSON.stringify(resources) !== JSON.stringify(expectedResources)) {
+            throw new Error(`the host asked resources ${JSON.stringify(resources)}, not the exact ${JSON.stringify(expectedResources)} for ${expectedAction}`)
+          }
           if (seen.has(id)) continue
           seen.add(id)
           const request: PermissionRequest = { id, action, resources: [...(resources as string[])] }
@@ -366,7 +370,14 @@ describe("the packed PsychoEngine fixture boundary in OpenCode 2.6.7", () => {
       const read = await invoke("psychoengine_call", { name: "scene.query", session: "s_fake", args: {} })
       expect(read.ok, read.ok ? "" : read.message).toBe(true)
       if (read.ok) expect(read.output).toEqual({ rows: [{ id: "camera", name: "Opening" }], total: 1, revision: "r_0" })
-      expectedCalls.push({ tool: "call", operation: "scene.query", session: "s_fake", isError: false, revision: "r_0" })
+      expectedCalls.push({
+        tool: "call",
+        operation: "scene.query",
+        session: "s_fake",
+        arguments: { name: "scene.query", session: "s_fake", args: {} },
+        isError: false,
+        revision: "r_0",
+      })
       expectTrace("call read")
       expect(rawState(stateDir)).toBeNull()
       expect(treeState(projectRoot)).toEqual({})
@@ -376,7 +387,7 @@ describe("the packed PsychoEngine fixture boundary in OpenCode 2.6.7", () => {
       const write = await invoke("psychoengine_call", writeArgs)
       expect(write.ok, write.ok ? "" : write.message).toBe(true)
       if (write.ok) expect(write.output).toEqual({ ok: true, operation: "scene.patch", revision: "r_1", requestKey: "host-call-patch" })
-      expectedCalls.push({ tool: "call", operation: "scene.patch", session: "s_fake", isError: false, revision: "r_1" })
+      expectedCalls.push({ tool: "call", operation: "scene.patch", session: "s_fake", arguments: writeArgs, isError: false, revision: "r_1" })
       expectedEffects.push({ tool: "call", operation: "scene.patch", class: "write", requestKey: "host-call-patch", revision: "r_1" })
       expectTrace("call write")
       const expectedAfterWrite = expectedStateAfter(beforeWriteState, "scene.patch")
@@ -387,45 +398,87 @@ describe("the packed PsychoEngine fixture boundary in OpenCode 2.6.7", () => {
       const replay = await invoke("psychoengine_call", writeArgs)
       expect(replay.ok, "replay responded").toBe(true)
       if (replay.ok && write.ok) expect(replay.output).toEqual(write.output)
-      expectedCalls.push({ tool: "call", operation: "scene.patch", session: "s_fake", isError: false, revision: "r_1" })
+      expectedCalls.push({ tool: "call", operation: "scene.patch", session: "s_fake", arguments: writeArgs, isError: false, revision: "r_1" })
       expectTrace("call replay")
       expect(rawState(stateDir), "replay leaves raw state unchanged").toBe(rawAfterWrite)
 
-      const conflict = await invoke("psychoengine_call", {
-        name: "scene.patch",
-        session: "s_fake",
-        args: { ops: [{ op: "changed" }], requestKey: "host-call-patch" },
-      })
+      const conflictArgs = { name: "scene.patch", session: "s_fake", args: { ops: [{ op: "changed" }], requestKey: "host-call-patch" } }
+      const conflict = await invoke("psychoengine_call", conflictArgs)
       expect(conflict.ok, "conflicting key refused").toBe(false)
       if (!conflict.ok) expect(conflict.message).toMatch(/request_key_conflict/)
-      expectedCalls.push({ tool: "call", operation: "scene.patch", session: "s_fake", isError: true, code: "request_key_conflict", revision: "r_1" })
+      expectedCalls.push({
+        tool: "call",
+        operation: "scene.patch",
+        session: "s_fake",
+        arguments: conflictArgs,
+        isError: true,
+        code: "request_key_conflict",
+        revision: "r_1",
+      })
       expectTrace("call key conflict")
       expect(rawState(stateDir)).toBe(rawAfterWrite)
       expect(treeState(projectRoot)).toEqual({})
 
-      const unknown = await invoke("psychoengine_call", { name: "unknown.operation", session: "s_fake", args: {} })
+      const unknownArgs = { name: "unknown.operation", session: "s_fake", args: {} }
+      const unknown = await invoke("psychoengine_call", unknownArgs)
       expect(unknown.ok, "unknown operation refused").toBe(false)
       if (!unknown.ok) expect(unknown.message).toMatch(/unknown_operation/)
-      expectedCalls.push({ tool: "call", operation: "unknown.operation", session: "s_fake", error: "unknown_operation: unknown.operation", isError: true, revision: "r_1" })
+      expectedCalls.push({
+        tool: "call",
+        operation: "unknown.operation",
+        session: "s_fake",
+        arguments: unknownArgs,
+        error: "unknown_operation: unknown.operation",
+        isError: true,
+        revision: "r_1",
+      })
       expectTrace("call unknown operation")
       expect(rawState(stateDir)).toBe(rawAfterWrite)
       expect(treeState(projectRoot)).toEqual({})
 
-      const keyless = await invoke("psychoengine_call", { name: "scene.patch", session: "s_fake", args: { ops: [] } })
+      const keylessArgs = { name: "scene.patch", session: "s_fake", args: { ops: [] } }
+      const keyless = await invoke("psychoengine_call", keylessArgs)
       expect(keyless.ok, "keyless write refused").toBe(false)
       if (!keyless.ok) expect(keyless.message).toMatch(/request_key_required/)
-      expectedCalls.push({ tool: "call", operation: "scene.patch", session: "s_fake", isError: true, code: "request_key_required", revision: "r_1" })
+      expectedCalls.push({
+        tool: "call",
+        operation: "scene.patch",
+        session: "s_fake",
+        arguments: keylessArgs,
+        isError: true,
+        code: "request_key_required",
+        revision: "r_1",
+      })
       expectTrace("call keyless write")
       expect(rawState(stateDir)).toBe(rawAfterWrite)
       expect(treeState(projectRoot)).toEqual({})
 
-      const wrongSession = await invoke("psychoengine_scene_query", {})
+      const extraArgs = { name: "scene.patch", session: "s_fake", args: { ops: [], requestKey: "host-call-extra" }, extra: true }
+      const extra = await invoke("psychoengine_call", extraArgs)
+      expect(extra.ok, "extra top-level call argument refused").toBe(false)
+      if (!extra.ok) expect(extra.message).toMatch(/unexpected call argument/)
+      expectedCalls.push({
+        tool: "call",
+        operation: "scene.patch",
+        session: "s_fake",
+        arguments: extraArgs,
+        error: "unexpected call argument",
+        isError: true,
+        revision: "r_1",
+      })
+      expectTrace("call extra top-level argument")
+      expect(rawState(stateDir)).toBe(rawAfterWrite)
+      expect(treeState(projectRoot)).toEqual({})
+
+      const wrongSessionArgs = {}
+      const wrongSession = await invoke("psychoengine_scene_query", wrongSessionArgs)
       expect(wrongSession.ok, "wrong session refused").toBe(false)
       if (!wrongSession.ok) expect(wrongSession.message).toMatch(/different session/i)
       expectedCalls.push({
         tool: "scene_query",
         operation: "scene.query",
         session: "s_fake",
+        arguments: wrongSessionArgs,
         error: "schema loaded for a different session. Attach or call by registry name",
         isError: true,
         revision: "r_1",
@@ -437,7 +490,8 @@ describe("the packed PsychoEngine fixture boundary in OpenCode 2.6.7", () => {
       const beforeProjectState = structuredClone(syntheticState(stateDir))
       const beforeProjectTree = treeState(projectRoot)
       const expectedProjectTarget = join(projectRoot, "host-created")
-      const project = await invoke("psychoengine_project_create", { session: "s_fake", requestKey: "host-project-create", path: "host-created" })
+      const projectArgs = { session: "s_fake", requestKey: "host-project-create", path: "host-created" }
+      const project = await invoke("psychoengine_project_create", projectArgs)
       expect(project.ok, project.ok ? "" : project.message).toBe(true)
       if (project.ok) {
         expect(project.output).toEqual({
@@ -448,7 +502,14 @@ describe("the packed PsychoEngine fixture boundary in OpenCode 2.6.7", () => {
           project: expectedProjectTarget,
         })
       }
-      expectedCalls.push({ tool: "project_create", operation: "project.create", session: "s_fake", isError: false, revision: "r_1" })
+      expectedCalls.push({
+        tool: "project_create",
+        operation: "project.create",
+        session: "s_fake",
+        arguments: projectArgs,
+        isError: false,
+        revision: "r_1",
+      })
       expectedEffects.push({
         tool: "project_create",
         operation: "project.create",
@@ -462,10 +523,19 @@ describe("the packed PsychoEngine fixture boundary in OpenCode 2.6.7", () => {
       expect(treeState(projectRoot)).toEqual(expectedPathTree(beforeProjectTree, "project.create", projectRoot, expectedProjectTarget))
       const rawAfterProject = rawState(stateDir)
 
-      const escaped = await invoke("psychoengine_project_create", { session: "s_fake", requestKey: "host-project-escape", path: "../escape" })
+      const escapedArgs = { session: "s_fake", requestKey: "host-project-escape", path: "../escape" }
+      const escaped = await invoke("psychoengine_project_create", escapedArgs)
       expect(escaped.ok, "escaped path refused").toBe(false)
       if (!escaped.ok) expect(escaped.message).toMatch(/path_outside_root/)
-      expectedCalls.push({ tool: "project_create", operation: "project.create", session: "s_fake", isError: true, code: "path_outside_root", revision: "r_1" })
+      expectedCalls.push({
+        tool: "project_create",
+        operation: "project.create",
+        session: "s_fake",
+        arguments: escapedArgs,
+        isError: true,
+        code: "path_outside_root",
+        revision: "r_1",
+      })
       expectTrace("direct escaped project create")
       expect(rawState(stateDir)).toBe(rawAfterProject)
       expect(treeState(projectRoot)).toEqual(expectedPathTree(beforeProjectTree, "project.create", projectRoot, expectedProjectTarget))
@@ -473,10 +543,18 @@ describe("the packed PsychoEngine fixture boundary in OpenCode 2.6.7", () => {
 
       const beforeLoadState = structuredClone(syntheticState(stateDir))
       const beforeLoadTree = treeState(projectRoot)
-      const load = await invoke("psychoengine_toolset_load", { session: "s_fake", domains: ["scene"], requestKey: "host-toolset-load" })
+      const loadArgs = { session: "s_fake", domains: ["scene"], requestKey: "host-toolset-load" }
+      const load = await invoke("psychoengine_toolset_load", loadArgs)
       expect(load.ok, load.ok ? "" : load.message).toBe(true)
       if (load.ok) expect(load.output).toEqual({ session: "s_fake", loaded: ["scene"], requestKey: "host-toolset-load", added: ["scene"], removed: [] })
-      expectedCalls.push({ tool: "toolset_load", operation: "toolset.load", session: "s_fake", isError: false, revision: "r_1" })
+      expectedCalls.push({
+        tool: "toolset_load",
+        operation: "toolset.load",
+        session: "s_fake",
+        arguments: loadArgs,
+        isError: false,
+        revision: "r_1",
+      })
       expectedEffects.push({ tool: "toolset_load", operation: "toolset.load", class: "write", requestKey: "host-toolset-load", revision: "r_1" })
       expectTrace("direct toolset load")
       const expectedAfterLoad = expectedStateAfter(beforeLoadState, "toolset.load")
@@ -484,10 +562,18 @@ describe("the packed PsychoEngine fixture boundary in OpenCode 2.6.7", () => {
       expect(treeState(projectRoot)).toEqual(beforeLoadTree)
 
       const beforeUnloadState = structuredClone(syntheticState(stateDir))
-      const unload = await invoke("psychoengine_toolset_unload", { session: "s_fake", domains: ["scene"], requestKey: "host-toolset-unload" })
+      const unloadArgs = { session: "s_fake", domains: ["scene"], requestKey: "host-toolset-unload" }
+      const unload = await invoke("psychoengine_toolset_unload", unloadArgs)
       expect(unload.ok, unload.ok ? "" : unload.message).toBe(true)
       if (unload.ok) expect(unload.output).toEqual({ session: "s_fake", loaded: [], requestKey: "host-toolset-unload", added: [], removed: ["scene"] })
-      expectedCalls.push({ tool: "toolset_unload", operation: "toolset.unload", session: "s_fake", isError: false, revision: "r_1" })
+      expectedCalls.push({
+        tool: "toolset_unload",
+        operation: "toolset.unload",
+        session: "s_fake",
+        arguments: unloadArgs,
+        isError: false,
+        revision: "r_1",
+      })
       expectedEffects.push({ tool: "toolset_unload", operation: "toolset.unload", class: "write", requestKey: "host-toolset-unload", revision: "r_1" })
       expectTrace("direct toolset unload")
       expect(syntheticState(stateDir)).toEqual(expectedStateAfter(beforeUnloadState, "toolset.unload"))
@@ -525,7 +611,7 @@ describe("the packed PsychoEngine fixture boundary in OpenCode 2.6.7", () => {
         permissions: [...OPEN, { action: "psychoengine.report", resource: "*", effect: "ask" }],
       })
       let reportChecks = 0
-      const rejectReport = answerPermissions(host, reportAsk.id, "psychoengine.report", "reject", () => {
+      const rejectReport = answerPermissions(host, reportAsk.id, "psychoengine.report", ["default:*"], "reject", () => {
         reportChecks += 1
         expectUntouched("declined report pending")
       })
@@ -540,11 +626,13 @@ describe("the packed PsychoEngine fixture boundary in OpenCode 2.6.7", () => {
       expect(rejectReport.replied(), "declined report prompt count").toBe(1)
       expect(reportChecks).toBe(1)
       expect(rejectReport.requests()).toHaveLength(1)
-      expect(rejectReport.requests()[0]).toMatchObject({ action: "psychoengine.report" })
+      expect(typeof rejectReport.requests()[0]?.id).toBe("string")
+      expect(rejectReport.requests()[0]?.action).toBe("psychoengine.report")
+      expect(rejectReport.requests()[0]?.resources).toEqual(["default:*"])
       expect(rejectReport.decisions()).toEqual(["reject"])
       expectUntouched("declined report after")
 
-      const approveReport = answerPermissions(host, reportAsk.id, "psychoengine.report", "once", () => {
+      const approveReport = answerPermissions(host, reportAsk.id, "psychoengine.report", ["default:*"], "once", () => {
         reportChecks += 1
         expectUntouched("approved report pending")
       })
@@ -558,7 +646,9 @@ describe("the packed PsychoEngine fixture boundary in OpenCode 2.6.7", () => {
       if (approvedReport.ok) expect(approvedReport.output).toEqual(expectedReport(projectRoot))
       expect(approveReport.replied(), "approved report prompt count").toBe(1)
       expect(reportChecks).toBe(2)
-      expect(approveReport.requests()[0]).toMatchObject({ action: "psychoengine.report" })
+      expect(typeof approveReport.requests()[0]?.id).toBe("string")
+      expect(approveReport.requests()[0]?.action).toBe("psychoengine.report")
+      expect(approveReport.requests()[0]?.resources).toEqual(["default:*"])
       expect(approveReport.decisions()).toEqual(["once"])
       expectUntouched("approved report")
       await assertNoModelStarted(host, reportAsk.id)
@@ -566,6 +656,7 @@ describe("the packed PsychoEngine fixture boundary in OpenCode 2.6.7", () => {
       const askRules = [
         ...OPEN,
         { action: "psychoengine_scene_patch", resource: "*", effect: "ask" as const },
+        { action: "psychoengine_call", resource: "*", effect: "ask" as const },
         { action: "psychoengine_fab_import", resource: "*", effect: "deny" as const },
       ]
       const askSession = await host.client.sessions.create({ agent: "build", location: host.location, permissions: askRules })
@@ -574,7 +665,7 @@ describe("the packed PsychoEngine fixture boundary in OpenCode 2.6.7", () => {
       const args = { session: "s_fake", requestKey: "host-ask-patch" }
 
       let checks = 0
-      const rejectPatch = answerPermissions(host, askSession.id, "psychoengine_scene_patch", "reject", () => {
+      const rejectPatch = answerPermissions(host, askSession.id, "psychoengine_scene_patch", ["*"], "reject", () => {
         checks += 1
         expectUntouched("declined mutation pending")
       })
@@ -588,12 +679,14 @@ describe("the packed PsychoEngine fixture boundary in OpenCode 2.6.7", () => {
       if (!deniedPatch.ok) expect(deniedPatch.message).toMatch(/PERMISSION_DENIED|denied|permission/i)
       expect(rejectPatch.replied(), "declined mutation prompt count").toBe(1)
       expect(checks).toBe(1)
-      expect(rejectPatch.requests()[0]).toMatchObject({ action: "psychoengine_scene_patch" })
+      expect(typeof rejectPatch.requests()[0]?.id).toBe("string")
+      expect(rejectPatch.requests()[0]?.action).toBe("psychoengine_scene_patch")
+      expect(rejectPatch.requests()[0]?.resources).toEqual(["*"])
       expect(rejectPatch.decisions()).toEqual(["reject"])
       expectUntouched("declined mutation after")
 
       const beforeApprovedPatch = structuredClone(syntheticState(stateDir))
-      const approvePatch = answerPermissions(host, askSession.id, "psychoengine_scene_patch", "once", () => {
+      const approvePatch = answerPermissions(host, askSession.id, "psychoengine_scene_patch", ["*"], "once", () => {
         checks += 1
         expectUntouched("approved mutation pending")
       })
@@ -607,9 +700,18 @@ describe("the packed PsychoEngine fixture boundary in OpenCode 2.6.7", () => {
       if (approvedPatch.ok) expect(approvedPatch.output).toEqual({ ok: true, operation: "scene.patch", revision: "r_1", requestKey: "host-ask-patch" })
       expect(approvePatch.replied(), "approved mutation prompt count").toBe(1)
       expect(checks).toBe(2)
-      expect(approvePatch.requests()[0]).toMatchObject({ action: "psychoengine_scene_patch" })
+      expect(typeof approvePatch.requests()[0]?.id).toBe("string")
+      expect(approvePatch.requests()[0]?.action).toBe("psychoengine_scene_patch")
+      expect(approvePatch.requests()[0]?.resources).toEqual(["*"])
       expect(approvePatch.decisions()).toEqual(["once"])
-      expectedCalls.push({ tool: "scene_patch", operation: "scene.patch", session: "s_fake", isError: false, revision: "r_1" })
+      expectedCalls.push({
+        tool: "scene_patch",
+        operation: "scene.patch",
+        session: "s_fake",
+        arguments: args,
+        isError: false,
+        revision: "r_1",
+      })
       expectedEffects.push({ tool: "scene_patch", operation: "scene.patch", class: "write", requestKey: "host-ask-patch", revision: "r_1" })
       expectTrace("approved mutation after")
       const expectedAfterPatch = expectedStateAfter(beforeApprovedPatch, "scene.patch")
@@ -617,7 +719,7 @@ describe("the packed PsychoEngine fixture boundary in OpenCode 2.6.7", () => {
       const rawAfterPatch = rawState(stateDir)
       expect(treeState(projectRoot)).toEqual({})
 
-      const rejectReplay = answerPermissions(host, askSession.id, "psychoengine_scene_patch", "reject", () => {
+      const rejectReplay = answerPermissions(host, askSession.id, "psychoengine_scene_patch", ["*"], "reject", () => {
         checks += 1
         expectTrace("rejected replay pending")
         expect(rawState(stateDir)).toBe(rawAfterPatch)
@@ -632,12 +734,14 @@ describe("the packed PsychoEngine fixture boundary in OpenCode 2.6.7", () => {
       expect(deniedReplay.ok, "rejected replay").toBe(false)
       expect(rejectReplay.replied()).toBe(1)
       expect(checks).toBe(3)
-      expect(rejectReplay.requests()[0]).toMatchObject({ action: "psychoengine_scene_patch" })
+      expect(typeof rejectReplay.requests()[0]?.id).toBe("string")
+      expect(rejectReplay.requests()[0]?.action).toBe("psychoengine_scene_patch")
+      expect(rejectReplay.requests()[0]?.resources).toEqual(["*"])
       expect(rejectReplay.decisions()).toEqual(["reject"])
       expectTrace("rejected replay after")
       expect(rawState(stateDir)).toBe(rawAfterPatch)
 
-      const approveReplay = answerPermissions(host, askSession.id, "psychoengine_scene_patch", "once", () => {
+      const approveReplay = answerPermissions(host, askSession.id, "psychoengine_scene_patch", ["*"], "once", () => {
         checks += 1
         expectTrace("approved replay pending")
         expect(rawState(stateDir)).toBe(rawAfterPatch)
@@ -652,18 +756,94 @@ describe("the packed PsychoEngine fixture boundary in OpenCode 2.6.7", () => {
       if (replay.ok && approvedPatch.ok) expect(replay.output).toEqual(approvedPatch.output)
       expect(approveReplay.replied()).toBe(1)
       expect(checks).toBe(4)
-      expect(approveReplay.requests()[0]).toMatchObject({ action: "psychoengine_scene_patch" })
+      expect(typeof approveReplay.requests()[0]?.id).toBe("string")
+      expect(approveReplay.requests()[0]?.action).toBe("psychoengine_scene_patch")
+      expect(approveReplay.requests()[0]?.resources).toEqual(["*"])
       expect(approveReplay.decisions()).toEqual(["once"])
-      expectedCalls.push({ tool: "scene_patch", operation: "scene.patch", session: "s_fake", isError: false, revision: "r_1" })
+      expectedCalls.push({
+        tool: "scene_patch",
+        operation: "scene.patch",
+        session: "s_fake",
+        arguments: args,
+        isError: false,
+        revision: "r_1",
+      })
       expectTrace("approved replay after")
       expect(rawState(stateDir), "replay leaves raw state unchanged").toBe(rawAfterPatch)
       expect(syntheticState(stateDir)).toEqual(expectedAfterPatch)
+
+      const dispatchArgs = { name: "scene.patch", session: "s_fake", args: { ops: [], requestKey: "host-dispatch-ask" } }
+      const rejectDispatch = answerPermissions(host, askSession.id, "psychoengine_call", ["*"], "reject", () => {
+        checks += 1
+        expectTrace("declined dispatcher pending")
+        expect(rawState(stateDir)).toBe(rawAfterPatch)
+        expect(treeState(projectRoot)).toEqual({})
+      })
+      let deniedDispatch: ToolAnswer
+      try {
+        deniedDispatch = await invoke("psychoengine_call", dispatchArgs)
+      } finally {
+        await rejectDispatch.stop()
+      }
+      expect(deniedDispatch.ok, "declined raw dispatcher ask").toBe(false)
+      if (!deniedDispatch.ok) expect(deniedDispatch.message).toMatch(/PERMISSION_DENIED|denied|permission/i)
+      expect(rejectDispatch.replied()).toBe(1)
+      expect(checks).toBe(5)
+      expect(typeof rejectDispatch.requests()[0]?.id).toBe("string")
+      expect(rejectDispatch.requests()[0]?.action).toBe("psychoengine_call")
+      expect(rejectDispatch.requests()[0]?.resources).toEqual(["*"])
+      expect(rejectDispatch.decisions()).toEqual(["reject"])
+      expectTrace("declined dispatcher after")
+      expect(rawState(stateDir)).toBe(rawAfterPatch)
+      expect(treeState(projectRoot)).toEqual({})
+
+      const beforeDispatchApproval = structuredClone(syntheticState(stateDir))
+      const approveDispatch = answerPermissions(host, askSession.id, "psychoengine_call", ["*"], "once", () => {
+        checks += 1
+        expectTrace("approved dispatcher pending")
+        expect(rawState(stateDir)).toBe(rawAfterPatch)
+        expect(treeState(projectRoot)).toEqual({})
+      })
+      let approvedDispatch: ToolAnswer
+      try {
+        approvedDispatch = await invoke("psychoengine_call", dispatchArgs)
+      } finally {
+        await approveDispatch.stop()
+      }
+      expect(approvedDispatch.ok, approvedDispatch.ok ? "" : approvedDispatch.message).toBe(true)
+      if (approvedDispatch.ok) {
+        expect(approvedDispatch.output).toEqual({
+          ok: true,
+          operation: "scene.patch",
+          revision: "r_2",
+          requestKey: "host-dispatch-ask",
+        })
+      }
+      expect(approveDispatch.replied()).toBe(1)
+      expect(checks).toBe(6)
+      expect(typeof approveDispatch.requests()[0]?.id).toBe("string")
+      expect(approveDispatch.requests()[0]?.action).toBe("psychoengine_call")
+      expect(approveDispatch.requests()[0]?.resources).toEqual(["*"])
+      expect(approveDispatch.decisions()).toEqual(["once"])
+      expectedCalls.push({
+        tool: "call",
+        operation: "scene.patch",
+        session: "s_fake",
+        arguments: dispatchArgs,
+        isError: false,
+        revision: "r_2",
+      })
+      expectedEffects.push({ tool: "call", operation: "scene.patch", class: "write", requestKey: "host-dispatch-ask", revision: "r_2" })
+      expectTrace("approved dispatcher after")
+      expect(syntheticState(stateDir)).toEqual(expectedStateAfter(beforeDispatchApproval, "scene.patch"))
+      const rawAfterDispatch = rawState(stateDir)
+      expect(treeState(projectRoot)).toEqual({})
 
       const deniedRestricted = await invoke("psychoengine_fab_import", { session: "s_fake", requestKey: "host-fab-import" })
       expect(deniedRestricted.ok, "denied restricted route").toBe(false)
       if (!deniedRestricted.ok) expect(deniedRestricted.message).toMatch(/PERMISSION_DENIED|denied|permission/i)
       expectTrace("denied restricted route")
-      expect(rawState(stateDir)).toBe(rawAfterPatch)
+      expect(rawState(stateDir)).toBe(rawAfterDispatch)
       expect(treeState(projectRoot)).toEqual({})
       expect(await host.client.permission.list({ sessionID: askSession.id })).toEqual([])
       await assertNoModelStarted(host, askSession.id)

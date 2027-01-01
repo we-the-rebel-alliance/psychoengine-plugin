@@ -3,6 +3,8 @@
 // undeclared requests, no-account and session routing, replay attempt accounting, restricted-route refusal without fake
 // provider success, and negative controls for missing, double, wrong and tampered results. The pinned v0.8.3 generic
 // worker is not run here.
+import { appendFileSync, cpSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { pathToFileURL } from "node:url"
 import { describe, expect, test } from "vitest"
@@ -32,6 +34,7 @@ import { effectProblems, sameJson, stateProblems } from "../support/synthetic-ef
 import {
   callPsychoengineMcp,
   createFixture,
+  PSYCHOENGINE_DOMAIN_INVENTORY,
   PSYCHOENGINE_EXPECTED_EFFECTS,
   PSYCHOENGINE_FIXTURE_INPUTS,
   PSYCHOENGINE_MCP_TOOLS,
@@ -120,10 +123,148 @@ async function attemptAdapter(
 
 const operationOf = (method: string): string => expectations.methods[method]!.operation!
 
+function deepFreezeTest<T>(value: T): T {
+  if (Array.isArray(value)) {
+    for (const item of value) deepFreezeTest(item)
+    return Object.freeze(value) as T
+  }
+  if (typeof value === "object" && value !== null) {
+    for (const item of Object.values(value as Record<string, unknown>)) deepFreezeTest(item)
+    return Object.freeze(value) as T
+  }
+  return value
+}
+
+function deeplyFrozenTest(value: unknown): boolean {
+  if (typeof value !== "object" || value === null) return true
+  if (!Object.isFrozen(value)) return false
+  for (const key of Reflect.ownKeys(value)) {
+    if (Array.isArray(value) && key === "length") continue
+    if (typeof key !== "string") return false
+    const descriptor = Object.getOwnPropertyDescriptor(value, key)
+    if (descriptor === undefined || !descriptor.enumerable || !("value" in descriptor)) return false
+    if (!deeplyFrozenTest(descriptor.value)) return false
+  }
+  return true
+}
+
+function publicFixtureProblems(value: unknown): string[] {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return ["not an object"]
+  const problems: string[] = []
+  const own = Reflect.ownKeys(value)
+  if (own.some((key) => typeof key !== "string")) problems.push("symbol keys")
+  const allowed = new Set(["kind", "plugin", "accounts", "state", "inputs", "expectedEffects", "options", "mcpStatus"])
+  for (const key of own as string[]) {
+    if (!allowed.has(key)) problems.push(`extra ${key}`)
+    const descriptor = Object.getOwnPropertyDescriptor(value, key)
+    if (
+      descriptor === undefined ||
+      !("value" in descriptor) ||
+      descriptor.enumerable !== true ||
+      descriptor.writable !== false ||
+      descriptor.configurable !== false
+    ) {
+      problems.push(`descriptor ${key}`)
+    }
+  }
+  for (const key of ["kind", "plugin", "accounts", "state", "inputs", "expectedEffects"]) {
+    if (!Object.hasOwn(value, key)) problems.push(`missing ${key}`)
+  }
+  if (!deeplyFrozenTest(value)) problems.push("not recursively frozen")
+  return problems
+}
+
+interface SeparateKitModule {
+  readonly syntheticProviderFixture: (spec: SyntheticProviderFixtureSpec) => SyntheticProviderFixture
+  readonly isTrustedSyntheticFixture: (value: unknown) => boolean
+}
+
+interface ObservedFixture {
+  readonly serialized: Record<string, unknown>
+  readonly adapters: {
+    readonly fetch?: unknown
+    readonly answerAsk?: unknown
+    readonly mcpCall?: unknown
+  }
+}
+
+interface SeparateKitGraphs {
+  readonly clean: SeparateKitModule
+  readonly observed: SeparateKitModule
+  readonly observe: (fixture: unknown) => ObservedFixture
+}
+
+async function loadSeparateKitGraphs(root: string): Promise<SeparateKitGraphs> {
+  const source = join(repo, "node_modules", "@we-the-rebel-alliance", "plugin-contract", "dist")
+  const cleanRoot = join(root, "clean")
+  const observedRoot = join(root, "observed")
+  cpSync(source, cleanRoot, { recursive: true })
+  cpSync(source, observedRoot, { recursive: true })
+  const chunks = join(observedRoot, "chunks")
+  const matching = readdirSync(chunks)
+    .filter((name) => name.endsWith(".js"))
+    .filter((name) => readFileSync(join(chunks, name), "utf8").includes("function serializeSyntheticFixture("))
+  if (matching.length !== 1) throw new Error(`expected one serializeSyntheticFixture chunk, found ${matching.length}`)
+  const observedChunk = join(chunks, matching[0]!)
+  appendFileSync(observedChunk, "\nexport { serializeSyntheticFixture as observeRealFixture }\n")
+  const clean = (await import(/* @vite-ignore */ pathToFileURL(join(cleanRoot, "conformance.js")).href)) as SeparateKitModule
+  const observed = (await import(/* @vite-ignore */ pathToFileURL(join(observedRoot, "conformance.js")).href)) as SeparateKitModule
+  const observer = (await import(/* @vite-ignore */ pathToFileURL(observedChunk).href)) as {
+    readonly observeRealFixture: (fixture: unknown) => ObservedFixture
+  }
+  return { clean, observed, observe: observer.observeRealFixture }
+}
+
+function callerProblems(actual: SyntheticProviderFixture, observe: (fixture: unknown) => ObservedFixture, reference: SyntheticProviderFixture): string[] {
+  const problems: string[] = []
+  let observed: ObservedFixture
+  try {
+    observed = observe(actual)
+  } catch (error) {
+    return [`ownership: ${error instanceof Error ? error.message : String(error)}`]
+  }
+  const serialized = observed.serialized
+  const { mcpTools, hasMcp, hasFetch, hasAnswerAsk, hasMcpCall, ...fields } = serialized
+  const { kind: _kind, ...referenceFields } = reference as unknown as Record<string, unknown>
+  if (!sameJson(fields, referenceFields)) problems.push("serialized fields")
+  if (hasMcp !== true) problems.push("hasMcp")
+  if (hasMcpCall !== true) problems.push("hasMcpCall")
+  if (hasAnswerAsk !== true) problems.push("hasAnswerAsk")
+  if (hasFetch !== false) problems.push("hasFetch")
+  if (!sameJson(mcpTools, PSYCHOENGINE_MCP_TOOLS)) problems.push("tools")
+  if (observed.adapters.mcpCall !== callPsychoengineMcp) problems.push("mcp callback")
+  if (observed.adapters.answerAsk !== psychoengineAnswerAsk) problems.push("ask callback")
+  if (observed.adapters.fetch !== undefined) problems.push("fetch adapter")
+  return problems
+}
+
+function expectedDomainInventory() {
+  const fixture = JSON.parse(readFileSync(join(repo, "test", "fixtures", "live-tools.json"), "utf8")) as {
+    readonly tools: readonly { readonly domain: string }[]
+  }
+  const counts = new Map<string, number>()
+  for (const tool of fixture.tools) counts.set(tool.domain, (counts.get(tool.domain) ?? 0) + 1)
+  return [...counts.entries()]
+    .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
+    .map(([domain, count]) => ({ domain, count, permitted: count, loaded: false }))
+}
+
+function capturedSpec(): SyntheticProviderFixtureSpec {
+  return {
+    plugin: manifest.plugin.name,
+    state: structuredClone(createFixtureState()) as unknown as Readonly<Record<string, unknown>>,
+    inputs: structuredClone(PSYCHOENGINE_FIXTURE_INPUTS),
+    expectedEffects: structuredClone(PSYCHOENGINE_EXPECTED_EFFECTS),
+    answerAsk: psychoengineAnswerAsk,
+    mcp: { tools: structuredClone(PSYCHOENGINE_MCP_TOOLS), call: callPsychoengineMcp },
+  }
+}
+
 describe("the programmatic PsychoEngine syntheticProviderFixture", () => {
   test("is trusted, account-free, complete for every simulated mutation and exposes injectable factory identity", async () => {
     expect(isTrustedSyntheticFixture(psychoengineSyntheticFixture)).toBe(true)
     expect(isTrustedSyntheticFixture({ ...psychoengineSyntheticFixture })).toBe(false)
+    expect(publicFixtureProblems(psychoengineSyntheticFixture)).toEqual([])
     expect(psychoengineSyntheticFixture.plugin).toBe(manifest.plugin.name)
     expect(psychoengineSyntheticFixture.accounts).toEqual([])
     expect(manifest.accounts).toBeUndefined()
@@ -247,29 +388,6 @@ describe("the programmatic PsychoEngine syntheticProviderFixture", () => {
     const controlsOverload = createFixture({ options: { verifyBinary: false } })
     expect(isTrustedSyntheticFixture(controlsOverload)).toBe(true)
 
-    const crossInstanceUrl = `${pathToFileURL(join(repo, "node_modules", "@we-the-rebel-alliance", "plugin-contract", "dist", "chunks", "chunk-QVJLQOP7.js")).href}?cross-instance-factory`
-    const crossInstance = (await import(/* @vite-ignore */ crossInstanceUrl)) as {
-      readonly syntheticProviderFixture: (spec: SyntheticProviderFixtureSpec) => SyntheticProviderFixture
-      readonly isTrustedSyntheticFixture: (value: unknown) => boolean
-    }
-    expect(crossInstance.syntheticProviderFixture).not.toBe(syntheticProviderFixture)
-    let crossSpec: SyntheticProviderFixtureSpec | undefined
-    const crossFixture = createFixture((spec) => {
-      crossSpec = spec
-      expect(Object.isFrozen(spec)).toBe(true)
-      expect(spec.mcp?.tools).toEqual(immutable.tools)
-      expect(spec.mcp?.call).toBe(callPsychoengineMcp)
-      expect(spec.answerAsk).toBe(psychoengineAnswerAsk)
-      return crossInstance.syntheticProviderFixture(spec)
-    })
-    expect(crossSpec).toBeDefined()
-    expect(isTrustedSyntheticFixture(crossFixture)).toBe(false)
-    expect(crossInstance.isTrustedSyntheticFixture(crossFixture)).toBe(true)
-    expect(crossFixture.plugin).toBe(manifest.plugin.name)
-    expect(crossFixture.state).toEqual(immutable.state)
-    expect(crossFixture.inputs).toEqual(immutable.inputs)
-    expect(crossFixture.expectedEffects).toEqual(immutable.expectedEffects)
-
     const noInputs = syntheticProviderFixture({
       plugin: manifest.plugin.name,
       state: structuredClone(createFixtureState()) as unknown as Readonly<Record<string, unknown>>,
@@ -284,7 +402,7 @@ describe("the programmatic PsychoEngine syntheticProviderFixture", () => {
     expect(() => createFixture(() => syntheticProviderFixture({ plugin: manifest.plugin.name }))).toThrow(/different state/)
     expect(() =>
       createFixture(() => ({ ...captured[1]!, kind: "synthetic-provider-fixture", plugin: manifest.plugin.name }) as unknown as SyntheticProviderFixture),
-    ).toThrow(/plain value|unfrozen/)
+    ).toThrow(/unfrozen|unexpected own property/)
     expect(() =>
       createFixture((spec) => {
         ;(spec.mcp as { tools: unknown }).tools = []
@@ -375,9 +493,18 @@ describe("the programmatic PsychoEngine syntheticProviderFixture", () => {
       } else if (expectation.shape === "project.validate") {
         expect(result.result).toEqual({ verdict: "pass", issues: [], revision: "r_0" })
       } else if (expectation.shape === "toolset.list") {
-        expect(result.result).toMatchObject({ session: SESSION, generic: "call" })
-        expect((result.result as { loaded: string[] }).loaded).toEqual([])
-        expect((result.result as { grants: string[] }).grants).toEqual(["acquire", "commit", "execute", "native", "read", "stage"])
+        expect(result.result).toEqual({
+          session: SESSION,
+          domains: expectedDomainInventory(),
+          loaded: [],
+          grants: ["acquire", "commit", "execute", "native", "read", "stage"],
+          compact: ["guide", "search", "describe", "session.open", "session.list", "session.attach", "script.run"],
+          generic: "call",
+        })
+        expect((result.result as { domains: { domain: string }[] }).domains.map((entry) => entry.domain)).toEqual(
+          PSYCHOENGINE_DOMAIN_INVENTORY.map((entry) => entry.domain),
+        )
+        expect((result.result as { domains: unknown[] }).domains).toHaveLength(62)
       } else if (expectation.shape === "scene.plan") {
         expect(result.result).toEqual({ ok: true, operation, preview: true, revision: "r_0", ops: [], effects: 0 })
       } else if (expectation.shape === "film.preflight") {
@@ -440,7 +567,7 @@ describe("the programmatic PsychoEngine syntheticProviderFixture", () => {
     expect(state.revision).toBe("r_1")
     expect(state.operations["scene.patch"]).toBe(1)
     expect(first.attempts).toBe(1)
-    const expectedAfter = expectedFixtureStateAfter(createFixtureState(), "scene.patch", { session: SESSION, ...args.args })
+    const expectedAfter = expectedFixtureStateAfter(createFixtureState(), "scene.patch", args.args)
     expect(state).toEqual(expectedAfter)
     expect(effectProblems(first.effects, before, state, PSYCHOENGINE_EXPECTED_EFFECTS["mcp:call"]!)).toEqual([])
 
@@ -547,6 +674,20 @@ describe("the programmatic PsychoEngine syntheticProviderFixture", () => {
       expect(state).toEqual(before)
     }
 
+    for (const operation of pathOperations) {
+      const tool = operation.replaceAll(".", "_")
+      const nulArgs = operation === "project.create"
+        ? { session: SESSION, requestKey: `fixture-nul-${tool}`, path: "nul\0path" }
+        : { session: SESSION, requestKey: `fixture-nul-${tool}`, output: "nul\0path.svg" }
+      const state = createFixtureState()
+      const before = structuredClone(state)
+      const result = await attemptAdapter(tool, nulArgs, { state })
+      expect(result.ok, `${operation} NUL path`).toBe(false)
+      expect(result.error, operation).toMatch(/path_outside_root/)
+      expect(result.effects).toEqual([])
+      expect(state).toEqual(before)
+    }
+
     const malformed = await attemptAdapter("scene_patch", PSYCHOENGINE_RAW_TOOL_ARGUMENTS["scene_patch"]!, {
       state: { revision: "bad", operations: {}, toolset: { loaded: [], grants: [] }, tree: {}, applied: {} },
     })
@@ -593,6 +734,18 @@ describe("the programmatic PsychoEngine syntheticProviderFixture", () => {
     if (load.ok) expect(load.result).toEqual({ session: SESSION, loaded: ["scene"], requestKey: "fixture-toolset_load", added: ["scene"], removed: [] })
     expect(loadState.toolset.loaded).toEqual(["scene"])
     expect(loadState.revision).toBe("r_0")
+    const listAfterLoad = await attemptAdapter("toolset_list", { session: SESSION }, { state: loadState })
+    expect(listAfterLoad.ok).toBe(true)
+    if (listAfterLoad.ok) {
+      expect(listAfterLoad.result).toEqual({
+        session: SESSION,
+        domains: expectedDomainInventory().map((entry) => ({ ...entry, loaded: entry.domain === "scene" })),
+        loaded: ["scene"],
+        grants: ["acquire", "commit", "execute", "native", "read", "stage"],
+        compact: ["guide", "search", "describe", "session.open", "session.list", "session.attach", "script.run"],
+        generic: "call",
+      })
+    }
     const unloadState = structuredClone(loadState)
     const unload = await attemptAdapter("toolset_unload", PSYCHOENGINE_RAW_TOOL_ARGUMENTS["toolset_unload"]!, { state: unloadState })
     expect(unload.ok).toBe(true)
@@ -787,6 +940,378 @@ describe("the programmatic PsychoEngine syntheticProviderFixture", () => {
     expect(seen.map((entry) => entry.ok)).toEqual([true, true, false, false])
     expect(seen[3]?.arguments).toBeNull()
     expect(seen[1]?.replayed).toBe(true)
+
+    const sequenceState = createFixtureState()
+    const sequenceEffects: Parameters<SyntheticProviderContext["recordEffect"]>[0][] = []
+    const sequenceObserved: PsychoengineAdapterObservation[] = []
+    const sequenceContext: SyntheticProviderContext = {
+      state: sequenceState as unknown as Record<string, unknown>,
+      credentials: {},
+      recordEffect: (effect) => void sequenceEffects.push(effect),
+    }
+    const sequence = [
+      { server: "psychoengine", tool: "scene_patch", arguments: { session: SESSION, requestKey: "seq-key", extra: "before" } },
+      { server: "psychoengine", tool: "scene_patch", arguments: { session: SESSION, requestKey: "seq-key" } },
+      { server: "psychoengine", tool: "scene_query", arguments: { session: "wrong" } },
+      { server: "psychoengine", tool: "scene_patch", arguments: { session: SESSION, requestKey: "seq-key-two" } },
+      { server: "psychoengine", tool: "scene_patch", arguments: { session: SESSION, requestKey: "seq-key-two", extra: "after" } },
+      { server: "psychoengine", tool: null, arguments: null, extraTop: true },
+    ]
+    for (const item of sequence) {
+      await callPsychoengineMcp(item as never, sequenceContext, (observation) => void sequenceObserved.push(observation)).catch(() => undefined)
+    }
+    expect(sequenceObserved).toHaveLength(6)
+    expect(sequenceObserved.map((entry) => entry.ok)).toEqual([false, true, false, true, false, false])
+    expect(sequenceObserved.map((entry) => entry.arguments)).toEqual(sequence.map((entry) => entry.arguments))
+    expect(sequenceObserved.map((entry) => entry.request)).toEqual(sequence)
+    expect(sequenceObserved[0]?.error).toMatch(/unexpected argument extra/)
+    expect(sequenceObserved[4]?.error).toMatch(/unexpected argument extra/)
+    expect(sequenceObserved[5]?.request).toEqual(sequence[5])
+    let expectedSequenceState = expectedFixtureStateAfter(createFixtureState(), "scene.patch", { session: SESSION, requestKey: "seq-key" })
+    expectedSequenceState = expectedFixtureStateAfter(expectedSequenceState, "scene.patch", {
+      session: SESSION,
+      requestKey: "seq-key-two",
+    })
+    expect(sequenceState).toEqual(expectedSequenceState)
+    expect(sequenceEffects).toHaveLength(2)
+  })
+
+  test("validates exact own data descriptors, recursive immutability, uncertain/extra fields and newer-kit controls", () => {
+    const base = structuredClone(psychoengineSyntheticFixture) as unknown as Record<string, unknown>
+    const acceptedControls = deepFreezeTest({ ...base, options: {}, mcpStatus: {} }) as unknown as SyntheticProviderFixture
+    expect(createFixture(() => acceptedControls)).toBe(acceptedControls)
+    const extendedControls = deepFreezeTest({
+      ...base,
+      options: { session: SESSION },
+      mcpStatus: { psychoengine: { status: "connected" } },
+    }) as unknown as SyntheticProviderFixture
+    expect(createFixture(() => extendedControls, { options: { session: SESSION }, mcpStatus: { psychoengine: { status: "connected" } } })).toBe(
+      extendedControls,
+    )
+    expect(() =>
+      createFixture(() => deepFreezeTest({ ...base, options: {} }) as unknown as SyntheticProviderFixture),
+    ).toThrow(/only one of options and mcpStatus/)
+    expect(() =>
+      createFixture(
+        () => deepFreezeTest({ ...base, options: { verifyBinary: true }, mcpStatus: {} }) as unknown as SyntheticProviderFixture,
+        { options: { verifyBinary: false } },
+      ),
+    ).toThrow(/different options/)
+    expect(() =>
+      createFixture(
+        () =>
+          deepFreezeTest({ ...base, options: {}, mcpStatus: { psychoengine: { status: "pending" } } }) as unknown as SyntheticProviderFixture,
+        {
+          options: {},
+          mcpStatus: { psychoengine: { status: "connected" } },
+        },
+      ),
+    ).toThrow(/different mcpStatus/)
+
+    const cases: readonly [string, () => SyntheticProviderFixture, RegExp][] = [
+      ["other plugin", () => syntheticProviderFixture({ ...capturedSpec(), plugin: "other" }), /fixture for other/],
+      ["changed state", () => syntheticProviderFixture({ ...capturedSpec(), state: {} }), /different state/],
+      ["changed inputs", () => syntheticProviderFixture({ ...capturedSpec(), inputs: {} }), /different inputs/],
+      ["changed effects", () => syntheticProviderFixture({ ...capturedSpec(), expectedEffects: {} }), /different expected effects/],
+      [
+        "extra field",
+        () => deepFreezeTest({ ...base, extra: null }) as unknown as SyntheticProviderFixture,
+        /unexpected own property extra/,
+      ],
+      [
+        "hidden symbol",
+        () => deepFreezeTest({ ...base, [Symbol.for("extra")]: true }) as unknown as SyntheticProviderFixture,
+        /symbol own properties/,
+      ],
+      [
+        "hidden uncertain",
+        () =>
+          deepFreezeTest(
+            Object.defineProperty({ ...base }, "uncertain", {
+              value: Object.freeze({ method: "scene_patch" }),
+              enumerable: false,
+              writable: false,
+              configurable: false,
+            }),
+          ) as unknown as SyntheticProviderFixture,
+        /unexpected own property uncertain/,
+      ],
+      [
+        "null accounts",
+        () => deepFreezeTest({ ...base, accounts: null }) as unknown as SyntheticProviderFixture,
+        /accounts that differ/,
+      ],
+      [
+        "non-enumerable expected field",
+        () => {
+          const copy = { ...base }
+          delete (copy as { state?: unknown }).state
+          Object.defineProperty(copy, "state", {
+            value: base["state"],
+            enumerable: false,
+            writable: false,
+            configurable: false,
+          })
+          return deepFreezeTest(copy) as unknown as SyntheticProviderFixture
+        },
+        /frozen enumerable own data property|without its own state property/,
+      ],
+      [
+        "getter descriptor",
+        () => {
+          const copy = { ...base }
+          delete (copy as { state?: unknown }).state
+          Object.defineProperty(copy, "state", {
+            get: () => base["state"],
+            enumerable: true,
+            configurable: true,
+          })
+          return Object.freeze(copy) as unknown as SyntheticProviderFixture
+        },
+        /not a frozen enumerable own data property/,
+      ],
+      [
+        "nested unfrozen",
+        () => Object.freeze({ ...base, state: structuredClone(base["state"]) }) as unknown as SyntheticProviderFixture,
+        /not recursively frozen/,
+      ],
+    ]
+    for (const [label, produce, pattern] of cases) {
+      let called = 0
+      let seen: SyntheticProviderFixtureSpec | undefined
+      expect(
+        () =>
+          createFixture((spec) => {
+            called += 1
+            seen = spec
+            return produce()
+          }),
+        label,
+      ).toThrow(pattern)
+      expect(called, `${label} called once`).toBe(1)
+      expect(seen, label).toBeDefined()
+      expect(Object.isFrozen(seen), label).toBe(true)
+    }
+    expect(deeplyFrozenTest(base)).toBe(false)
+  })
+
+  test("loads a clean second kit graph and an instrumented copy to prove real adapters, declarations and hidden substitutions", async () => {
+    const root = mkdtempSync(join(tmpdir(), "pe-fixture-kit-"))
+    try {
+      const graphs = await loadSeparateKitGraphs(root)
+      const reference = structuredClone(psychoengineSyntheticFixture) as unknown as SyntheticProviderFixture
+      let cleanSpec: SyntheticProviderFixtureSpec | undefined
+      let cleanCalls = 0
+      const fromClean = createFixture((spec) => {
+        cleanCalls += 1
+        cleanSpec = spec
+        return graphs.clean.syntheticProviderFixture(spec)
+      })
+      expect(cleanCalls).toBe(1)
+      expect(graphs.clean.isTrustedSyntheticFixture(fromClean)).toBe(true)
+      expect(isTrustedSyntheticFixture(fromClean)).toBe(false)
+      expect(sameJson(fromClean, reference)).toBe(true)
+      expect(publicFixtureProblems(fromClean)).toEqual([])
+      expect(cleanSpec).toBeDefined()
+      expect(Object.isFrozen(cleanSpec)).toBe(true)
+      expect(cleanSpec?.mcp?.tools).toHaveLength(318)
+      expect(cleanSpec?.mcp?.call).toBe(callPsychoengineMcp)
+      expect(cleanSpec?.answerAsk).toBe(psychoengineAnswerAsk)
+      const cleanSnapshot = JSON.stringify({
+        plugin: cleanSpec?.plugin,
+        state: cleanSpec?.state,
+        inputs: cleanSpec?.inputs,
+        expectedEffects: cleanSpec?.expectedEffects,
+        tools: cleanSpec?.mcp?.tools,
+      })
+
+      let observedSpec: SyntheticProviderFixtureSpec | undefined
+      const fromObserved = createFixture((spec) => {
+        observedSpec = spec
+        return graphs.observed.syntheticProviderFixture(spec)
+      })
+      expect(graphs.observed.isTrustedSyntheticFixture(fromObserved)).toBe(true)
+      expect(isTrustedSyntheticFixture(fromObserved)).toBe(false)
+      expect(publicFixtureProblems(fromObserved)).toEqual([])
+      expect(callerProblems(fromObserved, graphs.observe, reference)).toEqual([])
+
+      const observed = graphs.observe(fromObserved)
+      const { serialized, adapters } = observed
+      expect(serialized.hasFetch).toBe(false)
+      expect(serialized.hasAnswerAsk).toBe(true)
+      expect(serialized.hasMcp).toBe(true)
+      expect(serialized.hasMcpCall).toBe(true)
+      expect(serialized.mcpTools).toEqual(PSYCHOENGINE_MCP_TOOLS)
+      expect((serialized.mcpTools as unknown[]).length).toBe(318)
+      expect((serialized.mcpTools as { mutating?: boolean }[]).filter((tool) => tool.mutating === true)).toHaveLength(142)
+      expect(adapters.mcpCall).toBe(callPsychoengineMcp)
+      expect(adapters.answerAsk).toBe(psychoengineAnswerAsk)
+      expect(adapters.fetch).toBeUndefined()
+
+      const state = createFixtureState()
+      const effects: Parameters<SyntheticProviderContext["recordEffect"]>[0][] = []
+      const context: SyntheticProviderContext = {
+        state: state as unknown as Record<string, unknown>,
+        credentials: {},
+        recordEffect: (effect) => void effects.push(effect),
+      }
+      const mcpCall = adapters.mcpCall as (call: unknown, context: SyntheticProviderContext) => Promise<unknown>
+      const observedResult = await mcpCall(
+        { server: "psychoengine", tool: "scene_patch", arguments: { session: SESSION, requestKey: "observed-callback" } },
+        context,
+      )
+      const expectedAfter = expectedFixtureStateAfter(createFixtureState(), "scene.patch", {
+        session: SESSION,
+        requestKey: "observed-callback",
+      })
+      expect(state).toEqual(expectedAfter)
+      expect(observedResult).toEqual(expectedAfter.applied["observed-callback"]?.response)
+      expect(effects).toEqual([
+        {
+          operation: "scene.patch",
+          account: "default",
+          target: "revision",
+          detail: { tool: "scene_patch", operation: "scene.patch", class: "write", requestKey: "observed-callback" },
+        },
+      ])
+      const answerAsk = adapters.answerAsk as (ask: { action: string; resources: string[]; probe: string }) => string
+      expect(answerAsk({ action: "psychoengine.report", resources: ["*"], probe: "refusal" })).toBe("deny")
+      expect(answerAsk({ action: "psychoengine.report", resources: ["*"], probe: "approval" })).toBe("approve")
+
+      const makeSpec = (
+        spec: SyntheticProviderFixtureSpec,
+        changes: {
+          readonly answerAsk?: SyntheticProviderFixtureSpec["answerAsk"]
+          readonly fetch?: SyntheticProviderFixtureSpec["fetch"]
+          readonly mcp?: SyntheticProviderFixtureSpec["mcp"]
+          readonly uncertain?: SyntheticProviderFixtureSpec["uncertain"]
+        },
+      ): SyntheticProviderFixtureSpec => ({
+        plugin: spec.plugin,
+        state: spec.state,
+        inputs: spec.inputs,
+        expectedEffects: spec.expectedEffects,
+        answerAsk: changes.answerAsk ?? spec.answerAsk,
+        mcp: changes.mcp ?? spec.mcp,
+        ...(changes.fetch === undefined ? {} : { fetch: changes.fetch }),
+        ...(changes.uncertain === undefined ? {} : { uncertain: changes.uncertain }),
+      })
+      let substitutedSpec: SyntheticProviderFixtureSpec | undefined
+      const hiddenAdapters = createFixture((spec) => {
+        substitutedSpec = spec
+        return graphs.observed.syntheticProviderFixture(
+          makeSpec(spec, {
+            answerAsk: () => "approve",
+            mcp: { tools: [], call: () => null },
+          }),
+        )
+      })
+      expect(Object.isFrozen(substitutedSpec)).toBe(true)
+      expect(substitutedSpec?.mcp?.tools).toHaveLength(318)
+      expect(substitutedSpec?.mcp?.call).toBe(callPsychoengineMcp)
+      expect(substitutedSpec?.answerAsk).toBe(psychoengineAnswerAsk)
+      expect(callerProblems(hiddenAdapters, graphs.observe, reference)).toEqual(
+        expect.arrayContaining(["tools", "mcp callback", "ask callback"]),
+      )
+      const hiddenFetch = createFixture((spec) =>
+        graphs.observed.syntheticProviderFixture(makeSpec(spec, { fetch: () => ({ status: 200, body: {} }) })),
+      )
+      expect(callerProblems(hiddenFetch, graphs.observe, reference)).toEqual(expect.arrayContaining(["hasFetch", "fetch adapter"]))
+      expect(() =>
+        createFixture((spec) =>
+          graphs.observed.syntheticProviderFixture(makeSpec(spec, { uncertain: { method: "scene_patch" } })),
+        ),
+      ).toThrow(/unexpected own property uncertain/)
+      const foreignOwnership = createFixture((spec) => graphs.clean.syntheticProviderFixture(makeSpec(spec, {})))
+      expect(graphs.clean.isTrustedSyntheticFixture(foreignOwnership)).toBe(true)
+      expect(callerProblems(foreignOwnership, graphs.observe, reference)[0]).toMatch(/^ownership:/)
+      expect(observedSpec).toBeDefined()
+      expect(Object.isFrozen(observedSpec)).toBe(true)
+      expect(
+        JSON.stringify({
+          plugin: cleanSpec?.plugin,
+          state: cleanSpec?.state,
+          inputs: cleanSpec?.inputs,
+          expectedEffects: cleanSpec?.expectedEffects,
+          tools: cleanSpec?.mcp?.tools,
+        }),
+      ).toBe(cleanSnapshot)
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
+  test("fingerprints original payloads and sessions, conflicts across direct and dispatcher, and accepts fresh prototype-named keys", async () => {
+    const directState = createFixtureState()
+    const direct = await attemptAdapter("scene_patch", { session: SESSION, requestKey: "cross-mode", ops: [] }, { state: directState })
+    expect(direct.ok).toBe(true)
+    const afterDirect = structuredClone(directState)
+    const dispatcherConflict = await attemptAdapter(
+      "call",
+      { name: "scene.patch", session: SESSION, args: { requestKey: "cross-mode", ops: [] } },
+      { state: directState },
+    )
+    expect(dispatcherConflict.ok, "direct and dispatcher payloads conflict under one key").toBe(false)
+    if (!dispatcherConflict.ok) expect(dispatcherConflict.error).toMatch(/request_key_conflict/)
+    expect(dispatcherConflict.effects).toEqual([])
+    expect(directState).toEqual(afterDirect)
+
+    const dispatcherState = createFixtureState()
+    const dispatch = await attemptAdapter("call", { name: "scene.patch", session: SESSION, args: { requestKey: "reverse-mode" } }, { state: dispatcherState })
+    expect(dispatch.ok).toBe(true)
+    const afterDispatch = structuredClone(dispatcherState)
+    const directConflict = await attemptAdapter("scene_patch", { session: SESSION, requestKey: "reverse-mode" }, { state: dispatcherState })
+    expect(directConflict.ok, "dispatcher then direct payload conflicts").toBe(false)
+    if (!directConflict.ok) expect(directConflict.error).toMatch(/request_key_conflict/)
+    expect(directConflict.effects).toEqual([])
+    expect(dispatcherState).toEqual(afterDispatch)
+
+    for (const requestKey of ["constructor", "toString", "__proto__"]) {
+      const state = createFixtureState()
+      const first = await attemptAdapter("scene_patch", { session: SESSION, requestKey }, { state })
+      expect(first.ok, `${requestKey} fresh key accepted: ${first.ok ? "" : first.error}`).toBe(true)
+      if (!first.ok) continue
+      expect(Object.hasOwn(state.applied, requestKey), `${requestKey} own applied record`).toBe(true)
+      const afterFirst = structuredClone(state)
+      const replay = await attemptAdapter("scene_patch", { session: SESSION, requestKey }, { state })
+      expect(replay.ok, `${requestKey} fresh replay accepted`).toBe(true)
+      if (replay.ok) expect(replay.result).toEqual(first.result)
+      expect(replay.effects).toEqual([])
+      expect(state).toEqual(afterFirst)
+      const conflict = await attemptAdapter("scene_patch", { session: SESSION, requestKey, ops: [{ changed: true }] }, { state })
+      expect(conflict.ok, `${requestKey} changed input conflicts`).toBe(false)
+      if (!conflict.ok) expect(conflict.error).toMatch(/request_key_conflict/)
+      expect(conflict.effects).toEqual([])
+      expect(state).toEqual(afterFirst)
+    }
+
+    const nestedState = createFixtureState()
+    const nestedPayload = () => JSON.parse('{"constructor":"c","toString":"t","__proto__":{"nested":true}}') as Record<string, unknown>
+    const nestedFirst = await attemptAdapter(
+      "scene_patch",
+      { session: SESSION, requestKey: "nested-fresh", ops: [nestedPayload()] },
+      { state: nestedState },
+    )
+    expect(nestedFirst.ok).toBe(true)
+    const afterNested = structuredClone(nestedState)
+    const nestedReplay = await attemptAdapter(
+      "scene_patch",
+      { session: SESSION, requestKey: "nested-fresh", ops: [nestedPayload()] },
+      { state: nestedState },
+    )
+    expect(nestedReplay.ok, "fresh payload with prototype-named keys replays").toBe(true)
+    if (nestedReplay.ok) expect(nestedReplay.result).toEqual(nestedFirst.result)
+    expect(nestedReplay.effects).toEqual([])
+    expect(nestedState).toEqual(afterNested)
+    const nestedConflict = await attemptAdapter(
+      "scene_patch",
+      { session: SESSION, requestKey: "nested-fresh", ops: [JSON.parse('{"constructor":"c","toString":"changed"}')] },
+      { state: nestedState },
+    )
+    expect(nestedConflict.ok).toBe(false)
+    if (!nestedConflict.ok) expect(nestedConflict.error).toMatch(/request_key_conflict/)
+    expect(nestedConflict.effects).toEqual([])
+    expect(nestedState).toEqual(afterNested)
   })
 
   test("keeps the independent route mapping and tool inventory aligned with the manifest and reviewed expectations", () => {

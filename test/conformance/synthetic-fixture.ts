@@ -16,7 +16,8 @@
  * Nothing here widens permissions, asserts authority, skips activation or labels a synthetic result as real.
  */
 import { createHash } from "node:crypto"
-import { isAbsolute, relative, resolve, sep } from "node:path"
+import { readFileSync } from "node:fs"
+import { isAbsolute, join, relative, resolve, sep } from "node:path"
 import {
   type SyntheticAsk,
   type SyntheticAskDecision,
@@ -42,6 +43,7 @@ import {
   pathOperations,
   positiveArgs,
   previewAsset,
+  repo,
   restrictedOperations,
   SYNTHETIC_PROJECT_ROOT,
   toolsetOperations,
@@ -58,6 +60,15 @@ const PATH_INDEX: Readonly<Record<string, number>> = {
   "render.export": 3,
   "render.capture": 4,
 }
+
+const liveTools = JSON.parse(readFileSync(join(repo, "test", "fixtures", "live-tools.json"), "utf8")) as {
+  readonly tools: readonly { readonly domain: string }[]
+}
+const DOMAIN_COUNTS = new Map<string, number>()
+for (const tool of liveTools.tools) DOMAIN_COUNTS.set(tool.domain, (DOMAIN_COUNTS.get(tool.domain) ?? 0) + 1)
+export const PSYCHOENGINE_DOMAIN_INVENTORY: readonly { readonly domain: string; readonly count: number }[] = [...DOMAIN_COUNTS.entries()]
+  .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
+  .map(([domain, count]) => ({ domain, count }))
 
 const TOOL_OPERATIONS = new Map<string, { readonly expectation: RouteExpectation; readonly operation: string }>()
 for (const [method, expectation] of methods) {
@@ -136,7 +147,7 @@ const buildExpectedEffects = (): Record<string, SyntheticExpectedEffect> => {
     }
   }
   const callOperation = DISPATCH_CALL.name
-  const callArgs = { session: SESSION, ...DISPATCH_CALL.args }
+  const callArgs = DISPATCH_CALL.args
   const callAfter = expectedFixtureStateAfter(initial, callOperation, callArgs)
   effects["mcp:call"] = {
     operation: callOperation,
@@ -231,7 +242,9 @@ function resolvePathArgument(operation: string, args: Readonly<Record<string, un
   const key = pathArgumentKey(operation)
   const value = args[key]
   if (typeof value !== "string" || value.trim() === "") inputInvalid(`${operation} requires a non-empty path argument`)
-  if (value.includes("\\") || isAbsolute(value)) unavailable(`the path is outside the configured project root for ${operation}`, "path_outside_root")
+  if (value.includes("\0") || value.includes("\\") || isAbsolute(value)) {
+    unavailable(`the path is outside the configured project root for ${operation}`, "path_outside_root")
+  }
   const resolved = resolve(SYNTHETIC_PROJECT_ROOT, value)
   const inside = relative(SYNTHETIC_PROJECT_ROOT, resolved)
   if (inside === "" || inside === ".." || inside.startsWith(`..${sep}`) || isAbsolute(inside)) {
@@ -260,7 +273,6 @@ function validateOperationArguments(
   const fixed = expectation.class === "read" && pendingFixed(operation)
   const args = rawArgs
   const originalPayload = structuredClone(args) as Record<string, unknown>
-  delete originalPayload["session"]
   if (mode === "direct") {
     rejectUnknownArguments(args, allowedKeysFor(expectation, operation), operation)
   } else {
@@ -329,7 +341,12 @@ function readAnswer(validated: ValidatedOperation, state: FixtureState): Record<
   if (expectation.shape === "toolset.list") {
     return {
       session: SESSION,
-      domains: [{ domain: "scene", count: 4, permitted: 4, loaded: state.toolset.loaded.includes("scene") }],
+      domains: PSYCHOENGINE_DOMAIN_INVENTORY.map(({ domain, count }) => ({
+        domain,
+        count,
+        permitted: count,
+        loaded: state.toolset.loaded.includes(domain),
+      })),
       loaded: [...state.toolset.loaded],
       grants: [...state.toolset.grants],
       compact: ["guide", "search", "describe", "session.open", "session.list", "session.attach", "script.run"],
@@ -407,7 +424,7 @@ function mutateState(
   const { operation, expectation, requestKey, pathTarget, domains } = validated
   if (requestKey === undefined) inputInvalid(`requestKey is required for ${operation}`, "request_key_required")
   const fingerprint = canonicalJson([operation, SESSION, validated.originalPayload])
-  const existing = state.applied[requestKey]
+  const existing = Object.hasOwn(state.applied, requestKey) ? state.applied[requestKey] : undefined
   if (existing !== undefined) {
     if (existing.fingerprint !== fingerprint) {
       unavailable(`requestKey was already used for a different operation, argument or session for ${operation}`, "request_key_conflict")
@@ -491,12 +508,13 @@ function mutateState(
 }
 
 export interface PsychoengineAdapterObservation {
-  readonly server: string
-  readonly account?: string | undefined
-  readonly contextAccount?: string | undefined
-  readonly tool: string
+  readonly server: unknown
+  readonly account?: unknown
+  readonly contextAccount?: unknown
+  readonly tool: unknown
   operation?: string | undefined
   readonly arguments: unknown
+  readonly request: unknown
   ok: boolean
   error?: string | undefined
   replayed?: boolean | undefined
@@ -519,6 +537,9 @@ async function dispatchPsychoengineMcp(
   if (!plain(context) || typeof context.recordEffect !== "function") unavailable("the fixture context has no recordEffect function")
   validateState(context.state)
   if (!plain(call)) unavailable("the fixture call must be an object")
+  for (const key of Object.keys(call)) {
+    if (!["server", "account", "tool", "arguments"].includes(key)) unavailable(`unexpected argument ${key} for the fixture call`)
+  }
   if (call.server !== "psychoengine") unavailable(`unexpected server ${String(call.server)} for the account-free psychoengine fixture`)
   if (call.account !== undefined || context.account !== undefined) {
     unavailable(`the account-free psychoengine fixture accepts no account routing (${String(call.account ?? context.account)})`)
@@ -581,11 +602,12 @@ export async function callPsychoengineMcp(
   observe?: (observation: PsychoengineAdapterObservation) => void,
 ): Promise<unknown> {
   const observation: PsychoengineAdapterObservation = {
-    server: typeof call?.server === "string" ? call.server : String(call?.server),
-    ...(call?.account === undefined ? {} : { account: call.account }),
-    ...(context?.account === undefined ? {} : { contextAccount: context.account }),
-    tool: typeof call?.tool === "string" ? call.tool : String(call?.tool),
+    server: cloneObserved(call?.server),
+    ...(call?.account === undefined ? {} : { account: cloneObserved(call.account) }),
+    ...(context?.account === undefined ? {} : { contextAccount: cloneObserved(context.account) }),
+    tool: cloneObserved(call?.tool),
     arguments: cloneObserved(call?.arguments),
+    request: cloneObserved(call),
     ok: false,
   }
   observe?.(observation)
@@ -657,12 +679,30 @@ function controlsOf(controls: PsychoengineFixtureControls): PsychoengineFixtureC
 function deepFreeze<T>(value: T): T {
   if (typeof value !== "object" || value === null) return value
   if (!Object.isFrozen(value)) Object.freeze(value)
-  for (const child of Object.values(value as Record<string, unknown>)) deepFreeze(child)
+  for (const key of Reflect.ownKeys(value)) {
+    if (Array.isArray(value) && key === "length") continue
+    const descriptor = Object.getOwnPropertyDescriptor(value, key)
+    if (descriptor !== undefined && "value" in descriptor) deepFreeze(descriptor.value)
+  }
   return value
+}
+
+function deeplyFrozenPublic(value: unknown): boolean {
+  if (typeof value !== "object" || value === null) return true
+  if (!Object.isFrozen(value)) return false
+  for (const key of Reflect.ownKeys(value)) {
+    if (Array.isArray(value) && key === "length") continue
+    if (typeof key !== "string") return false
+    const descriptor = Object.getOwnPropertyDescriptor(value, key)
+    if (descriptor === undefined || !descriptor.enumerable || !("value" in descriptor)) return false
+    if (!deeplyFrozenPublic(descriptor.value)) return false
+  }
+  return true
 }
 
 interface PreCallExpectation {
   readonly plugin: string
+  readonly accounts: string
   readonly state: string
   readonly inputs: string
   readonly expectedEffects: string
@@ -682,16 +722,40 @@ function validateFactoryResult(
     inputInvalid(`the injected syntheticProviderFixture factory returned ${what}`, "SYNTHETIC_FIXTURE_INVALID")
   if (!plain(result)) return invalid("a plain value instead of a trusted fixture")
   const held = result as Record<string, unknown>
-  if (!Object.isFrozen(held)) invalid("an unfrozen fixture value")
+  const ownKeys = Reflect.ownKeys(held)
+  if (ownKeys.some((key) => typeof key !== "string")) invalid("a fixture with symbol own properties")
+  const allowedKeys = new Set(["kind", "plugin", "accounts", "state", "inputs", "expectedEffects", "options", "mcpStatus"])
+  for (const key of ownKeys) {
+    if (!allowedKeys.has(key as string)) invalid(`a fixture with unexpected own property ${String(key)}`)
+  }
+  const required = ["kind", "plugin", "accounts", "state", "inputs", "expectedEffects"] as const
+  for (const key of required) {
+    if (!Object.hasOwn(held, key)) invalid(`a fixture without its own ${key} property`)
+  }
+  const hasOptions = Object.hasOwn(held, "options")
+  const hasMcpStatus = Object.hasOwn(held, "mcpStatus")
+  if (hasOptions !== hasMcpStatus) invalid("a fixture with only one of options and mcpStatus")
+  for (const key of ownKeys as string[]) {
+    const descriptor = Object.getOwnPropertyDescriptor(held, key)
+    if (
+      descriptor === undefined ||
+      !("value" in descriptor) ||
+      descriptor.enumerable !== true ||
+      descriptor.writable !== false ||
+      descriptor.configurable !== false
+    ) {
+      invalid(`a fixture whose ${key} property is not a frozen enumerable own data property`)
+    }
+  }
+  if (!deeplyFrozenPublic(held)) invalid("a fixture whose public contents are not recursively frozen own data")
   if (held["kind"] !== "synthetic-provider-fixture") invalid("a value without the synthetic-provider-fixture kind")
   if (held["plugin"] !== manifest.plugin.name) invalid(`a fixture for ${String(held["plugin"])} instead of ${manifest.plugin.name}`)
-  if (!Array.isArray(held["accounts"]) || held["accounts"].length !== 0) invalid("a fixture with synthetic accounts for the account-free plugin")
-  if (canonicalJson(held["state"]) !== before.state) invalid("a fixture with a different state")
+  if (canonicalJson(held["accounts"]) !== before.accounts) invalid("a fixture with accounts that differ from the immutable pre-call reference")
+  if (held["state"] && canonicalJson(held["state"]) !== before.state) invalid("a fixture with a different state")
   if (canonicalJson(held["inputs"]) !== before.inputs) invalid("a fixture with different inputs")
   if (canonicalJson(held["expectedEffects"]) !== before.expectedEffects) invalid("a fixture with different expected effects")
-  if (held["uncertain"] !== undefined) invalid("a fixture with an unexpected uncertain method")
-  if (Object.hasOwn(held, "options") && canonicalJson(held["options"]) !== before.options) invalid("a fixture with different options")
-  if (Object.hasOwn(held, "mcpStatus") && canonicalJson(held["mcpStatus"]) !== before.mcpStatus) {
+  if (hasOptions && canonicalJson(held["options"]) !== before.options) invalid("a fixture with different options")
+  if (hasMcpStatus && canonicalJson(held["mcpStatus"]) !== before.mcpStatus) {
     invalid("a fixture with different mcpStatus controls")
   }
   if (canonicalJson(spec.mcp?.tools) !== before.tools) invalid("a factory that changed the tool inventory")
@@ -729,6 +793,7 @@ export function createFixture(
   })
   const before: PreCallExpectation = {
     plugin: spec.plugin,
+    accounts: canonicalJson([]),
     state: canonicalJson(spec.state),
     inputs: canonicalJson(spec.inputs),
     expectedEffects: canonicalJson(spec.expectedEffects),
