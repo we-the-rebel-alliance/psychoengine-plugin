@@ -13,6 +13,7 @@ const repo = fileURLToPath(new URL("../../", import.meta.url))
 const work = realpathSync(mkdtempSync(join(repo, "test", ".routes-")))
 const fakePe = join(repo, "test", "fixtures", "fake-pe.mjs")
 const previewAsset = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1" fill="#3454bc"/></svg>\n'
+const sourceVersion = (JSON.parse(readFileSync(join(repo, "package.json"), "utf8")) as { version: string }).version
 
 interface RouteExpectation {
   readonly class: "read" | "write" | "export" | "delete" | "send" | "share" | "admin"
@@ -283,7 +284,7 @@ describe("packed candidate route coverage", () => {
   test("all 320 reviewed method IDs expose the expected independent classes, mappings and guarded permission boundaries", async () => {
     expect(methods).toHaveLength(320)
     expect(new Set(methods.map(([, expectation]) => expectation.operation).filter((entry) => entry !== null)).size).toBe(317)
-    expect(installedPackage.version).toMatch(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/)
+    expect(installedPackage.version).toBe(sourceVersion)
     expect(Object.keys(installedPackage.capabilities.methods).sort()).toEqual(Object.keys(expectations.methods).sort())
     for (const [method, expectation] of methods) {
       const installed = installedPackage.capabilities.methods[method]
@@ -396,6 +397,7 @@ describe("packed candidate route coverage", () => {
 
           const beforeWriteCalls = calls().length
           const beforeWriteState = syntheticState(stateDir)
+          const beforeWriteTree = treeState(projectRoot)
           const acceptedWrite = await invoke("psychoengine_call", {
             name: "scene.patch",
             session: "s_fake",
@@ -408,8 +410,17 @@ describe("packed candidate route coverage", () => {
           expect(effects()).toHaveLength(beforeEffects + 1)
           expect(effects().at(-1)).toMatchObject({ tool: "call", operation: "scene.patch", requestKey: "route-call-patch" })
           const expectedWriteState = expectedStateAfter(beforeWriteState, "scene.patch")
+          if (acceptedWrite.ok) {
+            expect(acceptedWrite.output, "call positive write response").toMatchObject({
+              ok: true,
+              operation: "scene.patch",
+              requestKey: "route-call-patch",
+              revision: expectedWriteState.revision,
+            })
+          }
           expect(syntheticState(stateDir), "call dispatcher full synthetic state delta").toEqual(expectedWriteState)
           expect(revisionOf()).toBe(expectedWriteState.revision)
+          expect(treeState(projectRoot), "call positive write leaves file tree unchanged").toEqual(beforeWriteTree)
           expect(revisionOf()).not.toBe(beforeRevision)
 
           const beforeInvalid = calls().length
@@ -525,13 +536,22 @@ describe("packed candidate route coverage", () => {
           if (toolsetOperations.has(operation)) {
             expect(revisionOf(), method).toBe(beforeRevision)
             expect(afterState.toolset.loaded, method).toEqual(expectedState.toolset.loaded)
-            expect(positiveOutput.requestKey, method).toBe(requestKey)
-          } else if (operation === "scene.patch" || operation === "tx.commit") {
-            expect(revisionOf(), method).not.toBe(beforeRevision)
-            expect(positiveOutput.operation, method).toBe(operation)
+            expect(positiveOutput, method).toMatchObject({
+              session: "s_fake",
+              requestKey,
+              loaded: expectedState.toolset.loaded,
+              added: operation === "toolset.load" ? ["scene"] : [],
+              removed: operation === "toolset.unload" ? ["scene"] : [],
+            })
           } else {
-            expect(revisionOf(), method).toBe(beforeRevision)
-            expect(positiveOutput.operation, method).toBe(operation)
+            if (operation === "scene.patch" || operation === "tx.commit") expect(revisionOf(), method).not.toBe(beforeRevision)
+            else expect(revisionOf(), method).toBe(beforeRevision)
+            expect(positiveOutput, `${method} positive response`).toMatchObject({
+              ok: true,
+              operation,
+              requestKey,
+              revision: expectedState.revision,
+            })
           }
           if (pathOperations.has(operation)) {
             verifyPathEffect(operation, indexed, projectRoot, positiveOutput)
@@ -551,6 +571,7 @@ describe("packed candidate route coverage", () => {
           const replayCalls = calls().length
           const replay = await invoke(toolId, args)
           expect(replay.ok, `${method} replay`).toBe(true)
+          if (replay.ok) expect(replay.output, `${method} replay response equality`).toEqual(positiveOutput)
           expect(calls().slice(replayCalls), method).toHaveLength(1)
           expect(effects(), method).toHaveLength(replayEffects)
           expect(rawState(stateDir), method).toBe(replayState)
